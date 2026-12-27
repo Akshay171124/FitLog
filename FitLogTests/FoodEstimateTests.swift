@@ -60,4 +60,103 @@ struct FoodEstimateTests {
         let e = try #require(FoodEstimateRules.make(from: [EstimatedItem(name: " Roti ", amount: " 2 ", p: 6, c: 36, f: 7)]))
         #expect(e.summary == "Roti, 2")
     }
+
+    // MARK: Runner
+
+    private static let roti = [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)]
+
+    @Test func blockedThenSuccessRetriesOnce() async throws {
+        let calls = CallLog()
+        let e = try await EstimateRunner.run("roti", deadline: .seconds(5)) { text, attempt in
+            await calls.add(text, attempt)
+            if attempt == 0 { throw ModelCallError.blocked }
+            return Self.roti
+        }
+        #expect(await calls.attempts == [0, 1])
+        #expect(e.totals == Macros(kcal: 230, p: 6, c: 36, f: 7))   // 231 rounds to 230
+    }
+
+    @Test func blockedTwiceFails() async {
+        let calls = CallLog()
+        await #expect(throws: FoodEstimateError.couldNotEstimate) {
+            try await EstimateRunner.run("roti", deadline: .seconds(5)) { text, attempt in
+                await calls.add(text, attempt)
+                throw ModelCallError.blocked
+            }
+        }
+        #expect(await calls.attempts == [0, 1])
+    }
+
+    @Test func otherErrorDoesNotRetry() async {
+        let calls = CallLog()
+        await #expect(throws: FoodEstimateError.couldNotEstimate) {
+            try await EstimateRunner.run("roti", deadline: .seconds(5)) { text, attempt in
+                await calls.add(text, attempt)
+                throw ModelCallError.failed
+            }
+        }
+        #expect(await calls.attempts == [0])
+    }
+
+    @Test func emptyItemsFail() async {
+        await #expect(throws: FoodEstimateError.couldNotEstimate) {
+            try await EstimateRunner.run("roti", deadline: .seconds(5)) { _, _ in [] }
+        }
+    }
+
+    @Test func blankTextFailsWithoutCallingTheModel() async {
+        let calls = CallLog()
+        await #expect(throws: FoodEstimateError.couldNotEstimate) {
+            try await EstimateRunner.run("  \n ", deadline: .seconds(5)) { text, attempt in
+                await calls.add(text, attempt)
+                return Self.roti
+            }
+        }
+        #expect(await calls.attempts == [])
+    }
+
+    @Test func slowCallStopsAtTheDeadline() async {
+        let start = ContinuousClock.now
+        await #expect(throws: FoodEstimateError.couldNotEstimate) {
+            try await EstimateRunner.run("roti", deadline: .milliseconds(300)) { _, _ in
+                try await Task.sleep(for: .seconds(5))
+                return Self.roti
+            }
+        }
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test func cancelledRunThrowsCancellation() async {
+        let task = Task {
+            try await EstimateRunner.run("roti", deadline: .seconds(10)) { _, _ in
+                try await Task.sleep(for: .seconds(5))
+                return Self.roti
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+        task.cancel()
+        let result = await task.result
+        switch result {
+        case .success: Issue.record("a cancelled run returned a result")
+        case .failure(let error): #expect(error is CancellationError, "got \(error)")
+        }
+    }
+
+    @Test func modelSeesTheCleanedText() async throws {
+        let calls = CallLog()
+        _ = try await EstimateRunner.run("  dal  ", deadline: .seconds(5)) { text, attempt in
+            await calls.add(text, attempt)
+            return Self.roti
+        }
+        #expect(await calls.texts == ["dal"])
+    }
+}
+
+private actor CallLog {
+    var attempts: [Int] = []
+    var texts: [String] = []
+    func add(_ text: String, _ attempt: Int) {
+        attempts.append(attempt)
+        texts.append(text)
+    }
 }
