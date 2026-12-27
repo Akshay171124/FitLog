@@ -354,10 +354,12 @@ struct ExerciseGuideSheet: View {
     @Environment(\.openURL) private var openURL
     let name: String
     let guide: ExerciseGuide
+    let visual: RepDBVisual?
 
-    init(name: String, guide: ExerciseGuide) {
+    init(name: String, guide: ExerciseGuide, visual: RepDBVisual?) {
         self.name = name
         self.guide = guide
+        self.visual = visual
     }
 
     var body: some View {
@@ -367,6 +369,10 @@ struct ExerciseGuideSheet: View {
                     .font(.system(size: 28, weight: .heavy))
                     .fontWidth(.condensed)
                     .padding(.top, 24)
+
+                if let visual {
+                    ExerciseIllustration(name: name, visual: visual)
+                }
 
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(guide.steps.enumerated()), id: \.offset) { item in
@@ -444,7 +450,7 @@ struct GuideButton: View {
             .buttonStyle(.plain)
             .accessibilityLabel("How to do \(name)")
             .sheet(isPresented: $shown) {
-                ExerciseGuideSheet(name: name, guide: guide)
+                ExerciseGuideSheet(name: name, guide: guide, visual: exerciseVisuals[id])
             }
         }
     }

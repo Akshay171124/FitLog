@@ -1,4 +1,5 @@
-import Foundation
+import SwiftUI
+import UIKit
 
 // Pictures for the how-to guides, from RepDB's free exercise illustrations
 // (repdb.co). This table is plan text only: it is never saved in the log.
@@ -61,3 +62,120 @@ let exerciseVisuals: [String: RepDBVisual] = [
     "tspine": RepDBVisual(id: "thread-the-needle", twoFrames: false),
     "childpose": RepDBVisual(id: "childs-pose", twoFrames: false)
 ]
+
+// MARK: View
+
+/// The RepDB picture at the top of a guide. Two frames switch back and forth
+/// so the movement reads at a glance; one frame just sits still. Anything that
+/// fails to load is left out, so the guide text never waits on the network.
+struct ExerciseIllustration: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let name: String
+    let visual: RepDBVisual
+    @State private var phase: Phase = .loading
+    @State private var frame = 0
+    @State private var loadedID: String?
+
+    private enum Phase {
+        case loading, loaded([UIImage]), failed
+    }
+
+    init(name: String, visual: RepDBVisual) {
+        self.name = name
+        self.visual = visual
+    }
+
+    var body: some View {
+        Group {
+            switch phase {
+            case .loading:
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Theme.inset.color)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 260)
+                    .overlay(ProgressView())
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Loading picture")
+            case .loaded(let images):
+                loaded(images)
+            case .failed:
+                EmptyView()
+            }
+        }
+        .task(id: visual) { await load() }
+        .task(id: loopKey) { await loop() }
+    }
+
+    private func loaded(_ images: [UIImage]) -> some View {
+        VStack(spacing: 6) {
+            ZStack {
+                ForEach(images.indices, id: \.self) { i in
+                    Image(uiImage: images[i])
+                        .resizable()
+                        .scaledToFit()
+                        .opacity(i == frame % images.count ? 1 : 0)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .frame(maxWidth: 260)
+            .contentShape(Rectangle())
+            .onTapGesture { if canTap { switchFrame() } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(images.count > 1 ? "\(name), start and end positions" : name)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityAction(named: "Show the other position") { if canTap { switchFrame() } }
+
+            Link("Illustration: RepDB (repdb.co)", destination: URL(string: "https://repdb.co")!)
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText.color)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var frameCount: Int {
+        if case .loaded(let images) = phase { return images.count }
+        return 0
+    }
+
+    private var canTap: Bool { reduceMotion && frameCount > 1 }
+
+    // Restarts the loop when the frames arrive or Reduce Motion changes.
+    private var loopKey: String { "\(frameCount)-\(reduceMotion)" }
+
+    private func switchFrame() {
+        withAnimation(.easeInOut(duration: 0.3)) { frame = (frame + 1) % max(frameCount, 1) }
+    }
+
+    private func loop() async {
+        guard frameCount > 1 else { return }
+        guard !reduceMotion else { frame = 0; return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1.2))
+            if Task.isCancelled { return }
+            switchFrame()
+        }
+    }
+
+    // Loads every frame in order and keeps the ones that arrive. A short
+    // timeout means a slow site shows the spinner for seconds, not a minute.
+    // Group hands its modifiers to whichever branch is showing, so this task
+    // can start again when the picture replaces the spinner: loadedID makes
+    // that a no-op instead of a reload loop.
+    private func load() async {
+        guard loadedID != visual.id else { return }
+        phase = .loading
+        frame = 0
+        var images: [UIImage] = []
+        for url in RepDB.imageURLs(for: visual) {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let image = UIImage(data: data) else { continue }
+            images.append(image)
+        }
+        if Task.isCancelled { return }
+        loadedID = visual.id
+        phase = images.isEmpty ? .failed : .loaded(images)
+    }
+}
