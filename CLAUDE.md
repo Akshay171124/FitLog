@@ -1,0 +1,77 @@
+# FitLog
+
+Native SwiftUI iPhone app: a personal daily food and training log for one user on a 6-month fat-loss plan. Single user, offline, no accounts, no backend, no third-party packages. All data lives in one JSON file on the device.
+
+Full product, plan and data documentation: `docs/PROJECT.md`. Read it before changing plan logic or the data format.
+
+## Current status
+
+- Written in a claude.ai chat on December 26, 2026. Builds with no errors or warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation (Xcode 27.3), and runs in the iOS 27.3 simulator. Not yet installed on the user's iPhone.
+- December 27, 2026: Today tab split into Food, Training and Body tabs sharing one day; how-to guides added for every exercise and stretch. Then an energetic redesign: a coloured gradient header per tab (amber Food, cyan Training, lime Body, violet Progress), cards, and light and dark mode following the iPhone setting. Designs and plans in `docs/superpowers/`.
+- Next: install on the iPhone (set a real bundle ID and team first), then the manual test checklist below.
+- A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
+
+## Build and run
+
+```bash
+brew install xcodegen                 # once
+xcodegen generate                     # creates FitLog.xcodeproj from project.yml
+xcodebuild -project FitLog.xcodeproj -scheme FitLog \
+  -destination 'generic/platform=iOS Simulator' build     # compile check
+xcodebuild test -project FitLog.xcodeproj -scheme FitLog \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # unit tests
+xcrun simctl list devices available   # pick a simulator name for running
+open FitLog.xcodeproj
+```
+
+`project.yml` is untested. If XcodeGen fails or the scheme is missing, fix the spec or fall back to the manual Xcode steps in `README.md` (new SwiftUI App project, delete the template files, add the files in `FitLog/`).
+
+Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and a unique `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, or set them once in Xcode under Signing & Capabilities. Free provisioning expires after 7 days; rebuilding with the same bundle ID and team keeps the user's data. Never change the bundle ID casually: a new ID means a new app container and an empty log.
+
+## Constraints
+
+- iOS 17.0+, SwiftUI, Swift Charts. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
+- Free Personal Team only: no iCloud/CloudKit, push or other paid-only capabilities.
+- Units: lifts in lb, body weight in kg, waist in cm, water in 250 ml glasses.
+- Plan Day 1 is 2026-12-27 (a Sunday). Weeks count from that date.
+
+## Files (all in `FitLog/`)
+
+| File | What it holds |
+|---|---|
+| `FitLogApp.swift` | `@main`, `RootView` with the Food, Training, Body and Progress tabs and the shared selected day; saves when the app leaves the foreground |
+| `Plan.swift` | Every plan constant: targets, meal presets and macros, quick extras, portions, sessions and exercises, weekday schedule, `DayKit` date and phase helpers, number formatting |
+| `Models.swift` | `DayLog` and nested Codable types with tolerant decoders, plus meal macros and day totals |
+| `Store.swift` | `@MainActor` `ObservableObject`: in-memory days, `update(_:_:)`, debounced save, load, derived numbers, backup export and import |
+| `Theme.swift` | Adaptive colours (`Theme`, light and dark per trait), per-tab colours and header gradients (`TabTheme`), `RGB` contrast helpers |
+| `Stats.swift` | Pure derived numbers, unit tested: 7-day average, first weigh-in, days logged, workouts done, exercises done, on-track trend, weight progress, water taps |
+| `Components.swift` | `TabHeader`, `Pill`, `BarTitle`, `DayNavButton`, `card()`, `softShadow()`, `tabChrome(_:)`, `insetField()`, `NoticeView`, `Labeled`, `NumberField`, `TextInput`, `OptionChip`, `RoundIconButton`, `MacroBar`, `CalorieRing`, `ShareSheet`, `hideKeyboard()` |
+| `TodayView.swift` | `DayScreen` (shared header, pinned day bar with previous and next buttons, notices, field reset), `FoodTab`, `SummaryCard`, `MealRow`, `CustomMealFields`, `ExtrasSection` |
+| `TrainingAndBody.swift` | `TrainingTab`, `BodyTab`, `StepsField`, `TrainingSection`, `ExerciseCard`, `SetRow`, `CardioBlock`, `BodySection`, `NotesField` |
+| `ExerciseGuides.swift` | How-to text for every exercise and mobility stretch, keyed by exercise id; `demoSearchURL`, `ExerciseGuideSheet`, `GuideButton` |
+| `ProgressScreen.swift` | Trend header, stat tiles, weight chart, week-by-week table, backup export and restore |
+
+## Rules for changes
+
+- Mutate data only through `store.update(key) { ... }`, `setWeight` or `setReps`. They schedule the save.
+- Days are keyed by local `yyyy-MM-dd` strings. Use `DayKit` (Gregorian calendar, noon dates to avoid DST bugs).
+- Text inputs: `NumberField` and `TextInput` keep their own `@State` text and commit the parsed value on every change. Do not bind a `TextField` straight to a store value formatted back to text; typing "90." breaks. `DayScreen` puts `.id("\(key)-\(store.revision)")` on each tab’s content so fields reset on day change or restore.
+- Every exercise needs an entry in `exerciseGuides`; the unit tests fail otherwise.
+- Colours come from `Theme` and `TabTheme` only. The one exception is translucent white or black washes on the gradient headers (and `Color.clear`). New text colours must pass the contrast tests in `ThemeTests` (4.5:1 for small text) in both light and dark.
+- Put new derived numbers in `Stats` (pure, unit tested) and forward them from `Store`.
+- Persisted identifiers are a public contract: meal options `A`, `B`, `C`, `other`, `skip`; meal slots `breakfast`, `lunch`, `dinner`; exercise ids such as `gsq`, `drdl`; session keys such as `lowerA`. Never rename them. Add new ones instead.
+- Keep JSON field names compatible with the web tracker (see `docs/PROJECT.md`). New fields must decode with `decodeIfPresent` and a default.
+- Views that take parameters and also have `@State private var` properties get an explicit `init`, so the memberwise init doesn't become private.
+- No non-Sendable `static let` (formatters, encoders). Create them on demand.
+- Writing style for all user-facing text and docs: no em dashes; use ’ for apostrophes in UI strings; sentence case; plain, direct wording.
+
+## Things that can break the Swift 6 builds
+
+- Swift 6 isolation warnings or errors around `Binding(get:set:)`, Codable conformances under default MainActor isolation, or global `let` constants.
+- `.accessibilityLabel` applied to the custom `NumberField` view.
+- Swift Charts mixing `PointMark` and `LineMark` with constant `foregroundStyle`.
+- Toolbar placements (`.topBarLeading`, `.topBarTrailing`) and `onChange(of:)` two-parameter form, which need iOS 17.
+
+## Manual test checklist
+
+Four tabs share one day (change the day on one tab, check the others); day navigation and the start-date notice; each tab’s header headline, pills and bar (Food days logged, Training X of Y done and steps, Body weight and kg lost, Progress week, trend and workouts); switch the iPhone between light and dark with the app open and check every tab, including the status bar text; each meal option, portions, "Something else" fields and skip; quick and custom extras; ring and bars update; session picker and set counts by week (weeks 1 to 2 show 2 sets, week 13 halves, week 14+ adds a set to the first exercise); "last time" text and the weight-up hint; every ⓘ guide opens and swipes away, “Watch a demo” opens a search; steps on Training; cardio, mobility and done toggle; body fields and water (tap a glass, tap the last full glass to empty it, go above 10 with + and check − appears, tap glass 10 above 10); notes; Progress stats, chart and weekly table; export a backup, delete a day's data, restore; kill and relaunch to confirm the save.

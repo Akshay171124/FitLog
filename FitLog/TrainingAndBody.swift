@@ -1,0 +1,571 @@
+import SwiftUI
+import Charts
+
+// MARK: Tabs
+
+struct TrainingTab: View {
+    @EnvironmentObject private var store: Store
+    @Binding var key: String
+
+    init(key: Binding<String>) {
+        self._key = key
+    }
+
+    var body: some View {
+        let day = store.day(key)
+        let session = sessionFor(day.workout.session ?? DayKit.plannedSession(key))
+        let count = store.exercisesDone(key)
+        let lift = session.kind == .lift && count.total > 0
+        let steps = day.steps.map { "👟 \(fmt($0)) steps" } ?? "👟 Add steps"
+        DayScreen(
+            key: $key,
+            tab: .training,
+            headline: Copy.trainingHeadline(session.key),
+            progress: lift ? Double(count.done) / Double(count.total) : nil
+        ) {
+            if lift {
+                Pill("\(count.done) of \(count.total) done", tab: .training)
+            }
+            Pill(steps, tab: .training)
+        } content: {
+            Text("Week \(DayKit.week(key)). \(DayKit.phaseText(DayKit.week(key)))")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText.color)
+                .padding(.horizontal, 2)
+            StepsField(key: key)
+            TrainingSection(key: key)
+        }
+    }
+}
+
+struct BodyTab: View {
+    @EnvironmentObject private var store: Store
+    @Binding var key: String
+
+    init(key: Binding<String>) {
+        self._key = key
+    }
+
+    var body: some View {
+        let progress = store.weightProgress(asOf: key)
+        DayScreen(key: $key, tab: .body, headline: headline, progress: bar(progress)) {
+            if let p = progress {
+                if p.gained {
+                    Pill("+\(fmt1(-p.lost)) kg since start", tab: .body)
+                } else if p.toGo <= 0 {
+                    Pill("Goal reached 🎉", tab: .body)
+                } else {
+                    Pill("\(fmt1(max(0, p.lost))) of \(fmt1(p.total)) kg lost", tab: .body)
+                    Pill("\(fmt1(p.toGo)) kg to go", tab: .body)
+                }
+            }
+        } content: {
+            BodySection(key: key)
+            NotesField(key: key)
+        }
+    }
+
+    private var headline: String {
+        guard let w = store.day(key).weight, w > 0 else { return "Morning weigh-in" }
+        var text = "\(fmt1(w)) kg"
+        if let now = store.rollingAvg(key), let before = store.rollingAvg(DayKit.add(key, days: -7)) {
+            text += " · \(signed1(now - before)) this week"
+        }
+        return text
+    }
+
+    private func bar(_ p: WeightProgress?) -> Double? {
+        guard let p, p.total > 0 else { return nil }
+        if p.lost <= 0 { return 0 }
+        return min(1, p.lost / p.total)
+    }
+}
+
+struct StepsField: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+
+    init(key: String) {
+        self.key = key
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("👟 Steps").font(.headline)
+                Text("Goal 8,000 to 10,000").font(.caption).foregroundStyle(Theme.secondaryText.color)
+            }
+            Spacer()
+            NumberField("steps", initial: store.day(key).steps, decimal: false) { v in
+                store.update(key) { $0.steps = v }
+            }
+            .frame(maxWidth: 140)
+            .accessibilityLabel("Steps")
+        }
+        .card()
+    }
+}
+
+// MARK: Training
+
+private struct ExerciseItem: Identifiable {
+    let index: Int
+    let exercise: Exercise
+    var id: String { exercise.id }
+}
+
+struct TrainingSection: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+
+    var body: some View {
+        let day = store.day(key)
+        let planned = DayKit.plannedSession(key)
+        let current = sessionFor(day.workout.session ?? planned)
+        let week = DayKit.week(key)
+        let intervals = week >= 14 && (current.key == "upperA" || current.key == "upperB")
+        let items = items(for: current)
+        let firstOpen = items.first { item in
+            !Stats.isExerciseDone(day, exercise: item.exercise, planned: DayKit.setCount(item.exercise.sets, index: item.index, week: week))
+        }?.id
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                // Picker beside the title while it fits on one line; below it at large text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("Session").font(.headline)
+                        Spacer()
+                        sessionPicker(current.key)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Session").font(.headline)
+                        sessionPicker(current.key)
+                    }
+                }
+                if current.key != planned {
+                    Text("Planned for today: \(sessionFor(planned).name).")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText.color)
+                }
+            }
+            .card()
+
+            switch current.kind {
+            case .lift:
+                ForEach(items) { item in
+                    ExerciseCard(
+                        key: key,
+                        exercise: item.exercise,
+                        setCount: DayKit.setCount(item.exercise.sets, index: item.index, week: week),
+                        highlight: item.id == firstOpen
+                    )
+                }
+                CardioBlock(
+                    key: key,
+                    title: "Cardio finisher",
+                    target: intervals
+                        ? "Bike intervals: 30 sec hard, 90 sec easy, 5 rounds."
+                        : "10 min zone 2 on the incline treadmill, bike or elliptical.",
+                    types: ["Zone 2", "Intervals"],
+                    defaultType: intervals ? "Intervals" : "Zone 2"
+                )
+            case .walk:
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Easy walk plus 10 minutes of mobility:")
+                        .font(.subheadline)
+                    ForEach(mobilityStretches) { stretch in
+                        HStack(spacing: 2) {
+                            Text(stretch.name).font(.subheadline.weight(.semibold))
+                            GuideButton(id: stretch.id, name: stretch.name)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    Toggle("Mobility done", isOn: Binding(
+                        get: { day.workout.mobility },
+                        set: { v in store.update(key) { $0.workout.mobility = v } }
+                    ))
+                    .tint(TabTheme.training.accent.color)
+                }
+                .card()
+                CardioBlock(key: key, title: "Walk", target: "Any easy pace counts.", types: ["Walk"], defaultType: "Walk")
+            case .cardio:
+                CardioBlock(
+                    key: key,
+                    title: "Zone 2 cardio",
+                    target: "30 to 40 min at a pace where you can talk but not sing.",
+                    types: ["Brisk walk", "Incline walk", "Bike", "Elliptical"],
+                    defaultType: "Brisk walk"
+                )
+            case .rest:
+                Text("Full rest. Keep your steps up and get to bed on time.")
+                    .font(.subheadline)
+                    .card()
+            }
+
+            if current.kind != .rest {
+                let done = day.workout.done
+                Button {
+                    store.update(key) { $0.workout.done.toggle() }
+                } label: {
+                    Text(done ? "Session done ✓" : "Mark session done")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .foregroundStyle(done ? TabTheme.training.onHeader.color : Theme.card.color)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(done ? AnyShapeStyle(TabTheme.training.headerGradient) : AnyShapeStyle(Theme.text.color))
+                        )
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+                .accessibilityAddTraits(done ? .isSelected : [])
+            }
+        }
+    }
+
+    private func sessionPicker(_ selected: String) -> some View {
+        Picker("Session", selection: Binding(
+            get: { selected },
+            set: { v in store.update(key) { $0.workout.session = v } }
+        )) {
+            ForEach(sessionList, id: \.key) { s in
+                Text(s.name).tag(s.key)
+            }
+        }
+        .pickerStyle(.menu)
+        .tint(TabTheme.training.accentText.color)
+        .fixedSize()
+    }
+
+    private func items(for session: Session) -> [ExerciseItem] {
+        session.exercises.enumerated().map { ExerciseItem(index: $0.offset, exercise: $0.element) }
+    }
+}
+
+struct ExerciseCard: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    let exercise: Exercise
+    let setCount: Int
+    var highlight: Bool = false
+
+    var body: some View {
+        let logged = store.day(key).workout.sets[exercise.id] ?? []
+        let hint = store.lastHint(for: exercise, before: key, planned: setCount)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 2) {
+                Text(exercise.name).font(.headline)
+                GuideButton(id: exercise.id, name: exercise.name)
+                Spacer()
+                Text("\(setCount) × \(exercise.reps)")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(TabTheme.training.accentText.color)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.inset.color))
+            }
+            Text(hint.text)
+                .font(.footnote.weight(hint.up ? .bold : .regular))
+                .foregroundStyle(hint.up ? Theme.success.color : Theme.secondaryText.color)
+            ForEach(0..<setCount, id: \.self) { i in
+                SetRow(
+                    key: key,
+                    exercise: exercise,
+                    index: i,
+                    entry: i < logged.count ? logged[i] : SetEntry()
+                )
+            }
+            Text(exercise.rest).font(.caption).foregroundStyle(Theme.secondaryText.color)
+        }
+        .card()
+        .overlay {
+            if highlight {
+                // Clipped to the card so the stripe follows its rounded corners.
+                HStack(spacing: 0) {
+                    Rectangle().fill(TabTheme.training.accent.color).frame(width: 4)
+                    Spacer(minLength: 0)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+struct SetRow: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    let exercise: Exercise
+    let index: Int
+    let entry: SetEntry
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(index + 1)")
+                .font(.caption.bold())
+                .foregroundStyle(Theme.secondaryText.color)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Theme.inset.color))
+                .accessibilityHidden(true)
+            if exercise.load {
+                NumberField("lb", initial: entry.w) { v in
+                    store.setWeight(key, exercise: exercise.id, index: index, value: v)
+                }
+                .accessibilityLabel("\(exercise.name), set \(index + 1), weight in pounds")
+                Text("×").foregroundStyle(Theme.secondaryText.color).accessibilityHidden(true)
+            }
+            NumberField(exercise.timed ? "sec" : "reps", initial: entry.r, decimal: false) { v in
+                store.setReps(key, exercise: exercise.id, index: index, value: v)
+            }
+            .accessibilityLabel("\(exercise.name), set \(index + 1), \(exercise.timed ? "seconds" : "reps")")
+            Image(systemName: "checkmark")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Theme.success.color)
+                .frame(width: 16)
+                .opacity(entry.r != nil ? 1 : 0)
+                .accessibilityHidden(entry.r == nil)
+                .accessibilityLabel("Set \(index + 1) done")
+        }
+    }
+}
+
+struct CardioBlock: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    let title: String
+    let target: String
+    let types: [String]
+    let defaultType: String
+
+    var body: some View {
+        let w = store.day(key).workout
+        let current = w.cardioType.flatMap { types.contains($0) ? $0 : nil } ?? defaultType
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.headline)
+            Text(target).font(.subheadline).foregroundStyle(Theme.secondaryText.color)
+            HStack(alignment: .bottom, spacing: 12) {
+                Labeled("Minutes") {
+                    NumberField("min", initial: w.cardioMin, decimal: false) { v in
+                        store.update(key) { $0.workout.cardioMin = v }
+                    }
+                }
+                .frame(maxWidth: 110)
+                if types.count > 1 {
+                    Labeled("Type") {
+                        Picker("Type", selection: Binding(
+                            get: { current },
+                            set: { v in store.update(key) { $0.workout.cardioType = v } }
+                        )) {
+                            ForEach(types, id: \.self) { t in
+                                Text(t).tag(t)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(TabTheme.training.accentText.color)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .card()
+    }
+}
+
+// MARK: Body and habits
+
+private struct WeighPoint: Identifiable {
+    let date: Date
+    let weight: Double
+    var id: Date { date }
+}
+
+struct BodySection: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+
+    var body: some View {
+        let d = store.day(key)
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
+                    bodyField("Morning weight (kg)", hint: "After the bathroom, before eating", initial: d.weight, decimal: true) { v in
+                        store.update(key) { $0.weight = v }
+                    }
+                    bodyField("Waist (cm)", hint: "Once a week, at the belly button", initial: d.waist, decimal: true) { v in
+                        store.update(key) { $0.waist = v }
+                    }
+                }
+                weekChart
+            }
+            .card()
+
+            water(d.water)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("😴 Sleep").font(.headline)
+                    Spacer()
+                    Text("Aim for 7 to 8").font(.caption).foregroundStyle(Theme.secondaryText.color)
+                }
+                HStack(spacing: 12) {
+                    NumberField("hours", initial: d.sleep, decimal: true) { v in
+                        store.update(key) { $0.sleep = v }
+                    }
+                    .font(.system(size: 26, weight: .heavy))
+                    .frame(maxWidth: 140)
+                    .accessibilityLabel("Sleep in hours")
+                    if let h = d.sleep, h >= 7, h <= 8 {
+                        Text("✓ on target")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Theme.success.color)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .card()
+        }
+    }
+
+    @ViewBuilder
+    private var weekChart: some View {
+        let from = DayKit.add(key, days: -6)
+        let points = store.days.values
+            .filter { $0.date >= from && $0.date <= key && ($0.weight ?? 0) > 0 }
+            .sorted { $0.date < $1.date }
+            .map { WeighPoint(date: DayKit.dateFor($0.date), weight: $0.weight ?? 0) }
+        if points.count >= 2 {
+            let ws = points.map(\.weight)
+            let lo = (ws.min() ?? 0) - 0.5
+            let hi = (ws.max() ?? 0) + 0.5
+            let showGoal = Plan.goalWeight >= lo && Plan.goalWeight <= hi
+            VStack(alignment: .leading, spacing: 4) {
+                Chart {
+                    if showGoal {
+                        RuleMark(y: .value("Goal", Plan.goalWeight))
+                            .foregroundStyle(Theme.secondaryText.color)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    }
+                    ForEach(points) { p in
+                        LineMark(x: .value("Day", p.date), y: .value("Weight", p.weight))
+                            .foregroundStyle(TabTheme.body.accent.color)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    }
+                    if let last = points.last {
+                        PointMark(x: .value("Day", last.date), y: .value("Weight", last.weight))
+                            .foregroundStyle(TabTheme.body.accent.color)
+                    }
+                }
+                .chartYScale(domain: lo...hi)
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .frame(height: 56)
+                .accessibilityLabel("Weight over the last 7 days")
+                Text("Last 7 days").font(.caption2).foregroundStyle(Theme.secondaryText.color)
+            }
+        }
+    }
+
+    private func water(_ count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("💧 Water").font(.headline)
+                Spacer()
+                Text("\(count) of \(Plan.waterGoal)")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(TabTheme.body.accentText.color)
+            }
+            HStack(spacing: 5) {
+                ForEach(1...10, id: \.self) { k in
+                    Button {
+                        store.update(key) { $0.water = Stats.waterAfterTap(glass: k, current: $0.water) }
+                    } label: {
+                        UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 3)
+                            .fill(k <= count ? TabTheme.body.accent.color : Color.clear)
+                            .overlay(
+                                UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 3)
+                                    .stroke(k <= count ? TabTheme.body.accent.color : Theme.secondaryText.color, lineWidth: 2)
+                            )
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Glass \(k)")
+                    .accessibilityValue(k <= count ? "full" : "empty")
+                }
+            }
+            HStack(spacing: 12) {
+                Text("Tap a glass to fill it").font(.caption).foregroundStyle(Theme.secondaryText.color)
+                Spacer()
+                if count > 10 {
+                    RoundIconButton(systemName: "minus", label: "One glass less") {
+                        store.update(key) { $0.water = max(0, $0.water - 1) }
+                    }
+                }
+                RoundIconButton(systemName: "plus", label: "One glass more") {
+                    store.update(key) { $0.water += 1 }
+                }
+            }
+        }
+        .card()
+    }
+
+    private func bodyField(_ label: String, hint: String, initial: Double?, decimal: Bool, commit: @escaping (Double?) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText.color)
+            NumberField("", initial: initial, decimal: decimal, commit: commit)
+                .accessibilityLabel(label)
+            Text(hint).font(.caption2).foregroundStyle(Theme.secondaryText.color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: Notes
+
+struct NotesField: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    @State private var text = ""
+    @State private var loaded = false
+
+    init(key: String) {
+        self.key = key
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("📝 Notes").font(.headline)
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $text)
+                    .frame(minHeight: 110)
+                    .scrollContentBackground(.hidden)
+                    .padding(6)
+                    .accessibilityLabel("Notes")
+                if text.isEmpty {
+                    Text("How did today feel? Anything to remember next time?")
+                        .font(.body)
+                        .foregroundStyle(Theme.secondaryText.color)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.inset.color))
+        }
+        .card()
+        .onAppear {
+            if !loaded {
+                text = store.day(key).notes
+                loaded = true
+            }
+        }
+        .onChange(of: text) { _, newValue in
+            if loaded && newValue != store.day(key).notes {
+                store.update(key) { $0.notes = newValue }
+            }
+        }
+    }
+}

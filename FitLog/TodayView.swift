@@ -1,0 +1,398 @@
+import SwiftUI
+
+// Shared frame for the Food, Training and Body tabs: one selected day, the
+// gradient header with day navigation, notices, and the field reset when the
+// day or data changes.
+struct DayScreen<Pills: View, Content: View>: View {
+    @EnvironmentObject private var store: Store
+    @Binding var key: String
+    let tab: TabTheme
+    let headline: String
+    let progress: Double?
+    let pills: () -> Pills
+    let content: () -> Content
+
+    init(
+        key: Binding<String>,
+        tab: TabTheme,
+        headline: String,
+        progress: Double? = nil,
+        @ViewBuilder pills: @escaping () -> Pills,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self._key = key
+        self.tab = tab
+        self.headline = headline
+        self.progress = progress
+        self.pills = pills
+        self.content = content
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
+                    TabHeader(tab: tab, headline: headline, progress: progress, pills: pills)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let notice = store.notice {
+                            NoticeView(text: notice, tab: tab)
+                        }
+                        if DayKit.today < Plan.startKey {
+                            NoticeView(text: startText, tab: tab)
+                        }
+                        if key != DayKit.latest {
+                            Button("Jump to today") { key = DayKit.latest }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(tab.accentText.color)
+                        }
+                        content()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    .padding(.bottom, 32)
+                    .id("\(key)-\(store.revision)")
+                }
+            }
+            .tabChrome(tab)
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    DayNavButton(icon: "chevron.left", label: "Previous day", enabled: key > Plan.startKey, tab: tab) {
+                        key = DayKit.add(key, days: -1)
+                    }
+                }
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: DayKit.longDate(key), tab: tab)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    DayNavButton(icon: "chevron.right", label: "Next day", enabled: key < DayKit.latest, tab: tab) {
+                        key = DayKit.add(key, days: 1)
+                    }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { hideKeyboard() }
+                }
+            }
+        }
+    }
+
+    private var startText: String {
+        let first = DayKit.today == DayKit.add(Plan.startKey, days: -1)
+            ? "Your plan starts tomorrow."
+            : "Your plan starts on \(DayKit.longDate(Plan.startKey))."
+        return first + " You can fill in Day 1 ahead of time if you like."
+    }
+}
+
+struct FoodTab: View {
+    @EnvironmentObject private var store: Store
+    @Binding var key: String
+
+    init(key: Binding<String>) {
+        self._key = key
+    }
+
+    var body: some View {
+        let week = DayKit.week(key)
+        let logged = store.daysLogged(through: key)
+        DayScreen(key: $key, tab: .food, headline: "Day \(DayKit.dayNumber(key)). Fuel up!") {
+            Pill("🔥 \(logged) \(logged == 1 ? "day" : "days") logged", tab: .food)
+            Pill("Week \(week) · \(Copy.phaseName(week))", tab: .food)
+        } content: {
+            SummaryCard(key: key)
+            ForEach(mealSlots) { slot in
+                MealRow(key: key, slot: slot)
+            }
+            ExtrasSection(key: key)
+        }
+    }
+}
+
+// MARK: Summary
+
+struct SummaryCard: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+
+    var body: some View {
+        let day = store.day(key)
+        let t = day.totals
+        let target = store.kcalTarget(key)
+        let proteinLeft = Plan.protein - t.p
+        HStack(alignment: .center, spacing: 14) {
+            CalorieRing(eaten: t.kcal, target: target.value)
+                .frame(width: 112, height: 112)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(proteinLeft > 0 ? "💪 \(fmt(proteinLeft)) g protein to go" : "💪 Protein goal hit ✓")
+                    .font(.subheadline.weight(.heavy))
+                    .foregroundStyle(TabTheme.food.accentText.color)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(TabTheme.food.accent.color.opacity(0.08)))
+                    .accessibilityLabel(proteinLeft > 0 ? "\(fmt(proteinLeft)) grams of protein to go, \(fmt(t.p)) of \(fmt(Plan.protein)) eaten" : "Protein goal reached")
+                MacroBar(label: "Carbs", value: t.c, target: Plan.carbs, color: Theme.carbs.color)
+                MacroBar(label: "Fat", value: t.f, target: Plan.fat, color: t.f > Plan.fat * 1.15 ? Theme.over.color : Theme.fat.color)
+                if let note = target.note {
+                    Text(note).font(.caption).foregroundStyle(TabTheme.food.accentText.color)
+                }
+            }
+        }
+        .card()
+    }
+}
+
+// MARK: Meals
+
+struct MealRow: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    let slot: MealSlot
+
+    var body: some View {
+        let day = store.day(key)
+        let entry = day.meal(slot.id)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(slot.label).font(.headline)
+                Spacer()
+                status(day: day, entry: entry)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(slot.options) { o in
+                    OptionChip(
+                        title: o.short,
+                        subtitle: "\(fmt(o.macros.kcal)) · \(fmt(o.macros.p)) g P",
+                        selected: entry.opt == o.id,
+                        tab: .food
+                    ) { choose(o.id) }
+                    .accessibilityLabel("\(o.name), \(fmt(o.macros.kcal)) calories, \(fmt(o.macros.p)) grams protein")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                OptionChip(title: "Something else", subtitle: nil, selected: entry.opt == "other", tab: .food) {
+                    choose("other")
+                }
+                OptionChip(title: "Skipped", subtitle: nil, selected: entry.opt == "skip", tab: .food) {
+                    choose("skip")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if let opt = entry.opt, ["A", "B", "C"].contains(opt) {
+                HStack {
+                    Text("Portion").font(.subheadline).foregroundStyle(Theme.secondaryText.color)
+                    Spacer()
+                    Picker("Portion", selection: Binding(
+                        get: { entry.portion },
+                        set: { v in
+                            store.update(key) { d in
+                                var e = d.meal(slot.id)
+                                e.portion = v
+                                d.meals[slot.id] = e
+                            }
+                        }
+                    )) {
+                        ForEach(portionChoices) { p in
+                            Text(p.label).tag(p.value)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(TabTheme.food.accentText.color)
+                }
+            }
+            if entry.opt == "other" {
+                CustomMealFields(key: key, slotID: slot.id, initial: entry.custom ?? CustomMeal())
+            }
+        }
+        .card()
+    }
+
+    @ViewBuilder
+    private func status(day: DayLog, entry: MealEntry) -> some View {
+        if entry.opt == "skip" {
+            Text("Skipped").font(.subheadline).foregroundStyle(Theme.secondaryText.color)
+        } else if let m = day.macros(for: slot) {
+            Text("✓ \(fmt(m.kcal)) kcal")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.success.color)
+                .accessibilityLabel("Logged, \(fmt(m.kcal)) calories, \(fmt(m.p)) grams protein")
+        } else {
+            Text("tap one to log").font(.subheadline).foregroundStyle(Theme.secondaryText.color)
+        }
+    }
+
+    private func choose(_ id: String) {
+        store.update(key) { d in
+            var e = d.meal(slot.id)
+            e.opt = (e.opt == id) ? nil : id
+            d.meals[slot.id] = e
+        }
+    }
+}
+
+struct CustomMealFields: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    let slotID: String
+    let initial: CustomMeal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Labeled("What you ate") {
+                TextInput("Dosa and sambar", initial: initial.name) { v in edit { $0.name = v } }
+            }
+            HStack(spacing: 8) {
+                Labeled("Calories") {
+                    NumberField("kcal", initial: initial.kcal, decimal: false) { v in edit { $0.kcal = v } }
+                }
+                Labeled("Protein") {
+                    NumberField("g", initial: initial.p) { v in edit { $0.p = v } }
+                }
+                Labeled("Carbs") {
+                    NumberField("g", initial: initial.c) { v in edit { $0.c = v } }
+                }
+                Labeled("Fat") {
+                    NumberField("g", initial: initial.f) { v in edit { $0.f = v } }
+                }
+            }
+        }
+    }
+
+    private func edit(_ change: (inout CustomMeal) -> Void) {
+        store.update(key) { d in
+            var e = d.meal(slotID)
+            var c = e.custom ?? CustomMeal()
+            change(&c)
+            e.custom = c
+            d.meals[slotID] = e
+        }
+    }
+}
+
+struct ExtrasSection: View {
+    @EnvironmentObject private var store: Store
+    let key: String
+    @State private var name = ""
+    @State private var kcal = ""
+    @State private var protein = ""
+    @State private var carbs = ""
+    @State private var fat = ""
+    @State private var message: String? = nil
+
+    init(key: String) {
+        self.key = key
+    }
+
+    var body: some View {
+        let extras = store.day(key).extras
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Quick add").font(.headline).padding(.top, 4).padding(.leading, 2)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(quickExtras) { q in
+                        Button {
+                            add(name: q.name, macros: q.macros)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("+ \(q.name)").font(.footnote.weight(.bold))
+                                Text("\(fmt(q.macros.kcal))").font(.footnote).foregroundStyle(TabTheme.food.accentText.color)
+                            }
+                            .foregroundStyle(Theme.text.color)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(Theme.card.color).softShadow())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Add \(q.name), \(fmt(q.macros.kcal)) calories")
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Extras").font(.headline)
+                if extras.isEmpty {
+                    Text("Nothing extra yet. Tap a quick add above or enter your own.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText.color)
+                } else {
+                    ForEach(extras) { x in
+                        HStack(spacing: 10) {
+                            Text(x.name)
+                            Spacer()
+                            Text("\(fmt(x.kcal)) kcal, \(fmt1(x.p)) g P")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondaryText.color)
+                            Button {
+                                remove(x.id)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondaryText.color)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(x.name)")
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                DisclosureGroup("Add your own extra") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("What you had", text: $name).insetField()
+                        HStack(spacing: 8) {
+                            TextField("kcal", text: $kcal).keyboardType(.numberPad).insetField()
+                            TextField("Protein g", text: $protein).keyboardType(.decimalPad).insetField()
+                            TextField("Carbs g", text: $carbs).keyboardType(.decimalPad).insetField()
+                            TextField("Fat g", text: $fat).keyboardType(.decimalPad).insetField()
+                        }
+                        Button {
+                            addOwn()
+                        } label: {
+                            Text("Add extra")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(TabTheme.food.onHeader.color)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                                .background(Capsule().fill(TabTheme.food.accent.color))
+                        }
+                        .buttonStyle(.plain)
+                        if let message {
+                            Text(message).font(.caption).foregroundStyle(Theme.over.color)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+                .tint(TabTheme.food.accentText.color)
+            }
+            .card()
+        }
+    }
+
+    private func add(name: String, macros m: Macros) {
+        store.update(key) { d in
+            d.extras.append(Extra(name: name, kcal: m.kcal, p: m.p, c: m.c, f: m.f))
+        }
+    }
+
+    private func remove(_ id: UUID) {
+        store.update(key) { d in
+            d.extras.removeAll { $0.id == id }
+        }
+    }
+
+    private func addOwn() {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty, let k = NumberField.parse(kcal) else {
+            message = "Add a name and calories first."
+            return
+        }
+        add(name: String(n.prefix(80)), macros: Macros(
+            kcal: k,
+            p: NumberField.parse(protein) ?? 0,
+            c: NumberField.parse(carbs) ?? 0,
+            f: NumberField.parse(fat) ?? 0
+        ))
+        name = ""; kcal = ""; protein = ""; carbs = ""; fat = ""
+        message = nil
+        hideKeyboard()
+    }
+}
