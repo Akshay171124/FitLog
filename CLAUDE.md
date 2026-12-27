@@ -49,6 +49,7 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 | `TodayView.swift` | `DayScreen` (shared header, pinned day bar with previous and next buttons, notices, field reset), `FoodTab`, `SummaryCard`, `MealRow`, `CustomMealFields`, `ExtrasSection` |
 | `TrainingAndBody.swift` | `TrainingTab`, `BodyTab`, `StepsField`, `TrainingSection`, `ExerciseCard`, `SetRow`, `CardioBlock`, `BodySection`, `NotesField` |
 | `ExerciseGuides.swift` | How-to text for every exercise and mobility stretch, keyed by exercise id; `demoSearchURL`, `ExerciseGuideSheet`, `GuideButton` |
+| `ExerciseVisuals.swift` | RepDB illustration ids per exercise and stretch, image URL building, `ExerciseIllustration` view |
 | `ProgressScreen.swift` | Trend header, stat tiles, weight chart, week-by-week table, backup export and restore |
 
 ## Rules for changes
@@ -57,6 +58,8 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 - Days are keyed by local `yyyy-MM-dd` strings. Use `DayKit` (Gregorian calendar, noon dates to avoid DST bugs).
 - Text inputs: `NumberField` and `TextInput` keep their own `@State` text and commit the parsed value on every change. Do not bind a `TextField` straight to a store value formatted back to text; typing "90." breaks. `DayScreen` puts `.id("\(key)-\(store.revision)")` on each tab’s content so fields reset on day change or restore.
 - Every exercise needs an entry in `exerciseGuides`; the unit tests fail otherwise.
+- Every exercise needs an entry in `exerciseVisuals` (a RepDB id); the unit tests fail otherwise. Never commit RepDB images or its catalogue.
+- Guide pictures load from RepDB’s site and need a connection; the rest of the app works offline. A failed load hides the picture and leaves the text.
 - Colours come from `Theme` and `TabTheme` only. The one exception is translucent white or black washes on the gradient headers (and `Color.clear`). New text colours must pass the contrast tests in `ThemeTests` (4.5:1 for small text) in both light and dark.
 - Put new derived numbers in `Stats` (pure, unit tested) and forward them from `Store`.
 - Persisted identifiers are a public contract: meal options `A`, `B`, `C`, `other`, `skip`; meal slots `breakfast`, `lunch`, `dinner`; exercise ids such as `gsq`, `drdl`; session keys such as `lowerA`. Never rename them. Add new ones instead.

@@ -191,6 +191,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
   - Walk: the four mobility stretches, a "Mobility done" toggle and walk minutes. Cardio and rest show their own cards.
   - A full-width "Mark session done" button that turns into the gradient when done (hidden on rest days).
 - How-to guides: an ⓘ button beside every exercise and stretch opens a sheet (medium and large detents) with 3 to 5 numbered steps, the muscles worked, an optional common mistake, and a "Watch a demo" button that opens a YouTube search for "<name> proper form". Guides live in `ExerciseGuides.swift`, keyed by exercise id; stretch ids (`hipflexor`, `hamstring`, `tspine`, `childpose`) exist only for guides and are never saved.
+- Guide illustration: under the name, a RepDB picture of the movement with the credit “Illustration: RepDB (repdb.co)”. Exercises with a start and a peak frame switch between them every 1.2 s with a short crossfade; with Reduce Motion on, the start frame stays and a tap switches. If the pictures can’t load (offline, site down), the picture area disappears and the guide is text only.
 
 **Body tab**
 
@@ -282,8 +283,9 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 - Views read and write by day key; they hold no copies of day data except text being typed.
 - `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of key plus revision, so fields reload on day change or restore.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
-- Unit tests (Swift Testing) live in `FitLogTests/`: guide coverage, guide text style and the demo URL; the derived numbers in `Stats`; and colour contrast for every text colour in `Theme`.
+- Unit tests (Swift Testing) live in `FitLogTests/`: guide coverage, guide text style and the demo URL; the illustration table and image URLs; backup import safety; the derived numbers in `Stats`; and colour contrast for every text colour in `Theme`.
 - Plan data is plain global constants and an enum of static helpers, so editing the plan means editing `Plan.swift`.
+- Exercise illustrations: `exerciseVisuals` in `ExerciseVisuals.swift` maps each exercise and stretch id to a RepDB id and whether it has two frames. Images load at run time from `RepDB.baseURL` (`https://exercise-dataset.com/`): `images/flat/<id>-start.webp` and `<id>-peak.webp` for two frames, `<id>-main.webp` for one. RepDB’s free licence allows showing them in the app with a visible credit; it forbids redistributing them as a dataset and using them for generative AI, so the repo commits only the id table, never images or the catalogue. Any exercise in RepDB’s catalogue can be added the same way.
 
 Visual design:
 
@@ -299,10 +301,10 @@ Visual design:
 - Compiles cleanly in Swift 5 and Swift 6 modes; not yet installed on a device.
 - Data is on one device only. Deleting the app, changing the bundle ID or Personal Team, or moving phones without a backup loses the log.
 - Free provisioning expires every 7 days; the app won't open until it's rebuilt.
-- Exercise how-to is text plus a YouTube search; no bundled images or videos, and the demo needs a connection.
+- Exercise how-to is text, a RepDB illustration and a YouTube search. The illustration and demo need a connection, and the app depends on RepDB keeping its image URLs.
 - Plan values are hard-coded; there's no settings screen.
 - No HealthKit: steps and weight are typed in.
-- Unit tests cover exercise guides only.
+- Views have no unit tests; they are checked by hand.
 
 ## 9. Ideas for next steps
 
@@ -310,7 +312,7 @@ Roughly in order of value:
 
 1. Get it building and installed; fix anything found in the manual test checklist in `CLAUDE.md`.
 2. Unit tests for `DayKit` (weeks, set counts, top of range), `Store` derived numbers, and decoding web tracker JSON.
-3. Exercise demos: done as written steps plus a YouTube search (December 2026). Bundled images could still follow.
+3. Exercise demos: done as written steps, a YouTube search and RepDB illustrations (December 2026).
 4. A rest timer between sets, possibly with a Live Activity.
 5. Monthly milestones on the Progress tab, with the targets from section 2.
 6. A settings screen for targets, meals and the weekday schedule.
