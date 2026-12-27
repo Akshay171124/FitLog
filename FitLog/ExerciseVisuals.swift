@@ -63,6 +63,46 @@ let exerciseVisuals: [String: RepDBVisual] = [
     "childpose": RepDBVisual(id: "childs-pose", twoFrames: false)
 ]
 
+// MARK: Loading
+
+nonisolated enum FrameLoader {
+    typealias Fetch = @Sendable (URL) async -> UIImage?
+
+    /// Loads every frame at the same time and returns the ones that arrived,
+    /// in URL order. One overall deadline caps the wait: URLRequest's timeout
+    /// only fires when the connection goes quiet, so a trickling download
+    /// could otherwise keep the spinner up far longer.
+    static func load(_ urls: [URL], deadline: Duration, fetch: @escaping Fetch) async -> [UIImage] {
+        var found: [Int: UIImage] = [:]
+        await withTaskGroup(of: (Int, UIImage?)?.self) { group in
+            for (i, url) in urls.enumerated() {
+                group.addTask { (i, await fetch(url)) }
+            }
+            group.addTask {
+                try? await Task.sleep(for: deadline)
+                return nil   // the deadline passed
+            }
+            var pending = urls.count
+            while pending > 0, let result = await group.next() {
+                guard let (i, image) = result else { break }
+                pending -= 1
+                if let image { found[i] = image }
+            }
+            group.cancelAll()
+        }
+        return urls.indices.compactMap { found[$0] }
+    }
+
+    /// One frame from the web: an HTTP 200 with data UIImage can read, or nil.
+    @Sendable static func fetchFromWeb(_ url: URL) async -> UIImage? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return UIImage(data: data)
+    }
+}
+
 // MARK: View
 
 /// The RepDB picture at the top of a guide. Two frames switch back and forth
@@ -156,8 +196,6 @@ struct ExerciseIllustration: View {
         }
     }
 
-    // Loads every frame in order and keeps the ones that arrive. A short
-    // timeout means a slow site shows the spinner for seconds, not a minute.
     // Group hands its modifiers to whichever branch is showing, so this task
     // can start again when the picture replaces the spinner: loadedID makes
     // that a no-op instead of a reload loop.
@@ -165,15 +203,7 @@ struct ExerciseIllustration: View {
         guard loadedID != visual.id else { return }
         phase = .loading
         frame = 0
-        var images: [UIImage] = []
-        for url in RepDB.imageURLs(for: visual) {
-            var request = URLRequest(url: url)
-            request.timeoutInterval = 10
-            guard let (data, response) = try? await URLSession.shared.data(for: request),
-                  (response as? HTTPURLResponse)?.statusCode == 200,
-                  let image = UIImage(data: data) else { continue }
-            images.append(image)
-        }
+        let images = await FrameLoader.load(RepDB.imageURLs(for: visual), deadline: .seconds(10), fetch: FrameLoader.fetchFromWeb)
         if Task.isCancelled { return }
         loadedID = visual.id
         phase = images.isEmpty ? .failed : .loaded(images)

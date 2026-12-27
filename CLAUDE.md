@@ -49,7 +49,7 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 | `TodayView.swift` | `DayScreen` (shared header, pinned day bar with previous and next buttons, notices, field reset), `FoodTab`, `SummaryCard`, `MealRow`, `CustomMealFields`, `ExtrasSection` |
 | `TrainingAndBody.swift` | `TrainingTab`, `BodyTab`, `StepsField`, `TrainingSection`, `ExerciseCard`, `SetRow`, `CardioBlock`, `BodySection`, `NotesField` |
 | `ExerciseGuides.swift` | How-to text for every exercise and mobility stretch, keyed by exercise id; `demoSearchURL`, `ExerciseGuideSheet`, `GuideButton` |
-| `ExerciseVisuals.swift` | RepDB illustration ids per exercise and stretch, image URL building, `ExerciseIllustration` view |
+| `ExerciseVisuals.swift` | RepDB illustration ids per exercise and stretch, image URL building, `FrameLoader` (frames load together under one 10 s deadline), `ExerciseIllustration` view |
 | `ProgressScreen.swift` | Trend header, stat tiles, weight chart, week-by-week table, backup export and restore |
 
 ## Rules for changes

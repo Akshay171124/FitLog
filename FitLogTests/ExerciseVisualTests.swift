@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UIKit
 @testable import FitLog
 
 struct ExerciseVisualTests {
@@ -37,5 +38,46 @@ struct ExerciseVisualTests {
         #expect(exerciseVisuals["ohext"] == RepDBVisual(id: "seated-dumbbell-tricep-extension", twoFrames: true))
         let single = Set(exerciseVisuals.filter { !$0.value.twoFrames }.keys)
         #expect(single == ["sideplank", "hipflexor", "hamstring", "tspine", "childpose"])
+    }
+
+    // A stalled or slow site must not hold the spinner for long (review finding).
+    private func image(width: CGFloat) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: width, height: 1)).image { _ in }
+    }
+
+    private let urls = [URL(string: "https://example.invalid/a")!, URL(string: "https://example.invalid/b")!]
+
+    @Test func framesLoadAtTheSameTime() async {
+        let start = ContinuousClock.now
+        let images = await FrameLoader.load(urls, deadline: .seconds(5)) { _ in
+            try? await Task.sleep(for: .milliseconds(400))
+            return UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+        }
+        #expect(images.count == 2)
+        #expect(ContinuousClock.now - start < .milliseconds(700), "frames loaded one after the other")
+    }
+
+    @Test func slowFramesStopAtTheDeadline() async {
+        let start = ContinuousClock.now
+        let images = await FrameLoader.load(urls, deadline: .milliseconds(300)) { _ in
+            try? await Task.sleep(for: .seconds(5))
+            if Task.isCancelled { return nil }
+            return UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+        }
+        #expect(images.isEmpty)
+        #expect(ContinuousClock.now - start < .seconds(2), "deadline not enforced")
+    }
+
+    @Test func framesKeepTheirOrderAndFailuresAreDropped() async {
+        let first = image(width: 3), second = image(width: 7)
+        let both = await FrameLoader.load(urls, deadline: .seconds(5)) { url in
+            if url.lastPathComponent == "a" { try? await Task.sleep(for: .milliseconds(200)); return first }
+            return second
+        }
+        #expect(both.map(\.size.width) == [3, 7])
+        let one = await FrameLoader.load(urls, deadline: .seconds(5)) { url in
+            url.lastPathComponent == "a" ? first : nil
+        }
+        #expect(one.map(\.size.width) == [3])
     }
 }
