@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 // AI food estimate: the pure rules that turn the model's item list into the
 // four numbers the user sees. Calories are computed from the macros so the
@@ -125,3 +128,89 @@ nonisolated enum EstimateRunner {
         return .failed
     }
 }
+
+// MARK: The on-device model
+
+/// What the model is told before it sees the user's text. The reference
+/// table gives it real numbers to scale from; without it the model's
+/// estimates ran 30 to 50% low in testing.
+nonisolated func foodEstimateInstructions(reference: String = renderFoodReference()) -> String {
+    """
+    You are a nutrition calculator for a food log. The user describes what they ate. \
+    Split it into its separate foods and drinks, keeping each named dish whole: \
+    never break a dish into its raw ingredients. Bread served with a dish, such as naan, puri \
+    or bread rolls, is its own item. For each item:
+    1. Use the amount the user gives. A number means that many pieces or servings: \
+    "2 naan" is 2 pieces, with twice the numbers of one. \
+    If no amount is given, assume a typical Indian home or restaurant serving.
+    2. Estimate the weight of that amount in grams.
+    3. Estimate its protein, carbohydrate and fat in grams for that amount.
+    Use the reference servings below whenever a food matches, and scale them by the amount. \
+    Estimate foods that are not listed from similar foods. \
+    Count the oil, ghee, butter and sugar that are part of the dish. Fried foods soak up a lot of oil, \
+    and restaurant and street food is richer than home cooking. \
+    Write each amount in a few words, such as "2 rotis" or "1 cup cooked".
+
+    Reference servings (per serving: calories, protein, carbohydrate, fat):
+    \(reference)
+    """
+}
+
+/// Nil when the on-device model can't be used: iOS before 26, a phone
+/// without Apple Intelligence, Apple Intelligence off, or the model still
+/// downloading. The Estimate button is hidden then.
+func availableFoodEstimator() -> (any FoodEstimator)? {
+    #if canImport(FoundationModels)
+    if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
+        return OnDeviceFoodEstimator()
+    }
+    #endif
+    return nil
+}
+
+#if canImport(FoundationModels)
+@available(iOS 26.0, *)
+@Generable
+nonisolated struct GeneratedFoodItem {
+    @Guide(description: "Food or drink name")
+    var name: String
+    @Guide(description: "Amount you assumed, such as '2 rotis' or '1 cup cooked'")
+    var amount: String
+    @Guide(description: "Approximate weight of that amount in grams")
+    var grams: Int
+    @Guide(description: "Protein in grams for that amount")
+    var protein: Double
+    @Guide(description: "Carbohydrate in grams for that amount")
+    var carbs: Double
+    @Guide(description: "Fat in grams for that amount")
+    var fat: Double
+}
+
+@available(iOS 26.0, *)
+@Generable
+nonisolated struct GeneratedMeal {
+    @Guide(description: "Each separate food or drink in the description", .maximumCount(8))
+    var items: [GeneratedFoodItem]
+}
+
+@available(iOS 26.0, *)
+struct OnDeviceFoodEstimator: FoodEstimator {
+    func estimate(_ text: String) async throws -> FoodEstimate {
+        try await EstimateRunner.run(text, deadline: .seconds(20)) { text, attempt in
+            let session = LanguageModelSession(instructions: foodEstimateInstructions())
+            let prompt = attempt == 0 ? "Meal: \(text)" : "Foods and drinks eaten: \(text)"
+            do {
+                let response = try await session.respond(to: prompt, generating: GeneratedMeal.self)
+                return response.content.items.map {
+                    EstimatedItem(name: $0.name, amount: $0.amount, p: $0.protein, c: $0.carbs, f: $0.fat)
+                }
+            } catch let error as LanguageModelSession.GenerationError {
+                if case .guardrailViolation = error { throw ModelCallError.blocked }
+                throw ModelCallError.failed
+            } catch {
+                throw ModelCallError.failed
+            }
+        }
+    }
+}
+#endif

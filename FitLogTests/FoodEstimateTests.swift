@@ -142,6 +142,16 @@ struct FoodEstimateTests {
         }
     }
 
+    // MARK: Instructions
+
+    @Test func instructionsIncludeTheTable() {
+        #expect(foodEstimateInstructions().contains(renderFoodReference()))
+    }
+
+    @Test func instructionsFitTheBudget() {
+        #expect(foodEstimateInstructions().count < 8000)
+    }
+
     @Test func modelSeesTheCleanedText() async throws {
         let calls = CallLog()
         _ = try await EstimateRunner.run("  dal  ", deadline: .seconds(5)) { text, attempt in
