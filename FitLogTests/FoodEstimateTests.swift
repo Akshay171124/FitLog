@@ -1,0 +1,63 @@
+import Testing
+import Foundation
+@testable import FitLog
+
+struct FoodEstimateTests {
+    // MARK: Rules
+
+    @Test func sumsItemsAndComputesCalories() throws {
+        let e = try #require(FoodEstimateRules.make(from: [
+            EstimatedItem(name: "Roti", amount: "2 medium", p: 6, c: 36, f: 7),
+            EstimatedItem(name: "Dal", amount: "1 cup", p: 12, c: 30, f: 7)
+        ]))
+        #expect(e.totals == Macros(kcal: 460, p: 18, c: 66, f: 14))   // 462 rounds to 460
+        #expect(e.summary == "Roti, 2 medium · Dal, 1 cup")
+    }
+
+    @Test func caloriesComeFromUnroundedSums() throws {
+        let e = try #require(FoodEstimateRules.make(from: [EstimatedItem(name: "x", amount: "", p: 10.3, c: 20.2, f: 5.1)]))
+        #expect(e.totals == Macros(kcal: 170, p: 10, c: 20, f: 5))     // 167.9 rounds to 170
+        #expect(e.summary == "x")
+    }
+
+    @Test func badItemsAreDropped() throws {
+        let good = EstimatedItem(name: "ok", amount: "1", p: 5, c: 5, f: 5)
+        let e = try #require(FoodEstimateRules.make(from: [
+            good,
+            EstimatedItem(name: "neg", amount: "", p: -1, c: 5, f: 5),
+            EstimatedItem(name: "nan", amount: "", p: 5, c: .nan, f: 5),
+            EstimatedItem(name: "inf", amount: "", p: 5, c: 5, f: .infinity),
+            EstimatedItem(name: "big", amount: "", p: 5, c: 5, f: 301)
+        ]))
+        #expect(e.items == [good])
+    }
+
+    @Test func noItemsFails() {
+        #expect(FoodEstimateRules.make(from: []) == nil)
+    }
+
+    @Test func zeroCaloriesFails() {
+        #expect(FoodEstimateRules.make(from: [EstimatedItem(name: "water", amount: "1 glass", p: 0, c: 0, f: 0)]) == nil)
+    }
+
+    @Test func overSixThousandFails() {
+        let huge = EstimatedItem(name: "feast", amount: "", p: 300, c: 300, f: 300)
+        #expect(FoodEstimateRules.make(from: [huge, huge]) == nil)   // 10,200 kcal
+    }
+
+    @Test func onlyEightItemsCount() throws {
+        let items = (1...10).map { EstimatedItem(name: "item \($0)", amount: "", p: 1, c: 1, f: 1) }
+        let e = try #require(FoodEstimateRules.make(from: items))
+        #expect(e.items.count == 8)
+    }
+
+    @Test func textIsTrimmedAndCut() {
+        #expect(FoodEstimateRules.cleanText("  dal rice \n") == "dal rice")
+        #expect(FoodEstimateRules.cleanText(String(repeating: "a", count: 250)).count == 200)
+    }
+
+    @Test func namesAndAmountsAreTrimmed() throws {
+        let e = try #require(FoodEstimateRules.make(from: [EstimatedItem(name: " Roti ", amount: " 2 ", p: 6, c: 36, f: 7)]))
+        #expect(e.summary == "Roti, 2")
+    }
+}

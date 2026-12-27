@@ -11,7 +11,7 @@ enum Plan {
     static let goalWeight: Double = 70
 }
 
-struct Macros: Equatable {
+nonisolated struct Macros: Equatable, Sendable {
     var kcal: Double = 0
     var p: Double = 0
     var c: Double = 0
