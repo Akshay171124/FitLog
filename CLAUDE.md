@@ -60,7 +60,7 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 - Colours come from `Theme` and `TabTheme` only. The one exception is translucent white or black washes on the gradient headers (and `Color.clear`). New text colours must pass the contrast tests in `ThemeTests` (4.5:1 for small text) in both light and dark.
 - Put new derived numbers in `Stats` (pure, unit tested) and forward them from `Store`.
 - Persisted identifiers are a public contract: meal options `A`, `B`, `C`, `other`, `skip`; meal slots `breakfast`, `lunch`, `dinner`; exercise ids such as `gsq`, `drdl`; session keys such as `lowerA`. Never rename them. Add new ones instead.
-- Keep JSON field names compatible with the web tracker (see `docs/PROJECT.md`). New fields must decode with `decodeIfPresent` and a default.
+- Keep JSON field names compatible with the web tracker (see `docs/PROJECT.md`). New fields must decode with `decodeIfPresent` and a default. New number fields also go through `sane(_:_:)` with a range, so a damaged backup can’t crash the app; never convert a decoded `Double` to `Int` without bounding it first.
 - Views that take parameters and also have `@State private var` properties get an explicit `init`, so the memberwise init doesn't become private.
 - No non-Sendable `static let` (formatters, encoders). Create them on demand.
 - Writing style for all user-facing text and docs: no em dashes; use ’ for apostrophes in UI strings; sentence case; plain, direct wording.

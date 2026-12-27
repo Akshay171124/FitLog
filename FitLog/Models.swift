@@ -2,6 +2,14 @@ import Foundation
 
 // One saved day. Field names match the web tracker, so its data can be restored here.
 
+// Keeps a decoded number only if it’s finite and inside a generous range. Anything
+// outside can only come from a damaged or hand-edited file, and would otherwise crash
+// number formatting or skew every total.
+nonisolated func sane(_ v: Double?, _ range: ClosedRange<Double>) -> Double? {
+    guard let v, v.isFinite, range.contains(v) else { return nil }
+    return v
+}
+
 struct CustomMeal: Codable, Equatable {
     var name: String = ""
     var kcal: Double? = nil
@@ -16,10 +24,10 @@ extension CustomMeal {
     init(from decoder: Decoder) throws {
         let x = try decoder.container(keyedBy: CodingKeys.self)
         name = try x.decodeIfPresent(String.self, forKey: .name) ?? ""
-        kcal = try x.decodeIfPresent(Double.self, forKey: .kcal)
-        p = try x.decodeIfPresent(Double.self, forKey: .p)
-        c = try x.decodeIfPresent(Double.self, forKey: .c)
-        f = try x.decodeIfPresent(Double.self, forKey: .f)
+        kcal = sane(try x.decodeIfPresent(Double.self, forKey: .kcal), 0...20_000)
+        p = sane(try x.decodeIfPresent(Double.self, forKey: .p), 0...2_000)
+        c = sane(try x.decodeIfPresent(Double.self, forKey: .c), 0...2_000)
+        f = sane(try x.decodeIfPresent(Double.self, forKey: .f), 0...2_000)
     }
 }
 
@@ -35,7 +43,7 @@ extension MealEntry {
     init(from decoder: Decoder) throws {
         let x = try decoder.container(keyedBy: CodingKeys.self)
         opt = try x.decodeIfPresent(String.self, forKey: .opt)
-        portion = try x.decodeIfPresent(Double.self, forKey: .portion) ?? 1
+        portion = sane(try x.decodeIfPresent(Double.self, forKey: .portion), 0...10) ?? 1
         custom = try x.decodeIfPresent(CustomMeal.self, forKey: .custom)
     }
 }
@@ -56,16 +64,26 @@ extension Extra {
         let x = try decoder.container(keyedBy: CodingKeys.self)
         id = try x.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try x.decodeIfPresent(String.self, forKey: .name) ?? "Extra"
-        kcal = try x.decodeIfPresent(Double.self, forKey: .kcal) ?? 0
-        p = try x.decodeIfPresent(Double.self, forKey: .p) ?? 0
-        c = try x.decodeIfPresent(Double.self, forKey: .c) ?? 0
-        f = try x.decodeIfPresent(Double.self, forKey: .f) ?? 0
+        kcal = sane(try x.decodeIfPresent(Double.self, forKey: .kcal), 0...20_000) ?? 0
+        p = sane(try x.decodeIfPresent(Double.self, forKey: .p), 0...2_000) ?? 0
+        c = sane(try x.decodeIfPresent(Double.self, forKey: .c), 0...2_000) ?? 0
+        f = sane(try x.decodeIfPresent(Double.self, forKey: .f), 0...2_000) ?? 0
     }
 }
 
 struct SetEntry: Codable, Equatable {
     var w: Double? = nil
     var r: Double? = nil
+
+    enum CodingKeys: String, CodingKey { case w, r }
+}
+
+extension SetEntry {
+    init(from decoder: Decoder) throws {
+        let x = try decoder.container(keyedBy: CodingKeys.self)
+        w = sane(try x.decodeIfPresent(Double.self, forKey: .w), 0...2_000)
+        r = sane(try x.decodeIfPresent(Double.self, forKey: .r), 0...1_000)
+    }
 }
 
 struct Workout: Codable, Equatable {
@@ -84,7 +102,7 @@ extension Workout {
         let x = try decoder.container(keyedBy: CodingKeys.self)
         session = try x.decodeIfPresent(String.self, forKey: .session)
         sets = try x.decodeIfPresent([String: [SetEntry]].self, forKey: .sets) ?? [:]
-        cardioMin = try x.decodeIfPresent(Double.self, forKey: .cardioMin)
+        cardioMin = sane(try x.decodeIfPresent(Double.self, forKey: .cardioMin), 0...1_440)
         cardioType = try x.decodeIfPresent(String.self, forKey: .cardioType)
         mobility = try x.decodeIfPresent(Bool.self, forKey: .mobility) ?? false
         done = try x.decodeIfPresent(Bool.self, forKey: .done) ?? false
@@ -114,12 +132,12 @@ extension DayLog {
     init(from decoder: Decoder) throws {
         let x = try decoder.container(keyedBy: CodingKeys.self)
         date = try x.decode(String.self, forKey: .date)
-        weight = try x.decodeIfPresent(Double.self, forKey: .weight)
-        waist = try x.decodeIfPresent(Double.self, forKey: .waist)
-        steps = try x.decodeIfPresent(Double.self, forKey: .steps)
-        let waterValue = try x.decodeIfPresent(Double.self, forKey: .water) ?? 0
-        water = Int(waterValue)
-        sleep = try x.decodeIfPresent(Double.self, forKey: .sleep)
+        weight = sane(try x.decodeIfPresent(Double.self, forKey: .weight), 20...400)
+        waist = sane(try x.decodeIfPresent(Double.self, forKey: .waist), 30...300)
+        steps = sane(try x.decodeIfPresent(Double.self, forKey: .steps), 0...200_000)
+        // Bounded first, so the conversion to Int can’t overflow.
+        water = sane(try x.decodeIfPresent(Double.self, forKey: .water), 0...50).map { Int($0) } ?? 0
+        sleep = sane(try x.decodeIfPresent(Double.self, forKey: .sleep), 0...24)
         meals = try x.decodeIfPresent([String: MealEntry].self, forKey: .meals) ?? [:]
         extras = try x.decodeIfPresent([Extra].self, forKey: .extras) ?? []
         workout = try x.decodeIfPresent(Workout.self, forKey: .workout) ?? Workout()

@@ -197,6 +197,21 @@ enum DayKit {
     static var today: String { keyFor(Date()) }
     static var latest: String { max(today, Plan.startKey) }
 
+    // A real yyyy-MM-dd date from a year before the plan to five years after it.
+    // Restore rejects any other key, so a bad date can’t freeze the weekly table.
+    static func isValidKey(_ key: String) -> Bool {
+        let parts = key.split(separator: "-", omittingEmptySubsequences: false)
+        guard key.count == 10, parts.count == 3,
+              parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return false }
+        guard keyFor(dateFor(key)) == key else { return false }
+        let d = diff(Plan.startKey, key)
+        return d >= -365 && d < 5 * 365
+    }
+
+    // The last plan week a valid key can fall in.
+    static var maxWeek: Int { (5 * 365 - 1) / 7 + 1 }
+
     static func dayNumber(_ key: String) -> Int { diff(Plan.startKey, key) + 1 }
 
     static func week(_ key: String) -> Int {
@@ -274,7 +289,9 @@ enum Copy {
 
 func fmt(_ v: Double) -> String {
     guard v.isFinite else { return "0" }
-    return Int(v.rounded()).formatted()
+    let r = v.rounded()
+    if let i = Int(exactly: r) { return i.formatted() }
+    return r.formatted(.number.precision(.fractionLength(0)))
 }
 
 func fmt1(_ v: Double) -> String {

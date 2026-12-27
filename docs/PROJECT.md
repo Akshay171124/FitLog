@@ -254,7 +254,9 @@ Field rules:
 - Saving: every `update` schedules a save 600 ms later (debounced). The app also saves immediately when it leaves the foreground and before an export.
 - Load failure: an unreadable file is renamed to `daily-log-unreadable-<unix time>.json`, a fresh log starts, and a notice explains it.
 - Export: writes `daily-log-backup-YYYY-MM-DD.json` to the temp folder and opens the share sheet.
-- Import: accepts the backup format or a bare array of days. Days in the file replace the same dates; other days stay. The store's `revision` increments so on-screen fields reload.
+- Import: accepts the backup format or a bare array of days (`Backup.days(from:)`). Days in the file replace the same dates; other days stay. The store's `revision` increments so on-screen fields reload.
+- Import checks: the whole file is rejected, and the log left unchanged, if any day’s key isn’t a real `yyyy-MM-dd` date from a year before the plan start to five years after it (`DayKit.isValidKey`). Loading the saved file skips such days too.
+- Number checks: every decoder keeps a number only if it’s finite and inside a generous range, otherwise it decodes as empty (or the field’s default). Ranges: weight 20 to 400 kg, waist 30 to 300 cm, steps up to 200,000, water up to 50 glasses, sleep up to 24 hours, portion up to 10, kcal up to 20,000, protein, carbs and fat up to 2,000 g, set weight up to 2,000 lb, reps up to 1,000, cardio up to 1,440 minutes. This keeps a damaged or hand-edited file from crashing the app or freezing the Progress table.
 
 Moving data from the web tracker: the web tracker keeps one database document per day in the user's private claude.ai artifact storage (path `data/users/<id>/<yyyy-MM-dd>`). Claude Code can't reach it. To migrate, ask Claude in claude.ai to read those documents and produce a backup file in the format above, then restore it in the app. Web tracker: https://claude.ai/artifact/UgJ6uCqixwQoYbsi7ar8sY
 

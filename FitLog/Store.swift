@@ -26,6 +26,40 @@ struct Backup: Codable {
     var days: [DayLog]
 }
 
+struct BadBackupDate: Error {
+    let key: String
+}
+
+extension Backup {
+    static func encoder() -> JSONEncoder {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }
+
+    static func decoder() -> JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
+
+    // Reads this app’s backup file or a plain list of days. The whole file is
+    // rejected if any day has a key that isn’t a real date near the plan.
+    static func days(from data: Data) throws -> [DayLog] {
+        let incoming: [DayLog]
+        if let backup = try? decoder().decode(Backup.self, from: data) {
+            incoming = backup.days
+        } else {
+            incoming = try decoder().decode([DayLog].self, from: data)
+        }
+        if let bad = incoming.first(where: { !DayKit.isValidKey($0.date) }) {
+            throw BadBackupDate(key: bad.date)
+        }
+        return incoming
+    }
+}
+
 // Keeps every day in memory and saves them to one JSON file in the app's Documents folder.
 @MainActor
 final class Store: ObservableObject {
@@ -145,8 +179,8 @@ final class Store: ObservableObject {
 
     func weeklyRows() -> [WeekRow] {
         let all = days.values.sorted { $0.date < $1.date }
-        guard let lastKey = all.last?.date else { return [] }
-        let n = DayKit.week(lastKey)
+        guard let lastKey = all.last(where: { DayKit.isValidKey($0.date) })?.date else { return [] }
+        let n = min(DayKit.week(lastKey), DayKit.maxWeek)
         guard n >= 1 else { return [] }
         var rows: [WeekRow] = []
         var prev: Double? = nil
@@ -182,27 +216,14 @@ final class Store: ObservableObject {
 
     // MARK: Saving
 
-    private func makeEncoder() -> JSONEncoder {
-        let e = JSONEncoder()
-        e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        e.dateEncodingStrategy = .iso8601
-        return e
-    }
-
-    private func makeDecoder() -> JSONDecoder {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
-    }
-
     private func load() {
         let fm = FileManager.default
         guard fm.fileExists(atPath: fileURL.path(percentEncoded: false)) else { return }
         do {
             let data = try Data(contentsOf: fileURL)
-            let backup = try makeDecoder().decode(Backup.self, from: data)
+            let backup = try Backup.decoder().decode(Backup.self, from: data)
             var map: [String: DayLog] = [:]
-            for d in backup.days { map[d.date] = d }
+            for d in backup.days where DayKit.isValidKey(d.date) { map[d.date] = d }
             days = map
         } catch {
             // Keep the unreadable file instead of overwriting it.
@@ -237,7 +258,7 @@ final class Store: ObservableObject {
 
     func exportData() throws -> Data {
         let sorted = days.values.sorted { $0.date < $1.date }
-        return try makeEncoder().encode(Backup(version: 1, exportedAt: Date(), days: sorted))
+        return try Backup.encoder().encode(Backup(version: 1, exportedAt: Date(), days: sorted))
     }
 
     func writeExportFile() throws -> URL {
@@ -251,12 +272,8 @@ final class Store: ObservableObject {
     // Accepts this app's backup file or a plain list of days. Days in the file replace the same days here.
     @discardableResult
     func importBackup(_ data: Data) throws -> Int {
-        let incoming: [DayLog]
-        if let backup = try? makeDecoder().decode(Backup.self, from: data) {
-            incoming = backup.days
-        } else {
-            incoming = try makeDecoder().decode([DayLog].self, from: data)
-        }
+        // Checked in full before anything changes, so a bad file leaves the log as it was.
+        let incoming = try Backup.days(from: data)
         for d in incoming { days[d.date] = d }
         revision += 1
         notice = nil
