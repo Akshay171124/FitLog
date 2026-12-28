@@ -237,11 +237,30 @@ struct CustomMealFields: View {
     let key: String
     let slotID: String
     let initial: CustomMeal
+    @State private var estimator: (any FoodEstimator)? = nil
+    @State private var fieldsID = 0
+
+    init(key: String, slotID: String, initial: CustomMeal) {
+        self.key = key
+        self.slotID = slotID
+        self.initial = initial
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Labeled("What you ate") {
-                TextInput("Dosa and sambar", initial: initial.name) { v in edit { $0.name = v } }
+                EstimateControl(text: store.day(key).meal(slotID).custom?.name ?? "", estimator: estimator) { m in
+                    edit {
+                        $0.kcal = m.kcal
+                        $0.p = m.p
+                        $0.c = m.c
+                        $0.f = m.f
+                    }
+                    // NumberField keeps its own text; a new id makes it start again from the saved values.
+                    fieldsID += 1
+                } field: {
+                    TextInput("Dosa and sambar", initial: initial.name) { v in edit { $0.name = v } }
+                }
             }
             HStack(spacing: 8) {
                 Labeled("Calories") {
@@ -257,7 +276,9 @@ struct CustomMealFields: View {
                     NumberField("g", initial: initial.f) { v in edit { $0.f = v } }
                 }
             }
+            .id(fieldsID)
         }
+        .onAppear { estimator = availableFoodEstimator() }
     }
 
     private func edit(_ change: (inout CustomMeal) -> Void) {
@@ -280,6 +301,7 @@ struct ExtrasSection: View {
     @State private var carbs = ""
     @State private var fat = ""
     @State private var message: String? = nil
+    @State private var estimator: (any FoodEstimator)? = nil
 
     init(key: String) {
         self.key = key
@@ -337,7 +359,14 @@ struct ExtrasSection: View {
                 }
                 DisclosureGroup("Add your own extra") {
                     VStack(alignment: .leading, spacing: 8) {
-                        TextField("What you had", text: $name).insetField()
+                        EstimateControl(text: name, estimator: estimator) { m in
+                            kcal = String(Int(m.kcal))
+                            protein = String(Int(m.p))
+                            carbs = String(Int(m.c))
+                            fat = String(Int(m.f))
+                        } field: {
+                            TextField("What you had", text: $name).insetField()
+                        }
                         HStack(spacing: 8) {
                             TextField("kcal", text: $kcal).keyboardType(.numberPad).insetField()
                             TextField("Protein g", text: $protein).keyboardType(.decimalPad).insetField()
@@ -365,6 +394,7 @@ struct ExtrasSection: View {
             }
             .card()
         }
+        .onAppear { estimator = availableFoodEstimator() }
     }
 
     private func add(name: String, macros m: Macros) {
