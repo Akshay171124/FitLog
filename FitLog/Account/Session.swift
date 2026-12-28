@@ -190,7 +190,8 @@ final class Session: ObservableObject {
         }
         let uid = stored.user.uid
         let files = AccountFiles(root: deps.accountsRoot, uid: uid)
-        // The Keychain outlives a deleted app. Without its folder the session would open an empty account.
+        // The Keychain outlives a deleted app, and a sign-in killed before it finished leaves no `account.json`.
+        // Either way it is signed out. The folder stays, so signing in again as the same account reuses it.
         guard AccountFiles.isUsable(uid: uid),
               FileManager.default.fileExists(atPath: files.account.path(percentEncoded: false)) else {
             try? deps.vault.delete()
@@ -202,7 +203,8 @@ final class Session: ObservableObject {
             deps.planBox.set(profile.plan)
             phase = .ready
         } else {
-            phase = .needsPlan(newDraft(adopted: false))
+            // An adopted log keeps its original start date, as it did when the sign-in finished.
+            phase = .needsPlan(newDraft(adopted: hasPreSignInCopy))
         }
         Task { await sync.syncNow() }
     }
@@ -257,20 +259,20 @@ final class Session: ObservableObject {
         guard case .adopt = phase, let flow, let store else { return }
         do {
             try keepLegacyFile()
+            if case .add(let keepPhone) = choice {
+                // The store reports each day as an edit, so the engine marks them pending and uploads them.
+                store.adopt(Migration.daysToAdopt(phone: flow.phoneDays, account: store.days, keepPhone: keepPhone))
+                store.saveNow()
+                self.flow?.adopted = true
+            }
+            try finishSignIn()
         } catch {
             abandonSignIn(error)
-            return
         }
-        if case .add(let keepPhone) = choice {
-            // The store reports each day as an edit, so the engine marks them pending and uploads them.
-            store.adopt(Migration.daysToAdopt(phone: flow.phoneDays, account: store.days, keepPhone: keepPhone))
-            store.saveNow()
-            self.flow?.adopted = true
-        }
-        finishSignIn()
     }
 
     /// Saves the session, opens the account, fetches its profile and log, then asks about the old log or finishes.
+    /// `account.json` waits for `finishSignIn`, so a sign-in killed before then starts again at the next launch.
     private func openAndLoad() async throws {
         guard let result = flow?.result else { throw AuthError.server("No sign-in in progress") }
         let session = result.session
@@ -279,7 +281,6 @@ final class Session: ObservableObject {
         try files.create()
         try deps.vault.save(session)
         flow?.vaultSaved = true
-        try files.writeAccount(session.user)
         let (store, sync, remote) = open(files, session: session, idToken: result.idToken)
 
         let profile = try await remote.fetchProfile()
@@ -294,12 +295,15 @@ final class Session: ObservableObject {
             phase = .adopt(AdoptQuestion(dayCount: phoneDays.count, email: session.user.email, differing: differing))
             return
         }
-        finishSignIn()
+        try finishSignIn()
     }
 
-    /// The account's plan, or the plan screen for an account without one.
-    private func finishSignIn() {
+    /// Writes `account.json`, which tells the next launch the sign-in finished, then shows the account's plan,
+    /// or the plan screen for an account without one.
+    private func finishSignIn() throws {
         guard let flow else { return }
+        let user = flow.result.session.user
+        try AccountFiles(root: deps.accountsRoot, uid: user.uid).writeAccount(user)
         self.flow = nil
         if let profile = flow.profile {
             deps.planBox.set(profile.plan)
@@ -446,10 +450,11 @@ final class Session: ObservableObject {
     func signOut(force: Bool) async -> SignOutResult {
         guard flow == nil, !deleting, let store, let sync else { return .failed }
         store.saveNow()
-        let sent = await sync.uploadPending()
-        // A rejected session ends the account during the upload, keeping its folder.
+        // Downloads first, so an older edit here never overwrites a newer one from another device.
+        await sync.syncNow()
+        // A rejected session ends the account during the sync, keeping its folder.
         guard self.sync === sync else { return .done }
-        if !sent && !force { return .unsentChanges }
+        if sync.hasPendingChanges && !force { return .unsentChanges }
         do {
             try deps.vault.delete()
         } catch {
@@ -466,13 +471,14 @@ final class Session: ObservableObject {
         deleting = true
         defer { deleting = false }
         // Bring this phone's copy up to date first, so a re-upload after a failed delete carries the newest days.
-        // Nothing has been removed yet, so a failure here just stops.
-        _ = await sync.uploadPending()
+        // Download before upload, so an older edit here never overwrites a newer one. Nothing has been removed
+        // yet, so a failed download just stops.
         do {
             try await sync.download()
         } catch {
             return .failed
         }
+        _ = await sync.uploadPending()
         guard self.sync === sync else { return .failed }
         // No upload may land once the account's data is gone: the engine finishes a running one and then waits.
         await sync.stop()

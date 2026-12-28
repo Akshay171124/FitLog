@@ -282,6 +282,30 @@ struct SyncEngineTests {
         #expect(!engine.hasPendingChanges)
     }
 
+    @Test func syncDoesNotUploadAnOlderLocalEditOverANewerRemoteOne() async throws {
+        let (engine, store) = makeEngine()
+        // Edited on this phone at t1, while another phone saved the same day at t2.
+        store.update(key) { $0.water = 3 }
+        let newer = try record(9, at: clock.now.addingTimeInterval(60))
+        remote.served = [newer]
+        await engine.syncNow()
+        #expect(remote.saved[key] == nil)
+        #expect(remote.saveBatches.isEmpty)
+        #expect(store.day(key) == DayCodec.day(newer))
+        #expect(!engine.hasPendingChanges)
+    }
+
+    @Test func syncNowIsSingleFlight() async {
+        let (engine, _) = makeEngine()
+        remote.onFetchDays = { try? await Task.sleep(for: .milliseconds(50)) }
+        async let a: Void = engine.syncNow()
+        async let b: Void = engine.syncNow()
+        _ = await (a, b)
+        #expect(remote.maxInFlightFetches == 1)
+        // Nothing was pending after the first sync, so the waiting call didn't run another.
+        #expect(remote.fetchSinces.count == 1)
+    }
+
     @Test func firstDownloadFetchesEverythingThenUsesServerTime() async throws {
         let (engine, _) = makeEngine()
         let readTime = clock.now

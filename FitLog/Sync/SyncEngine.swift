@@ -29,6 +29,7 @@ final class SyncEngine: ObservableObject {
     /// Set by `stop()`, cleared by `resume()`. Unlike `rejected`, it doesn't last.
     private var stopped = false
     private var uploadTask: Task<Bool, Never>?
+    private var syncTask: Task<Void, Never>?
     private var debounceTask: Task<Void, Never>?
     private var profileCacheURL: URL?
     private var latestProfile: RemoteProfile?
@@ -194,16 +195,33 @@ final class SyncEngine: ObservableObject {
         persist()
     }
 
-    /// Uploads what is pending, then downloads.
+    /// Downloads, then uploads what is still pending. Downloading first keeps the later `editedAt`:
+    /// a newer remote day replaces an older local edit and clears it from pending, so it never goes up.
+    /// Syncs never overlap: a call during a sync waits for it, then runs once more if anything is pending.
     func syncNow() async {
-        let uploaded = await uploadPending()
+        if syncTask != nil {
+            while let running = syncTask { await running.value }
+            guard hasPendingChanges else { return }
+        }
+        // The task clears itself, so a waiter that resumes first never sees a finished task still stored.
+        let task = Task {
+            await self.runSync()
+            self.syncTask = nil
+        }
+        syncTask = task
+        await task.value
+    }
+
+    private func runSync() async {
         guard !rejected, !stopped else { return }
         do {
             try await download()
-            if uploaded && !hasPendingChanges { status = .saved }
         } catch {
-            // download() already set the status.
+            // download() already set the status. Nothing goes up without knowing what the account holds.
+            return
         }
+        let uploaded = await uploadPending()
+        if uploaded && !hasPendingChanges { status = .saved }
     }
 
     // MARK: Stopping

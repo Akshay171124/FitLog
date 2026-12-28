@@ -169,7 +169,7 @@ final class FakeTokens: IDTokenSource, @unchecked Sendable {
     private func bump() { lock.withLock { _invalidations += 1 } }
 }
 
-/// An in-memory remote store with an offline switch, recorded calls and a hook inside `saveDays`.
+/// An in-memory remote store with an offline switch, recorded calls and hooks inside `saveDays` and `fetchDays`.
 final class FakeRemote: RemoteStore, @unchecked Sendable {
     private let lock = NSLock()
     private var _offline = false
@@ -185,6 +185,9 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     private var _inFlight = 0
     private var _maxInFlight = 0
     private var _onSaveDays: (@Sendable () async -> Void)?
+    private var _onFetchDays: (@Sendable () async -> Void)?
+    private var _fetchesInFlight = 0
+    private var _maxFetchesInFlight = 0
     private var _onDeleteEverything: (@Sendable () -> Void)?
     private var _deleteFailsPartway: RemoteError?
     private var _callNames: [String] = []
@@ -212,6 +215,11 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
         get { lock.withLock { _onSaveDays } }
         set { lock.withLock { _onSaveDays = newValue } }
     }
+    /// Runs inside `fetchDays`, after the offline and failure checks and before the records are returned.
+    var onFetchDays: (@Sendable () async -> Void)? {
+        get { lock.withLock { _onFetchDays } }
+        set { lock.withLock { _onFetchDays = newValue } }
+    }
     /// Runs inside `deleteEverything`, after the offline and failure checks.
     var onDeleteEverything: (@Sendable () -> Void)? {
         get { lock.withLock { _onDeleteEverything } }
@@ -236,6 +244,7 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     /// Every remote call of any kind, including ones that threw.
     var calls: Int { lock.withLock { _calls } }
     var maxInFlightSaves: Int { lock.withLock { _maxInFlight } }
+    var maxInFlightFetches: Int { lock.withLock { _maxFetchesInFlight } }
 
     private func enter(_ name: String) throws {
         try lock.withLock {
@@ -274,8 +283,15 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
 
     func fetchDays(since: Date?) async throws -> DayBatch {
         try enter("fetchDays")
-        return lock.withLock {
+        let hook = lock.withLock {
             _fetchSinces.append(since)
+            _fetchesInFlight += 1
+            _maxFetchesInFlight = max(_maxFetchesInFlight, _fetchesInFlight)
+            return _onFetchDays
+        }
+        await hook?()
+        return lock.withLock {
+            _fetchesInFlight -= 1
             return DayBatch(records: _served, readTime: _readTime)
         }
     }

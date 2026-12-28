@@ -198,6 +198,63 @@ struct SessionTests {
         #expect(!exists(env.files("u1").folder))
     }
 
+    @Test func vaultWithoutAccountFileSignsOutAndKeepsFolder() throws {
+        // A sign-in killed before it finished leaves the vault entry and a folder without account.json.
+        let env = Env()
+        try env.vault.save(StoredSession(user: Self.user("u1"), refreshToken: "r-u1"))
+        let files = env.files("u1")
+        try files.create()
+        try Backup.encoder().encode(Backup(version: 1, exportedAt: t0, days: [day("2027-01-04", water: 3)]))
+            .write(to: files.log)
+        let session = makeSession(env)
+        #expect(session.phase == .signedOut(nil))
+        #expect(env.vault.load() == nil)
+        #expect(session.store == nil)
+        #expect(exists(files.folder))
+        #expect(exists(files.log))
+    }
+
+    @Test func killedDuringAdoptOffersTheLogAgain() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        let question = AdoptQuestion(dayCount: 2, email: "a@b.c", differing: 0)
+        let first = makeSession(env)
+        await signIn(first, env)
+        #expect(first.phase == .adopt(question))
+        #expect(!exists(env.files("u1").account))
+        // The app is killed at the question. The next launch builds a new session on the same phone.
+        let relaunched = makeSession(env)
+        #expect(relaunched.phase == .signedOut(nil))
+        #expect(env.vault.load() == nil)
+        #expect(exists(env.legacyURL))
+        #expect(exists(env.files("u1").folder))
+        await signIn(relaunched, env)
+        #expect(relaunched.phase == .adopt(question))
+    }
+
+    @Test func storedSessionAfterAdoptKeepsTheOriginalStart() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1)])
+        let first = makeSession(env)
+        await signIn(first, env)
+        await first.answerAdopt(.add(keepPhone: true))
+        guard case .needsPlan = first.phase else {
+            Issue.record("Expected the plan screen, got \(first.phase)")
+            return
+        }
+        #expect(exists(env.keptLegacyURL))
+        // The app is killed on the plan screen, before Save. Today is 2027-03-10.
+        let relaunched = makeSession(env)
+        guard case .needsPlan(let draft) = relaunched.phase else {
+            Issue.record("Expected the plan screen, got \(relaunched.phase)")
+            return
+        }
+        #expect(draft.numbers.startKey == "2026-12-28")
+        #expect(draft.startChoices.first == "2026-12-28")
+        // Let the launch sync finish before the test's folder goes.
+        for _ in 0..<400 where relaunched.sync?.status != .saved { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
     // MARK: Sign-in
 
     @Test func newAccountGoesToPlanWithBuildPrefill() async {
@@ -439,6 +496,17 @@ struct SessionTests {
         #expect(session.phase == phase)
     }
 
+    @Test func signOutDownloadsBeforeUploading() async {
+        // An older edit on this phone must not overwrite a newer one from another device.
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.store?.update("2027-01-04") { $0.water = 3 }
+        let before = env.remote("u1").callNames.count
+        #expect(await session.signOut(force: false) == .done)
+        #expect(Array(env.remote("u1").callNames.dropFirst(before)) == ["fetchDays", "saveDays"])
+    }
+
     @Test func signOutWhenTheKeychainWontDeleteReportsFailure() async {
         let env = Env()
         let session = makeSession(env)
@@ -561,6 +629,16 @@ struct SessionTests {
         #expect(session.phase == .signedOut(nil))
         #expect(env.vault.load() == nil)
         #expect(session.store == nil)
+    }
+
+    @Test func deleteDownloadsBeforeUploading() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.store?.update("2027-01-04") { $0.water = 3 }
+        let before = env.remote("u1").callNames.count
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .done)
+        #expect(Array(env.remote("u1").callNames.dropFirst(before)) == ["fetchDays", "saveDays", "deleteEverything"])
     }
 
     @Test func deleteWithAnOldSignInReauthenticatesOnce() async {
