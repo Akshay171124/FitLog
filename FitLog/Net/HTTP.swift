@@ -15,11 +15,15 @@ nonisolated protocol HTTPTransport: Sendable {
 }
 
 nonisolated struct URLSessionTransport: HTTPTransport {
+    /// Ephemeral: no disk cache and no cookies, so account data and tokens never land in the shared URL cache,
+    /// and deleting the account leaves nothing of it there. One per transport; copies share it.
+    private let session = URLSession(configuration: .ephemeral)
+
     func send(_ request: URLRequest) async throws -> HTTPReply {
         var request = request
         request.timeoutInterval = 20
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             return HTTPReply(status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
         } catch let error as URLError {
             switch error.code {

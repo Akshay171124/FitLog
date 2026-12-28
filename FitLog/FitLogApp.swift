@@ -4,7 +4,7 @@ import SwiftUI
 struct FitLogApp: App {
     @StateObject private var session = Session(deps: .live())
     @Environment(\.scenePhase) private var scenePhase
-    private let connectivity = Connectivity()
+    private let connectivity = Connectivity.shared
     private let background = BackgroundWork()
 
     var body: some Scene {

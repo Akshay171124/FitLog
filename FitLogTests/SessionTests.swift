@@ -32,6 +32,7 @@ struct SessionTests {
         let authenticator = Authenticator()
         var config: AppConfig? = testConfig
         var isTestHost = false
+        var online = true
         private var remotes: [String: FakeRemote] = [:]
 
         var accountsRoot: URL { folder.url.appendingPathComponent("Accounts") }
@@ -53,7 +54,8 @@ struct SessionTests {
             SessionDeps(config: config, auth: auth, google: FakeGoogle(),
                         makeRemote: { [unowned self] uid, _ in self.remote(uid) },
                         vault: vault, accountsRoot: accountsRoot, legacyFileURL: legacyURL, exportsFolder: exports, planBox: planBox,
-                        today: { "2027-03-10" }, now: { t0 }, isTestHost: isTestHost)
+                        today: { "2027-03-10" }, now: { t0 }, isOnline: { [unowned self] in self.online },
+                        isTestHost: isTestHost)
         }
 
         func authenticate(_ url: URL, _ scheme: String) async throws -> URL {
@@ -300,6 +302,17 @@ struct SessionTests {
         #expect(session.phase == .signedOut(.offline))
         #expect(env.vault.load() == nil)
         #expect(!exists(env.files("u1").folder))
+    }
+
+    @Test func offlineSignInDoesNotOpenTheSheet() async {
+        let env = Env()
+        env.online = false
+        let session = makeSession(env)
+        await session.signIn(authenticate: env.authenticate)
+        #expect(session.phase == .signedOut(.offline))
+        #expect(env.authenticator.calls == 0)
+        #expect(env.auth.signInCalls == 0)
+        #expect(env.vault.load() == nil)
     }
 
     @Test func failureAfterSavingUndoesTheSignIn() async {

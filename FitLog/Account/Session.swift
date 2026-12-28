@@ -86,6 +86,8 @@ struct SessionDeps {
     var planBox: PlanBox
     var today: () -> String
     var now: @Sendable () -> Date
+    /// False when the phone has no connection, so sign-in says so instead of opening Google's sheet.
+    var isOnline: () -> Bool
     var isTestHost: Bool
 
     /// The real services. Builds them only: nothing reaches the network or the Keychain until `start()`.
@@ -109,6 +111,7 @@ struct SessionDeps {
             planBox: ActivePlan.shared,
             today: { DayKit.today },
             now: { Date() },
+            isOnline: { Connectivity.shared.isSatisfied },
             isTestHost: AppEnvironment.isTestHost)
     }
 }
@@ -216,6 +219,11 @@ final class Session: ObservableObject {
         guard case .signedOut = phase else { return }
         guard let config = deps.config else {
             phase = .signedOut(.notConfigured)
+            return
+        }
+        // Offline, Google's sheet would open on Safari's offline page, and closing it would say nothing.
+        guard deps.isOnline() else {
+            phase = .signedOut(.offline)
             return
         }
         phase = .signingIn
