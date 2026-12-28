@@ -10,25 +10,29 @@ Names such as `your-project-id` below are placeholders. Never paste a real proje
 
 1. Open <https://console.firebase.google.com> and sign in.
 2. Choose Create a project and give it a name. FitLog doesn’t need Google Analytics, so you can turn it off.
-3. Stay on the Spark (free) plan. Don’t add a billing account.
+3. Stay on the Spark (free) plan. Don’t add a billing account. Turn down any offer that asks for a card: the Blaze upgrade in Firebase, or the "$300 in credit" free trial banner in Google Cloud. Nothing in this guide needs one.
 
 The project ID is shown under Project settings (the gear icon), General tab, as "Project ID". It looks like `your-project-id`. This is your first value: `FITLOG_FIREBASE_PROJECT_ID`.
 
 ## 2. Register the iOS app and turn on Google sign-in
 
 1. In Project settings, General tab, choose Add app and pick iOS.
-2. Enter your bundle ID. The nickname and App Store ID are optional. You can skip the config file download and the SDK steps: FitLog uses no Firebase SDK.
-3. Open Build, then Authentication, then Get started. Under Sign-in method, choose Google and enable it. Pick a support email and save.
-4. Open Project settings again and find your iOS app. Its Google client ID looks like `123456789-abcdefg.apps.googleusercontent.com`. This is your second value: `FITLOG_GOOGLE_CLIENT_ID`.
+2. Enter your bundle ID. The nickname and App Store ID are optional. Skip the `GoogleService-Info.plist` download and the SDK steps, and don’t add that file to the project: FitLog uses no Firebase SDK.
+3. Open Authentication (under Build, or Security in newer consoles), then Get started. Under Sign-in method, choose Google and enable it. Pick a support email and save.
+4. Open <https://console.cloud.google.com/apis/credentials> and pick the same project in the project picker at the top. Firebase projects are Google Cloud projects with the same ID. The Firebase console’s Project settings doesn’t show the client ID.
+5. Under OAuth 2.0 Client IDs, open the iOS client, named like "iOS client for <your bundle ID> (auto created by Google Service)", and copy its client ID. It looks like `123456789-abcdefg.apps.googleusercontent.com`. This is your second value: `FITLOG_GOOGLE_CLIENT_ID`.
 
-If the client ID isn’t shown, create one in Google Cloud: open <https://console.cloud.google.com/apis/credentials> with the same project selected, choose Create credentials, then OAuth client ID, type iOS, and enter your bundle ID. Copy the client ID it gives you.
+Use the iOS client, not the "Web client (auto created by Google Service)". The app comes back from Google’s sign-in sheet through an address built from the client ID, and Google allows that only for iOS clients. Leave the web client in place; Firebase uses it. If there’s no iOS client, choose Create credentials, then OAuth client ID, type iOS, and enter your bundle ID.
 
 ## 3. Set the Google sign-in audience
 
-1. In Google Cloud, with the same project, open APIs & Services, then OAuth consent screen (also called Google Auth Platform).
-2. Set the audience to External and leave the publishing status on Testing.
-3. Under scopes, keep only `openid`, `email` and `profile`.
-4. Under Test users, add your own Google account.
+1. In Google Cloud, with the same project, open APIs & Services, then OAuth consent screen. It opens Google Auth Platform, with Branding, Audience, Clients and Data Access on the left.
+2. Audience: the user type is External and the publishing status is Testing. If it says In production, choose Back to testing.
+3. Audience, Test users: choose Add users and add your own Google account.
+4. Data Access: leave it empty. FitLog asks only for `openid`, `email` and `profile`, which are basic sign-in scopes that need no listing. Don’t add others.
+5. Branding (optional): set the app name to FitLog, so Google’s sheet shows it instead of the project number. Don’t upload a logo: a logo makes Google review the app.
+
+While the status is Testing, Google’s sheet shows "Google hasn’t verified this app". That’s expected: choose Continue.
 
 ### Adding a tester
 
@@ -38,10 +42,13 @@ While the status is Testing, only listed test users can sign in. To let someone 
 
 ## 4. Create the Firestore database
 
-1. In the Firebase console, open Build, then Firestore Database, then Create database.
-2. Keep the `(default)` database ID.
-3. Choose a location near you. You can’t change it later.
-4. Choose production mode. The rules in the next step open it up only to signed-in owners of their own data.
+1. In the Firebase console, open Firestore (under Build, or Databases & Storage in newer consoles), then Create database. Pick Firestore, not Realtime Database or SQL Connect.
+2. If it asks for an edition, choose Standard.
+3. Keep the `(default)` database ID.
+4. Choose a location near you. You can’t change it later.
+5. Choose production mode. The rules in the next step open it up only to signed-in owners of their own data.
+
+Don’t start a collection: the app creates its own data at the first sign-in. You can close the "Configure App Check" banner. FitLog doesn’t use App Check; the rules protect the data.
 
 ## 5. Paste the security rules
 
@@ -50,7 +57,7 @@ While the status is Testing, only listed test users can sign in. To let someone 
 
 ### Check the rules
 
-1. In the Rules tab, open Rules Playground.
+1. In the Rules tab, open Rules Playground: the bar at the bottom left of the editor. The Develop & Test button is about Firebase’s emulators, which you don’t need.
 2. Set the simulation type to get, the location to `/users/some-other-uid` and turn on Authenticated, with the provider Google and a Firebase UID of `my-own-uid`.
 3. Run it. The result must be Denied. A read of `/users/my-own-uid` with the same settings must be Allowed.
 
@@ -58,12 +65,14 @@ If the first read is allowed, the rules weren’t published as written. Paste th
 
 ## 6. Restrict the API key
 
-1. In Google Cloud, open APIs & Services, then Credentials, and find the key your Firebase project created (often named "Browser key" or "iOS key").
-2. Under Application restrictions, choose iOS apps and add your bundle ID.
-3. Under API restrictions, choose Restrict key and allow only: Identity Toolkit API, Token Service API and Cloud Firestore API.
+1. In Google Cloud, open APIs & Services, then Credentials. Under API Keys, open "iOS key (auto created by Firebase)". Leave the other keys, such as the Browser key, alone: Firebase uses them.
+2. Under Application restrictions, choose iOS apps and add your bundle ID, if it isn’t listed already.
+3. Under API restrictions, choose Restrict key. Firebase may have allowed about 25 APIs. Narrow the list to only these three: Identity Toolkit API, Token Service API and Cloud Firestore API (not Cloud Datastore API).
 4. Save. Restrictions can take a few minutes to apply.
 
-Copy the key’s value. This is your third value: `FITLOG_FIREBASE_API_KEY`.
+Choose Show key and copy its value, which starts with `AIza`. This is your third value: `FITLOG_FIREBASE_API_KEY`.
+
+The key goes inside the app, so it isn’t secret. The restrictions stop anyone who copies it from using it for other APIs, and the security rules are what keep each person’s data private.
 
 ## 7. Put the three values in your personal config
 

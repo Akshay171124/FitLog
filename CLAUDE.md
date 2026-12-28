@@ -11,8 +11,9 @@ Full product, plan and data documentation: `docs/PROJECT.md`. Read it before cha
 - December 27, 2026: AI food estimate. An "Estimate" button beside the custom meal and custom extra text fields uses Apple’s on-device model (iOS 26+, Apple Intelligence), grounded by a built-in food table, to fill calories and macros. Hidden on phones without it.
 - December 28, 2026: installed on the user's iPhone (signing values in the git-ignored `Config/Personal.xcconfig`). Plan Day 1 moved to Monday, December 28, so plan weeks run Monday to Sunday.
 - December 28, 2026: app icon, the day ring (four arcs, one per tab, around a tick) in default, dark and tinted looks, drawn in `Design/`.
-- December 28, 2026: Google sign-in, Firebase accounts and sync; Add meal button for "Something else". Built on branch `sign-in`. Design in `docs/superpowers/specs/2026-12-28-sign-in-and-sync-design.md`.
-- Next: the owner does the Firebase setup in `docs/FIREBASE-SETUP.md`, puts the three values in `Config/Personal.xcconfig`, and installs on the iPhone. Then the manual test checklist below, with the iPhone and the simulator signed in to the same account.
+- December 28, 2026: Google sign-in, Firebase accounts and sync; Add meal button for "Something else". Built on branch `sign-in`, merged to main. Design in `docs/superpowers/specs/2026-12-28-sign-in-and-sync-design.md`.
+- December 28, 2026: Firebase project set up from `docs/FIREBASE-SETUP.md` (values in `Config/Personal.xcconfig`), installed on the user's iPhone, and signed in on the iPhone and the simulator with the same account. Passed: the pre-sign-in log added, sync both ways, an offline edit surviving a force-quit, the unsent-changes warning on sign out, sign out and back in, the plan screen's Done and Cancel, the Rules Playground check.
+- Next: the remaining manual checks, which need a throwaway Google account (a non-test account is blocked, a revoked session, Delete account), and Add meal’s first tap on the iPhone. Then part 2: the setup questions and the plan builder.
 - A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
 
 ## Build and run
