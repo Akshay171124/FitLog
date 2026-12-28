@@ -186,6 +186,8 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     private var _maxInFlight = 0
     private var _onSaveDays: (@Sendable () async -> Void)?
     private var _onDeleteEverything: (@Sendable () -> Void)?
+    private var _deleteFailsPartway: RemoteError?
+    private var _callNames: [String] = []
 
     /// When true every call throws `.offline`.
     var offline: Bool {
@@ -215,6 +217,13 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
         get { lock.withLock { _onDeleteEverything } }
         set { lock.withLock { _onDeleteEverything = newValue } }
     }
+    /// When set, `deleteEverything` removes the days and then throws this, like a failure part-way through.
+    var deleteFailsPartway: RemoteError? {
+        get { lock.withLock { _deleteFailsPartway } }
+        set { lock.withLock { _deleteFailsPartway = newValue } }
+    }
+    /// The name of every remote call in order, including ones that threw.
+    var callNames: [String] { lock.withLock { _callNames } }
     var saved: [String: DayUpload] { lock.withLock { _saved } }
     /// The stored profile `fetchProfile` returns.
     var profile: RemoteProfile? {
@@ -228,9 +237,10 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     var calls: Int { lock.withLock { _calls } }
     var maxInFlightSaves: Int { lock.withLock { _maxInFlight } }
 
-    private func enter() throws {
+    private func enter(_ name: String) throws {
         try lock.withLock {
             _calls += 1
+            _callNames.append(name)
             if _offline { throw RemoteError.offline }
             if let f = _failure { throw f }
         }
@@ -253,17 +263,17 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     }
 
     func fetchProfile() async throws -> RemoteProfile? {
-        try enter()
+        try enter("fetchProfile")
         return profile
     }
 
     func saveProfile(_ p: RemoteProfile) async throws {
-        try enter()
+        try enter("saveProfile")
         lock.withLock { _profile = p; _profileSaves += 1 }
     }
 
     func fetchDays(since: Date?) async throws -> DayBatch {
-        try enter()
+        try enter("fetchDays")
         return lock.withLock {
             _fetchSinces.append(since)
             return DayBatch(records: _served, readTime: _readTime)
@@ -271,17 +281,22 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     }
 
     func saveDays(_ days: [DayUpload]) async throws {
-        try enter()
+        try enter("saveDays")
         let hook = begin(days)
         await hook?()
         finish(days)
     }
 
     func deleteEverything() async throws {
-        try enter()
+        try enter("deleteEverything")
         let hook = lock.withLock { _onDeleteEverything }
         hook?()
-        lock.withLock { _saved = [:]; _profile = nil; _served = [] }
+        try lock.withLock {
+            _saved = [:]
+            _served = []
+            if let partway = _deleteFailsPartway { throw partway }
+            _profile = nil
+        }
     }
 }
 

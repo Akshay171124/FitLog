@@ -451,6 +451,15 @@ final class Session: ObservableObject {
         let files = self.files
         deleting = true
         defer { deleting = false }
+        // Bring this phone's copy up to date first, so a re-upload after a failed delete carries the newest days.
+        // Nothing has been removed yet, so a failure here just stops.
+        _ = await sync.uploadPending()
+        do {
+            try await sync.download()
+        } catch {
+            return .failed
+        }
+        guard self.sync === sync else { return .failed }
         // No upload may land once the account's data is gone: the engine finishes a running one and then waits.
         await sync.stop()
         guard self.sync === sync else { return .failed }

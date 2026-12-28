@@ -652,12 +652,59 @@ struct SessionTests {
         remote.served = [try record("2027-01-04", water: 2)]
         let session = makeSession(env)
         await signIn(session, env)
-        remote.offline = true
+        remote.deleteFailsPartway = .offline
         #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(remote.served.isEmpty)
         #expect(session.sync?.hasPendingChanges == true)
-        remote.offline = false
         #expect(await session.sync?.uploadPending() == true)
         #expect(remote.saved.keys.sorted() == ["2027-01-04"])
+    }
+
+    @Test func deleteStopsBeforeRemovingAnythingWhenItCannotDownload() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        remote.served = [try record("2027-01-04", water: 2)]
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.sync?.hasPendingChanges == false)
+        remote.offline = true
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(!remote.callNames.contains("deleteEverything"))
+        #expect(env.auth.deleteCalls == 0)
+        #expect(session.phase == .ready)
+        #expect(session.sync?.hasPendingChanges == false)
+        // The engine was never stopped: it syncs again once the connection is back.
+        remote.offline = false
+        session.store?.update("2027-01-05") { $0.water = 1 }
+        #expect(await session.sync?.uploadPending() == true)
+        #expect(remote.saved["2027-01-05"] != nil)
+    }
+
+    @Test func deleteBringsTheLocalCopyUpToDateFirst() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        remote.served = [try record("2027-01-04", water: 2)]
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.store?.days["2027-01-04"]?.water == 2)
+        // Another device edits the day after this phone last downloaded.
+        var newer = day("2027-01-04", water: 9)
+        newer.steps = 8000
+        remote.served = [DayRecord(key: "2027-01-04", json: try DayCodec.json(newer),
+                                   editedAt: t0.addingTimeInterval(60), savedAt: nil)]
+        let before = remote.callNames.count
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.authenticator.error = GoogleSignInError.cancelled
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(Array(remote.callNames.dropFirst(before)) == ["fetchDays", "deleteEverything"])
+        #expect(await session.sync?.uploadPending() == true)
+        let uploaded = try #require(remote.saved["2027-01-04"])
+        let restored = DayCodec.day(DayRecord(key: uploaded.key, json: uploaded.json,
+                                              editedAt: uploaded.editedAt, savedAt: nil))
+        #expect(restored == newer)
+        #expect(remote.profile?.plan == accountPlan)
     }
 
     @Test func rotationSavesOnlyOverTheSameAccount() throws {
