@@ -264,6 +264,8 @@ struct CustomMealFields: View {
     @State private var fieldsID = 0
     /// The description as typed. The saved name stops at 80 characters; the estimate reads all of it.
     @State private var draft: String
+    /// The width of the boxes' row, which picks the button's label.
+    @State private var rowWidth: CGFloat = .infinity
 
     init(key: String, slotID: String, initial: CustomMeal, onAdd: @escaping () -> Void) {
         self.key = key
@@ -289,7 +291,9 @@ struct CustomMealFields: View {
                     TextInput("Dosa and sambar", initial: initial.name, onType: { draft = $0 }) { v in edit { $0.name = v } }
                 }
             }
-            HStack(spacing: 8) {
+            // Add meal sits on the boxes' row, like Estimate beside its field: a button under a focused box
+            // ends up behind the keyboard toolbar's see-through band, which swallows taps.
+            HStack(alignment: .bottom, spacing: 8) {
                 Labeled("Calories") {
                     NumberField("kcal", initial: initial.kcal, decimal: false) { v in edit { $0.kcal = v } }
                 }
@@ -302,25 +306,33 @@ struct CustomMealFields: View {
                 Labeled("Fat") {
                     NumberField("g", initial: initial.f) { v in edit { $0.f = v } }
                 }
+                addButton
             }
             .id(fieldsID)
-            let canAdd = store.day(key).meal(slotID).custom?.isFilled == true
-            Button {
-                hideKeyboard()
-                onAdd()
-            } label: {
-                Text("Add meal")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(TabTheme.food.onHeader.color)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .background(Capsule().fill(TabTheme.food.accent.color))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canAdd)
-            .opacity(canAdd ? 1 : 0.4)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
         }
         .onAppear { estimator = availableFoodEstimator() }
+    }
+
+    private var addButton: some View {
+        let canAdd = store.day(key).meal(slotID).custom?.isFilled == true
+        return Button {
+            hideKeyboard()
+            onAdd()
+        } label: {
+            // On a 375-point-wide iPhone the full label leaves the boxes too narrow for a three-digit number.
+            Text(rowWidth < 335 ? "Add" : "Add meal")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(TabTheme.food.onHeader.color)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Capsule().fill(TabTheme.food.accent.color))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("Add meal")
+        .disabled(!canAdd)
+        .opacity(canAdd ? 1 : 0.4)
     }
 
     private func edit(_ change: (inout CustomMeal) -> Void) {
