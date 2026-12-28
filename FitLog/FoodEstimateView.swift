@@ -125,7 +125,10 @@ final class EstimateRun: ObservableObject {
         guard phase != .running else { return }
         phase = .running
         task = Task {
-            switch await EstimateFlow.run(text, with: estimator, apply: apply) {
+            let outcome = await EstimateFlow.run(text, with: estimator, apply: apply)
+            // Whoever cancelled this run already set the phase; a newer run may own it now.
+            guard !Task.isCancelled else { return }
+            switch outcome {
             case .done(let estimate):
                 phase = .done(estimate.summary)
                 AccessibilityNotification.Announcement("Estimated \(fmt(estimate.totals.kcal)) calories").post()
@@ -137,14 +140,26 @@ final class EstimateRun: ObservableObject {
         }
     }
 
-    /// Typing clears the item list; a running estimate carries on.
+    /// Typing clears the item list; a running estimate carries on unless the
+    /// text was cleared ("Add extra" empties the form), which stops it.
     func textChanged(to text: String) {
-        if phase != .running { phase = .idle }
+        if phase != .running {
+            phase = .idle
+        } else if FoodEstimateRules.cleanText(text).isEmpty {
+            stop()
+        }
     }
 
-    /// The control went off screen.
-    func leave() {
+    private func stop() {
         task?.cancel()
+        task = nil
+        phase = .idle
+    }
+
+    /// The control went off screen (another tab, or the extra form folded away):
+    /// stop any estimate and forget the item list.
+    func leave() {
+        stop()
     }
 }
 

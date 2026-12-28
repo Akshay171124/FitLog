@@ -180,6 +180,57 @@ struct FoodEstimateTests {
         await gate.open()
     }
 
+    @MainActor @Test func clearingTheTextStopsARunningEstimate() async throws {
+        let gate = Gate()
+        let run = EstimateRun()
+        let applied = AppliedCount()
+        run.start("roti", with: GatedEstimator(gate: gate)) { _ in applied.count += 1 }
+        try await waitUntil { await gate.isWaiting }
+        run.textChanged(to: "")          // "Add extra" clears the form
+        await gate.open()                // the old answer arrives anyway
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(applied.count == 0)
+        #expect(run.phase == .idle)
+    }
+
+    @MainActor @Test func stoppedEstimateDoesNotUndoTheNextOne() async throws {
+        let first = Gate()
+        let second = Gate()
+        let run = EstimateRun()
+        run.start("roti", with: GatedEstimator(gate: first)) { _ in }
+        try await waitUntil { await first.isWaiting }
+        run.textChanged(to: "")
+        run.start("dal", with: GatedEstimator(gate: second)) { _ in }
+        await first.open()               // the stopped run finishes late
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(run.phase == .running)
+        await second.open()
+    }
+
+    @MainActor @Test func leavingForgetsTheItemList() async throws {
+        let gate = Gate()
+        await gate.open()
+        let run = EstimateRun()
+        run.start("roti", with: GatedEstimator(gate: gate)) { _ in }
+        try await waitUntil { run.phase != .running }
+        #expect(run.phase == .done("Roti, 2"))
+        run.leave()                      // another tab, or the extra form folded away
+        #expect(run.phase == .idle)
+    }
+
+    @MainActor @Test func leavingWhileRunningDropsTheEstimate() async throws {
+        let gate = Gate()
+        let run = EstimateRun()
+        let applied = AppliedCount()
+        run.start("roti", with: GatedEstimator(gate: gate)) { _ in applied.count += 1 }
+        try await waitUntil { await gate.isWaiting }
+        run.leave()
+        await gate.open()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(applied.count == 0)
+        #expect(run.phase == .idle)      // the button works again on return
+    }
+
     // MARK: Instructions
 
     @Test func instructionsIncludeTheTable() {
