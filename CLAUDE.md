@@ -24,6 +24,8 @@ xcodebuild -project FitLog.xcodeproj -scheme FitLog \
   -destination 'generic/platform=iOS Simulator' build     # compile check
 xcodebuild test -project FitLog.xcodeproj -scheme FitLog \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # unit tests
+xcodebuild build-for-testing -project FitLog.xcodeproj -scheme FitLog \
+  -destination 'generic/platform=iOS Simulator' SWIFT_VERSION=6   # the tests compile under Swift 6
 xcrun simctl list devices available   # pick a simulator name for running
 open FitLog.xcodeproj
 ```

@@ -60,6 +60,8 @@ struct SyncRulesTests {
 
 @MainActor
 struct SyncEngineTests {
+    /// Main-actor bound, so a `@Sendable` hook can move it with `MainActor.run`.
+    @MainActor
     final class Clock {
         var now = Date(timeIntervalSince1970: 1_800_000_000)
     }
