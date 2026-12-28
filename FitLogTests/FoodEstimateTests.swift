@@ -61,6 +61,19 @@ struct FoodEstimateTests {
         #expect(e.summary == "Roti, 2")
     }
 
+    @Test func namelessItemsAreDropped() throws {
+        let e = try #require(FoodEstimateRules.make(from: [
+            EstimatedItem(name: "  ", amount: "1 cup", p: 10, c: 10, f: 10),
+            EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)
+        ]))
+        #expect(e.summary == "Roti, 2")
+        #expect(e.totals == Macros(kcal: 230, p: 6, c: 36, f: 7))
+    }
+
+    @Test func onlyNamelessItemsFail() {
+        #expect(FoodEstimateRules.make(from: [EstimatedItem(name: "", amount: "1 cup", p: 10, c: 10, f: 10)]) == nil)
+    }
+
     // MARK: Runner
 
     private nonisolated static let roti = [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)]

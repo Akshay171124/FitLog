@@ -34,13 +34,15 @@ nonisolated enum FoodEstimateRules {
     }
 
     /// Nil when nothing usable is left or the total is outside 1 to 6,000 kcal.
+    /// Items without a name are dropped: the list must account for every number.
     static func make(from items: [EstimatedItem]) -> FoodEstimate? {
-        let kept = items
-            .filter { [$0.p, $0.c, $0.f].allSatisfy { $0.isFinite && $0 >= 0 && $0 <= maxGrams } }
-            .prefix(maxItems)
+        let kept = Array(items
             .map { EstimatedItem(name: $0.name.trimmingCharacters(in: .whitespacesAndNewlines),
                                  amount: $0.amount.trimmingCharacters(in: .whitespacesAndNewlines),
                                  p: $0.p, c: $0.c, f: $0.f) }
+            .filter { !$0.name.isEmpty }
+            .filter { [$0.p, $0.c, $0.f].allSatisfy { $0.isFinite && $0 >= 0 && $0 <= maxGrams } }
+            .prefix(maxItems))
         guard !kept.isEmpty else { return nil }
         let p = kept.reduce(0) { $0 + $1.p }
         let c = kept.reduce(0) { $0 + $1.c }
