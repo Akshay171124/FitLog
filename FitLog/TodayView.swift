@@ -145,10 +145,23 @@ struct SummaryCard: View {
 
 // MARK: Meals
 
+enum MealRowDisplay {
+    /// A filled "Something else" meal shows as a one-line summary until the user taps Edit.
+    static func showsSummary(_ entry: MealEntry, editing: Bool) -> Bool {
+        entry.opt == "other" && entry.custom?.isFilled == true && !editing
+    }
+}
+
 struct MealRow: View {
     @EnvironmentObject private var store: Store
     let key: String
     let slot: MealSlot
+    @State private var editingOther = false
+
+    init(key: String, slot: MealSlot) {
+        self.key = key
+        self.slot = slot
+    }
 
     var body: some View {
         let day = store.day(key)
@@ -202,8 +215,12 @@ struct MealRow: View {
                     .tint(TabTheme.food.accentText.color)
                 }
             }
-            if entry.opt == "other" {
-                CustomMealFields(key: key, slotID: slot.id, initial: entry.custom ?? CustomMeal())
+            if MealRowDisplay.showsSummary(entry, editing: editingOther), let custom = entry.custom {
+                CustomMealSummary(custom: custom) { editingOther = true }
+            } else if entry.opt == "other" {
+                CustomMealFields(key: key, slotID: slot.id, initial: entry.custom ?? CustomMeal()) {
+                    editingOther = false
+                }
             }
         }
         .card()
@@ -224,6 +241,7 @@ struct MealRow: View {
     }
 
     private func choose(_ id: String) {
+        if id == "other", store.day(key).meal(slot.id).opt != "other" { editingOther = true }
         store.update(key) { d in
             var e = d.meal(slot.id)
             e.opt = (e.opt == id) ? nil : id
@@ -237,15 +255,17 @@ struct CustomMealFields: View {
     let key: String
     let slotID: String
     let initial: CustomMeal
+    let onAdd: () -> Void
     @State private var estimator: (any FoodEstimator)? = nil
     @State private var fieldsID = 0
     /// The description as typed. The saved name stops at 80 characters; the estimate reads all of it.
     @State private var draft: String
 
-    init(key: String, slotID: String, initial: CustomMeal) {
+    init(key: String, slotID: String, initial: CustomMeal, onAdd: @escaping () -> Void) {
         self.key = key
         self.slotID = slotID
         self.initial = initial
+        self.onAdd = onAdd
         _draft = State(initialValue: initial.name)
     }
 
@@ -280,6 +300,21 @@ struct CustomMealFields: View {
                 }
             }
             .id(fieldsID)
+            let canAdd = store.day(key).meal(slotID).custom?.isFilled == true
+            Button {
+                hideKeyboard()
+                onAdd()
+            } label: {
+                Text("Add meal")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(TabTheme.food.onHeader.color)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(TabTheme.food.accent.color))
+            }
+            .buttonStyle(.plain)
+            .disabled(!canAdd)
+            .opacity(canAdd ? 1 : 0.4)
         }
         .onAppear { estimator = availableFoodEstimator() }
     }
@@ -292,6 +327,30 @@ struct CustomMealFields: View {
             e.custom = c
             d.meals[slotID] = e
         }
+    }
+}
+
+struct CustomMealSummary: View {
+    let custom: CustomMeal
+    let onEdit: () -> Void
+
+    var body: some View {
+        let title = custom.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = title.isEmpty ? "Something else" : title
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success.color)
+            Text(name).font(.subheadline.weight(.semibold)).lineLimit(2)
+            Spacer(minLength: 8)
+            Text("\(fmt(custom.kcal ?? 0)) kcal · \(fmt(custom.p ?? 0)) g P")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText.color)
+            Button("Edit", action: onEdit)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(TabTheme.food.accentText.color)
+                .accessibilityLabel("Edit \(name)")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(name), \(fmt(custom.kcal ?? 0)) calories, \(fmt(custom.p ?? 0)) grams protein")
     }
 }
 

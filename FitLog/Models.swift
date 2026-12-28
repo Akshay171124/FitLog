@@ -29,6 +29,11 @@ extension CustomMeal {
         c = sane(try x.decodeIfPresent(Double.self, forKey: .c), 0...2_000)
         f = sane(try x.decodeIfPresent(Double.self, forKey: .f), 0...2_000)
     }
+
+    /// True once there is something to log: a name or some calories.
+    var isFilled: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (kcal ?? 0) > 0
+    }
 }
 
 struct MealEntry: Codable, Equatable {
