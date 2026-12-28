@@ -18,3 +18,9 @@ FITLOG_DIET_BREAK_KCAL = 2500
 // From the day the 7-day average weight is at or below FITLOG_REDUCED_KCAL_WEIGHT.
 FITLOG_REDUCED_KCAL = 1900
 FITLOG_REDUCED_KCAL_WEIGHT = 73
+
+// Sign-in and sync. Leave empty to build without them (the app then shows "Sign-in isn’t set up").
+// Where to find each value: docs/FIREBASE-SETUP.md
+FITLOG_FIREBASE_API_KEY =
+FITLOG_FIREBASE_PROJECT_ID =
+FITLOG_GOOGLE_CLIENT_ID =

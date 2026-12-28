@@ -1,0 +1,149 @@
+import SwiftUI
+import AuthenticationServices
+
+/// Who is signed in, whether the log has reached the account, and the plan, sign-out and delete actions.
+struct AccountView: View {
+    @EnvironmentObject private var session: Session
+    @EnvironmentObject private var sync: SyncEngine
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var editingPlan = false
+    @State private var working = false
+    @State private var confirmUnsent = false
+    @State private var confirmDelete = false
+    @State private var message: String?
+
+    init() {}
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let name = session.user?.displayName, !name.isEmpty {
+                            Text(name)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(Theme.text.color)
+                        }
+                        Text(session.user?.email ?? "")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondaryText.color)
+                        statusLine
+                            .padding(.top, 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+
+                    VStack(spacing: 0) {
+                        actionRow("Your plan", role: nil) { editingPlan = true }
+                        Divider().overlay(Theme.divider.color)
+                        actionRow("Sign out", role: nil) { signOut(force: false) }
+                        Divider().overlay(Theme.divider.color)
+                        actionRow("Delete account", role: .destructive) { confirmDelete = true }
+                    }
+                    .card(padding: 0)
+
+                    if working { ProgressView().frame(maxWidth: .infinity) }
+                    if let message {
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.text.color)
+                    }
+                }
+                .padding(14)
+            }
+            .background(Theme.background.color.ignoresSafeArea())
+            .navigationTitle("Account")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .sheet(isPresented: $editingPlan) {
+            PlanNumbersView(
+                draft: PlanDraft(numbers: session.currentPlan, startChoices: [], isNew: false),
+                onCancel: { editingPlan = false }
+            ) { numbers in
+                await session.savePlan(numbers)
+                editingPlan = false
+            }
+        }
+        .alert("Some changes haven’t reached your account yet. Sign out anyway and lose them on this phone?",
+               isPresented: $confirmUnsent) {
+            Button("Sign out", role: .destructive) { signOut(force: true) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Delete your account? This removes your log and plan from your account and this iPhone. Export a backup first if you might want it.",
+               isPresented: $confirmDelete) {
+            Button("Delete account", role: .destructive) { deleteAccount() }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private var statusLine: some View {
+        switch sync.status {
+        case .saved:
+            Label("All changes saved to your account", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(Theme.success.color)
+        case .saving:
+            Label("Saving…", systemImage: "arrow.triangle.2.circlepath")
+                .foregroundStyle(Theme.secondaryText.color)
+        case .waiting:
+            Label("Waiting for a connection. Your changes are safe on this phone.", systemImage: "wifi.slash")
+                .foregroundStyle(Theme.secondaryText.color)
+        case .failed:
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Couldn’t reach your account", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.over.color)
+                Button("Try again") { Task { await sync.syncNow() } }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(TabTheme.progress.accentText.color)
+            }
+        }
+    }
+
+    private func actionRow(_ title: String, role: ButtonRole?, action: @escaping () -> Void) -> some View {
+        Button(role: role, action: action) {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+            .foregroundStyle(role == .destructive ? Theme.over.color : Theme.text.color)
+        }
+        .buttonStyle(.plain)
+        .disabled(working)
+    }
+
+    private func signOut(force: Bool) {
+        working = true
+        message = nil
+        Task {
+            let result = await session.signOut(force: force)
+            working = false
+            switch result {
+            case .done: break
+            case .unsentChanges: confirmUnsent = true
+            case .failed: message = "Couldn’t sign out. Try again."
+            }
+        }
+    }
+
+    private func deleteAccount() {
+        working = true
+        message = nil
+        Task {
+            let result = await session.deleteAccount { url, scheme in
+                try await webAuthenticationSession.fitLogAuthenticate(url, scheme: scheme)
+            }
+            working = false
+            if result == .failed { message = "Couldn’t delete your account. Try again." }
+        }
+    }
+}

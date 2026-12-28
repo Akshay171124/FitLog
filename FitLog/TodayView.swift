@@ -5,6 +5,7 @@ import SwiftUI
 // day or data changes.
 struct DayScreen<Pills: View, Content: View>: View {
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var sync: SyncEngine
     @Binding var key: String
     let tab: TabTheme
     let headline: String
@@ -36,6 +37,9 @@ struct DayScreen<Pills: View, Content: View>: View {
                     VStack(alignment: .leading, spacing: 10) {
                         if let notice = store.notice {
                             NoticeView(text: notice, tab: tab)
+                        }
+                        if sync.longFailure {
+                            NoticeView(text: "Your recent changes haven’t reached your account for over a day. They’re safe on this iPhone.", tab: tab)
                         }
                         if DayKit.today < Plan.startKey {
                             NoticeView(text: startText, tab: tab)

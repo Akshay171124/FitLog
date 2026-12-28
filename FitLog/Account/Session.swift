@@ -157,6 +157,9 @@ final class Session: ObservableObject {
         self.deps = deps
     }
 
+    /// The plan numbers in use, for the screen that edits them.
+    var currentPlan: PlanNumbers { deps.planBox.current }
+
     // MARK: Launch
 
     /// Opens a stored session from the phone's copy straight away, then syncs in the background.

@@ -12,6 +12,7 @@ struct ProgressScreen: View {
     @State private var exportFile: ExportFile? = nil
     @State private var importing = false
     @State private var message: String? = nil
+    @State private var showingAccount = false
 
     init() {}
 
@@ -53,7 +54,7 @@ struct ProgressScreen: View {
 
                         VStack(alignment: .leading, spacing: 10) {
                             CardTitle("💾 Backup")
-                            Text("Your log is saved on this iPhone only. Export a backup now and then, and always before deleting the app or moving to a new phone. You can also share a backup with Claude for a progress review.")
+                            Text("Your log is saved on this iPhone and in your account. A backup is still handy before big changes, and you can share one with Claude for a progress review.")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondaryText.color)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +85,17 @@ struct ProgressScreen: View {
                 ToolbarItem(placement: .principal) {
                     BarTitle(text: "Week \(week) of 26", tab: .progress)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingAccount = true } label: {
+                        Image(systemName: "person.crop.circle")
+                            .foregroundStyle(TabTheme.progress.onHeader.color)
+                    }
+                    .accessibilityLabel("Account")
+                }
             }
+        }
+        .sheet(isPresented: $showingAccount) {
+            AccountView()
         }
         .sheet(item: $exportFile) { file in
             ShareSheet(items: [file.url])

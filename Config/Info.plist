@@ -20,5 +20,11 @@
 	<string>$(FITLOG_REDUCED_KCAL)</string>
 	<key>FitLogReducedKcalWeight</key>
 	<string>$(FITLOG_REDUCED_KCAL_WEIGHT)</string>
+	<key>FitLogFirebaseAPIKey</key>
+	<string>$(FITLOG_FIREBASE_API_KEY)</string>
+	<key>FitLogFirebaseProjectID</key>
+	<string>$(FITLOG_FIREBASE_PROJECT_ID)</string>
+	<key>FitLogGoogleClientID</key>
+	<string>$(FITLOG_GOOGLE_CLIENT_ID)</string>
 </dict>
 </plist>
