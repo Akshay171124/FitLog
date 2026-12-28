@@ -26,6 +26,8 @@ final class SyncEngine: ObservableObject {
 
     private var state: SyncState
     private var rejected = false
+    /// Set by `stop()`, cleared by `resume()`. Unlike `rejected`, it doesn't last.
+    private var stopped = false
     private var uploadTask: Task<Bool, Never>?
     private var debounceTask: Task<Void, Never>?
     private var profileCacheURL: URL?
@@ -61,6 +63,11 @@ final class SyncEngine: ObservableObject {
         state.pending[key] = now()
         persist()
         if status == .saved { status = .waiting }
+        guard !stopped else { return }
+        scheduleUpload()
+    }
+
+    private func scheduleUpload() {
         debounceTask?.cancel()
         let delay = uploadDelay
         debounceTask = Task { [weak self] in
@@ -77,6 +84,7 @@ final class SyncEngine: ObservableObject {
     func uploadPending() async -> Bool {
         while let running = uploadTask { _ = await running.value }
         guard !rejected else { return false }
+        guard !stopped else { return !hasPendingChanges }
         guard hasPendingChanges else {
             if state.oldestFailureSince != nil {
                 state.oldestFailureSince = nil
@@ -163,7 +171,7 @@ final class SyncEngine: ObservableObject {
     // MARK: Download
 
     func download() async throws {
-        guard !rejected else { return }
+        guard !rejected, !stopped else { return }
         let batch: DayBatch
         do {
             batch = try await remote.fetchDays(since: SyncRules.pullSince(state.lastPull))
@@ -189,13 +197,40 @@ final class SyncEngine: ObservableObject {
     /// Uploads what is pending, then downloads.
     func syncNow() async {
         let uploaded = await uploadPending()
-        guard !rejected else { return }
+        guard !rejected, !stopped else { return }
         do {
             try await download()
             if uploaded && !hasPendingChanges { status = .saved }
         } catch {
             // download() already set the status.
         }
+    }
+
+    // MARK: Stopping
+
+    /// Makes no more remote calls until `resume()`: cancels the scheduled upload and waits for a running one.
+    /// Edits and plan saves are still recorded, so they upload after `resume()`.
+    func stop() async {
+        stopped = true
+        debounceTask?.cancel()
+        debounceTask = nil
+        while let running = uploadTask { _ = await running.value }
+    }
+
+    /// Lifts `stop()` and schedules an upload if anything is pending. A rejected session stays rejected.
+    func resume() {
+        stopped = false
+        if hasPendingChanges && !rejected { scheduleUpload() }
+    }
+
+    /// Marks every day in the log, and the cached plan if there is one, as edited now, so the next upload
+    /// sends them all. Used when the account's copy may have been emptied.
+    func markAllPending() {
+        let stamp = now()
+        for key in store.days.keys { state.pending[key] = stamp }
+        if latestProfile != nil || readProfile() != nil { state.profilePending = true }
+        persist()
+        if hasPendingChanges && status == .saved { status = .waiting }
     }
 
     // MARK: Plan

@@ -140,6 +140,8 @@ final class Session: ObservableObject {
     /// A sign-in that is loading or waiting on a question. Questions return from the call that asked them;
     /// the answer picks up the remaining steps.
     private var flow: SignInFlow?
+    /// True while `deleteAccount` runs. App lifecycle calls then save locally only.
+    private var deleting = false
 
     private struct SignInFlow {
         let result: SignInResult
@@ -359,12 +361,9 @@ final class Session: ObservableObject {
     @discardableResult
     private func open(_ files: AccountFiles, session: StoredSession,
                       idToken: IDToken?) -> (Store, SyncEngine, RemoteStore) {
-        let vault = deps.vault
         let user = session.user
         let tokens = AuthTokens(refreshToken: session.refreshToken, idToken: idToken, api: deps.auth, now: deps.now,
-                                onRotate: { refreshToken in
-                                    try? vault.save(StoredSession(user: user, refreshToken: refreshToken))
-                                })
+                                onRotate: Self.rotationSaver(vault: deps.vault, user: user))
         let remote = deps.makeRemote(user.uid, tokens)
         let store = Store(fileURL: files.log)
         let sync = SyncEngine(store: store, remote: remote, stateURL: files.syncState, now: deps.now,
@@ -377,6 +376,15 @@ final class Session: ObservableObject {
         self.sync = sync
         self.user = user
         return (store, sync, remote)
+    }
+
+    /// Saves a rotated refresh token, but only over this account's own entry. A refresh that finishes after
+    /// sign-out, delete or a failed sign-in emptied the vault, or after another account signed in, saves nothing.
+    nonisolated static func rotationSaver(vault: SessionVault, user: FirebaseUser) -> @Sendable (String) -> Void {
+        { refreshToken in
+            guard vault.load()?.user.uid == user.uid else { return }
+            try? vault.save(StoredSession(user: user, refreshToken: refreshToken))
+        }
     }
 
     /// Saves the log and lets go of the open account. Leaves its folder and the vault alone.
@@ -422,7 +430,7 @@ final class Session: ObservableObject {
     // MARK: Account actions
 
     func signOut(force: Bool) async -> SignOutResult {
-        guard flow == nil, let store, let sync else { return .failed }
+        guard flow == nil, !deleting, let store, let sync else { return .failed }
         store.saveNow()
         let sent = await sync.uploadPending()
         // A rejected session ends the account during the upload, keeping its folder.
@@ -438,10 +446,13 @@ final class Session: ObservableObject {
     }
 
     func deleteAccount(authenticate: (URL, String) async throws -> URL) async -> DeleteResult {
-        guard flow == nil, let sync, let remote, let tokens, let user, let config = deps.config else { return .failed }
+        guard flow == nil, !deleting, let sync, let remote, let tokens, let user,
+              let config = deps.config else { return .failed }
         let files = self.files
-        // Finish any running upload first, so none lands after the account's data is gone.
-        _ = await sync.uploadPending()
+        deleting = true
+        defer { deleting = false }
+        // No upload may land once the account's data is gone: the engine finishes a running one and then waits.
+        await sync.stop()
         guard self.sync === sync else { return .failed }
         do {
             try await remote.deleteEverything()
@@ -449,10 +460,14 @@ final class Session: ObservableObject {
                 try await deps.auth.deleteAccount(idToken: try await tokens.idToken())
             } catch AuthError.credentialTooOld {
                 let again = try await googleAndFirebaseSignIn(config: config, authenticate: authenticate)
-                guard again.session.user.uid == user.uid else { return .failed }
+                guard again.session.user.uid == user.uid else { throw AuthError.server("Signed in as another account") }
                 try await deps.auth.deleteAccount(idToken: again.idToken.value)
             }
         } catch {
+            // Still signed in, but the account's copy may be gone, even in part: deleteEverything takes several
+            // requests. Every local day and the plan go back up with the next upload.
+            sync.markAllPending()
+            sync.resume()
             return .failed
         }
         // The account is gone, so its refresh token is dead: a failed vault delete doesn't matter.
@@ -471,13 +486,14 @@ final class Session: ObservableObject {
     // MARK: App lifecycle
 
     func appBecameActive() async {
-        guard phase == .ready, let sync else { return }
+        guard phase == .ready, !deleting, let sync else { return }
         await sync.syncNow()
     }
 
     func appWentToBackground() {
         guard flow == nil, let store, let sync else { return }
         store.saveNow()
+        guard !deleting else { return }
         Task { _ = await sync.uploadPending() }
     }
 }

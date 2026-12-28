@@ -172,6 +172,78 @@ struct SyncEngineTests {
         #expect(remote.saved[key] != nil)
     }
 
+    @Test func stoppedEngineMakesNoRemoteCallsAndResumeUploads() async throws {
+        let (engine, store) = makeEngine(profileURL: cacheURL, delay: .milliseconds(20))
+        await engine.stop()
+        store.update(key) { $0.water = 3 }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await engine.uploadPending() == false)
+        await engine.syncNow()
+        try await engine.download()
+        var plan = PlanNumbers.placeholders
+        plan.kcal = 1900
+        await engine.savePlan(plan, cacheURL: cacheURL)
+        #expect(remote.calls == 0)
+        #expect(engine.hasPendingChanges)
+        let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
+        #expect(cached.plan == plan)
+
+        engine.resume()
+        for _ in 0..<100 where engine.hasPendingChanges { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(remote.saved[key] != nil)
+        #expect(remote.profile?.plan == plan)
+        #expect(!engine.hasPendingChanges)
+    }
+
+    @Test func stopWaitsForTheRunningUpload() async throws {
+        let (engine, store) = makeEngine()
+        remote.onSaveDays = { try? await Task.sleep(for: .milliseconds(50)) }
+        store.update(key) { $0.water = 1 }
+        let upload = Task { await engine.uploadPending() }
+        for _ in 0..<200 where remote.saveBatches.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+        await engine.stop()
+        #expect(remote.saved[key] != nil)
+        #expect(await upload.value)
+    }
+
+    @Test func resumeKeepsARejectedEngineQuiet() async {
+        let (engine, store) = makeEngine()
+        remote.failure = .sessionRejected
+        store.update(key) { $0.water = 1 }
+        _ = await engine.uploadPending()
+        let calls = remote.calls
+        engine.resume()
+        #expect(await engine.uploadPending() == false)
+        await engine.syncNow()
+        #expect(remote.calls == calls)
+    }
+
+    @Test func markAllPendingQueuesEveryDayAndTheCachedPlan() async throws {
+        let (engine, store) = makeEngine(profileURL: cacheURL)
+        var first = DayLog(date: key)
+        first.water = 1
+        var second = DayLog(date: "2026-12-29")
+        second.water = 2
+        store.applyRemote([first, second])
+        #expect(!engine.hasPendingChanges)
+        try JSONEncoder().encode(RemoteProfile(plan: .placeholders, updatedAt: clock.now)).write(to: cacheURL)
+        engine.markAllPending()
+        #expect(engine.hasPendingChanges)
+        #expect(await engine.uploadPending())
+        #expect(remote.saved.keys.sorted() == [key, "2026-12-29"])
+        #expect(remote.saved[key]?.editedAt == clock.now)
+        #expect(remote.profile?.plan == .placeholders)
+    }
+
+    @Test func markAllPendingWithoutACachedPlanQueuesOnlyDays() async {
+        let (engine, store) = makeEngine(profileURL: cacheURL)
+        store.applyRemote([DayLog(date: key)])
+        engine.markAllPending()
+        #expect(await engine.uploadPending())
+        #expect(remote.saved.keys.sorted() == [key])
+        #expect(remote.profileSaves == 0)
+    }
+
     @Test func downloadAppliesRemoteWhenNoLocalEdit() async throws {
         let (engine, store) = makeEngine()
         remote.served = [try record(7, at: clock.now)]

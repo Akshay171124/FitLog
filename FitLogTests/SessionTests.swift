@@ -585,6 +585,95 @@ struct SessionTests {
         #expect(exists(env.files("u1").folder))
     }
 
+    @Test func nothingUploadsWhileTheAccountIsBeingDeleted() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .ready)
+        let log = EventLog()
+        remote.onDeleteEverything = { log.add("deleteEverything") }
+        remote.onSaveDays = { log.add("saveDays") }
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.auth.queueSignIn(.success(Self.result("u1", idToken: "id-fresh")))
+        // The re-authentication sheet: the app goes inactive and active again, and a stray edit lands.
+        let result = await session.deleteAccount { url, scheme in
+            session.store?.update("2027-01-04") { $0.water = 6 }
+            await session.appBecameActive()
+            session.appWentToBackground()
+            return try await env.authenticate(url, scheme)
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(result == .done)
+        #expect(log.events == ["deleteEverything"])
+        #expect(remote.saveBatches.isEmpty)
+    }
+
+    @Test func failedDeleteAfterRemovingDataReuploadsEverything() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        let keys = ["2027-01-04", "2027-01-05", "2027-01-06"]
+        remote.served = try keys.map { try record($0, water: 2) }
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .ready)
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.authenticator.error = GoogleSignInError.cancelled
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(remote.saved.isEmpty)
+        #expect(remote.profile == nil)
+        #expect(session.phase == .ready)
+        #expect(session.sync?.hasPendingChanges == true)
+        #expect(await session.sync?.uploadPending() == true)
+        #expect(remote.saved.keys.sorted() == keys)
+        #expect(remote.profile?.plan == accountPlan)
+    }
+
+    @Test func deleteAsAnotherAccountReuploadsEverything() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.served = [try record("2027-01-04", water: 2)]
+        let session = makeSession(env)
+        await signIn(session, env)
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.auth.queueSignIn(.success(Self.result("u2")))
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(session.sync?.hasPendingChanges == true)
+        #expect(await session.sync?.uploadPending() == true)
+        #expect(remote.saved.keys.sorted() == ["2027-01-04"])
+    }
+
+    @Test func failedRemovalStillReuploadsEverything() async throws {
+        // deleteEverything takes several requests, so its own failure can leave the account's copy partly gone.
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.served = [try record("2027-01-04", water: 2)]
+        let session = makeSession(env)
+        await signIn(session, env)
+        remote.offline = true
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(session.sync?.hasPendingChanges == true)
+        remote.offline = false
+        #expect(await session.sync?.uploadPending() == true)
+        #expect(remote.saved.keys.sorted() == ["2027-01-04"])
+    }
+
+    @Test func rotationSavesOnlyOverTheSameAccount() throws {
+        let vault = FakeVault()
+        let save = Session.rotationSaver(vault: vault, user: Self.user("u1"))
+        save("r2")
+        #expect(vault.load() == nil)
+        try vault.save(StoredSession(user: Self.user("u1"), refreshToken: "r1"))
+        save("r2")
+        #expect(vault.load() == StoredSession(user: Self.user("u1"), refreshToken: "r2"))
+        let other = StoredSession(user: Self.user("u2"), refreshToken: "x")
+        try vault.save(other)
+        save("r3")
+        #expect(vault.load() == other)
+    }
+
     // MARK: Account files
 
     @Test func accountFilesListOtherAccountsAndRemove() throws {
