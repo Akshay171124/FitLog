@@ -63,7 +63,7 @@ struct FoodEstimateTests {
 
     // MARK: Runner
 
-    private static let roti = [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)]
+    private nonisolated static let roti = [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)]
 
     @Test func blockedThenSuccessRetriesOnce() async throws {
         let calls = CallLog()

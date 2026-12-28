@@ -181,6 +181,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 - Summary card: a calorie ring (red when over) with kcal left or over in the centre, a protein callout, and carbs and fat bars showing "x of y g". A note appears when the calorie target differs from 2,000.
 - One card per meal: status (kcal when logged, Skipped, or a prompt), three tiles with short meal names, and "Something else" and "Skipped" options. Presets show a portion picker; "Something else" shows custom fields. Short names are display only; the full names stay in accessibility labels and backups.
 - Extras: a horizontal row of quick adds, then a card with the logged list and an "Add your own extra" disclosure.
+- AI estimate: beside "What you ate" (Something else) and "What you had" (Add your own extra), an "Estimate" button asks Apple’s on-device model to split the text into foods with assumed amounts. The app adds up their protein, carbs and fat, works out calories as 4 × protein + 4 × carbs + 9 × fat (rounded to 5), fills the four boxes, and shows the item list with the note “AI estimate. Check it and change anything that looks off.” Something else saves straight away, as typing does; an extra still needs "Add extra". On failure it shows “Couldn’t estimate this one. Try rewording it, or type the numbers in.” and leaves the numbers alone. The item list is never saved. The button needs iOS 26 or later with Apple Intelligence on and ready (iPhone 15 Pro or newer); otherwise it is hidden. At accessibility text sizes it shows only its sparkles icon.
 
 **Training tab**
 
@@ -283,9 +284,10 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 - Views read and write by day key; they hold no copies of day data except text being typed.
 - `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of key plus revision, so fields reload on day change or restore.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
-- Unit tests (Swift Testing) live in `FitLogTests/`: guide coverage, guide text style and the demo URL; the illustration table and image URLs; backup import safety; the derived numbers in `Stats`; and colour contrast for every text colour in `Theme`.
+- Unit tests (Swift Testing) live in `FitLogTests/`: guide coverage, guide text style and the demo URL; the illustration table and image URLs; the food reference table; the AI estimate rules, retry and deadline; backup import safety; the derived numbers in `Stats`; and colour contrast for every text colour in `Theme`. `FoodAccuracyCheck` is an opt-in report that runs 15 foods (7 of them not in the table) through the real model: `TEST_RUNNER_FITLOG_ACCURACY=1 xcodebuild test ... -only-testing:FitLogTests/FoodAccuracyCheck`. On December 27, 2026 it gave 11 of 15 within 25%, with chole bhature and paneer butter masala with 2 naan about half the reference.
 - Plan data is plain global constants and an enum of static helpers, so editing the plan means editing `Plan.swift`.
 - Exercise illustrations: `exerciseVisuals` in `ExerciseVisuals.swift` maps each exercise and stretch id to a RepDB id and whether it has two frames. Images load at run time from `RepDB.baseURL` (`https://exercise-dataset.com/`): `images/flat/<id>-start.webp` and `<id>-peak.webp` for two frames, `<id>-main.webp` for one. RepDB’s free licence allows showing them in the app with a visible credit; it forbids redistributing them as a dataset and using them for generative AI, so the repo commits only the id table, never images or the catalogue. Any exercise in RepDB’s catalogue can be added the same way.
+- AI food estimate: `FoodReference.swift` holds about 60 common foods with per-serving macros (approximate, from IFCT 2017, USDA and chain nutrition pages); `renderFoodReference()` turns them into instruction text. `FoodEstimate.swift` holds the pure rules (`FoodEstimateRules`: text trimmed to 200 characters, at most 8 items, items with values below 0, above 300 g or not finite dropped, a total outside 1 to 6,000 kcal is a failure), `EstimateRunner` (one retry after a safety block, a 20 s deadline, `CancellationError` when the caller left), the instructions, and `OnDeviceFoodEstimator` behind `#if canImport(FoundationModels)` and iOS 26 checks. `availableFoodEstimator()` returns nil when the model can’t be used. `EstimateControl` in `FoodEstimateView.swift` wraps the text field and puts the button on its row: under the field it ended up behind the keyboard toolbar’s see-through band, which swallows taps.
 
 Visual design:
 
@@ -305,6 +307,8 @@ Visual design:
 - Plan values are hard-coded; there's no settings screen.
 - No HealthKit: steps and weight are typed in.
 - Views have no unit tests; they are checked by hand.
+- AI estimates are approximate. Foods in the reference table come out close; others can be far off, most often too low for fried and restaurant dishes. The model sometimes ignores a count it wrote down ("naan, 2 pieces" with one naan’s numbers). It also answers for nonsense text instead of failing.
+- The AI estimate needs Apple Intelligence (iPhone 15 Pro or newer, iOS 26+). Apple’s larger Private Cloud Compute model is in the iOS 27 SDK but needs a managed entitlement a free Personal Team can’t get; it could replace the on-device model later through the `FoodEstimator` protocol.
 
 ## 9. Ideas for next steps
 

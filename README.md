@@ -2,7 +2,7 @@
 
 Your daily food and training log as a native iPhone app. It follows the same plan as the web tracker: three meals with preset options, extras, the 4-day upper and lower split with sets that change by phase, cardio, steps, water, sleep, weight and notes, plus a Progress tab with your weight trend and weekly averages.
 
-The FitLog folder holds 12 Swift files. You need a Mac with Xcode and your iPhone.
+The FitLog folder holds 15 Swift files. You need a Mac with Xcode and your iPhone.
 
 Working with Claude Code? Open this folder in it. `CLAUDE.md` has the build commands and rules for changes, and `docs/PROJECT.md` has the full plan, features and data format. With XcodeGen installed, `xcodegen generate` builds the Xcode project from `project.yml`, so you can skip step 1 to 4 below.
 

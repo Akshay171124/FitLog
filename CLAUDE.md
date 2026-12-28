@@ -8,6 +8,7 @@ Full product, plan and data documentation: `docs/PROJECT.md`. Read it before cha
 
 - Written in a claude.ai chat on December 26, 2026. Builds with no errors or warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation (Xcode 27.3), and runs in the iOS 27.3 simulator. Not yet installed on the user's iPhone.
 - December 27, 2026: Today tab split into Food, Training and Body tabs sharing one day; how-to guides added for every exercise and stretch. Then an energetic redesign: a coloured gradient header per tab (amber Food, cyan Training, lime Body, violet Progress), cards, and light and dark mode following the iPhone setting. Designs and plans in `docs/superpowers/`.
+- December 27, 2026: AI food estimate. An "Estimate" button beside the custom meal and custom extra text fields uses Apple’s on-device model (iOS 26+, Apple Intelligence), grounded by a built-in food table, to fill calories and macros. Hidden on phones without it.
 - Next: install on the iPhone (set a real bundle ID and team first), then the manual test checklist below.
 - A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
 
@@ -30,7 +31,7 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 
 ## Constraints
 
-- iOS 17.0+, SwiftUI, Swift Charts. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
+- iOS 17.0+, SwiftUI, Swift Charts. The AI estimate uses Foundation Models (iOS 26+ with Apple Intelligence) and is hidden elsewhere. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
 - Free Personal Team only: no iCloud/CloudKit, push or other paid-only capabilities.
 - Units: lifts in lb, body weight in kg, waist in cm, water in 250 ml glasses.
 - Plan Day 1 is 2026-12-27 (a Sunday). Weeks count from that date.
@@ -50,6 +51,9 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 | `TrainingAndBody.swift` | `TrainingTab`, `BodyTab`, `StepsField`, `TrainingSection`, `ExerciseCard`, `SetRow`, `CardioBlock`, `BodySection`, `NotesField` |
 | `ExerciseGuides.swift` | How-to text for every exercise and mobility stretch, keyed by exercise id; `demoSearchURL`, `ExerciseGuideSheet`, `GuideButton` |
 | `ExerciseVisuals.swift` | RepDB illustration ids per exercise and stretch, image URL building, `FrameLoader` (frames load together under one 10 s deadline), `ExerciseIllustration` view |
+| `FoodReference.swift` | About 60 common foods with per-serving macros (`foodReference`) and `renderFoodReference()`, the model’s grounding text |
+| `FoodEstimate.swift` | AI estimate: pure rules (`FoodEstimateRules`), `EstimateRunner` (one retry after a safety block, 20 s deadline), the model instructions, `OnDeviceFoodEstimator`, `availableFoodEstimator()` |
+| `FoodEstimateView.swift` | `EstimateControl`: a text field with the Estimate button on its row, the item list, note and failure line |
 | `ProgressScreen.swift` | Trend header, stat tiles, weight chart, week-by-week table, backup export and restore |
 
 ## Rules for changes
@@ -59,6 +63,9 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 - Text inputs: `NumberField` and `TextInput` keep their own `@State` text and commit the parsed value on every change. Do not bind a `TextField` straight to a store value formatted back to text; typing "90." breaks. `DayScreen` puts `.id("\(key)-\(store.revision)")` on each tab’s content so fields reset on day change or restore.
 - Every exercise needs an entry in `exerciseGuides`; the unit tests fail otherwise.
 - Every exercise needs an entry in `exerciseVisuals` (a RepDB id); the unit tests fail otherwise. Never commit RepDB images or its catalogue.
+- Every food in `foodReference` needs kcal within 15% or 15 kcal of 4 × protein + 4 × carbs + 9 × fat; the tests fail otherwise. Keep the accuracy check’s unseen foods (listed in `FoodReference.swift`) out of the table.
+- The AI estimate only fills fields the user can see and edit; it never saves on its own. Foundation Models code stays behind `#if canImport(FoundationModels)` and iOS 26 availability checks. Keep buttons that must work while a field is focused on the field’s row: the keyboard toolbar is a full-width see-through band just above the keyboard that swallows taps.
+- After changing the instructions or the table, run the accuracy report: `TEST_RUNNER_FITLOG_ACCURACY=1 xcodebuild test -project FitLog.xcodeproj -scheme FitLog -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:FitLogTests/FoodAccuracyCheck` (needs a Mac with Apple Intelligence).
 - Guide pictures load from RepDB’s site and need a connection; the rest of the app works offline. A failed load hides the picture and leaves the text.
 - Colours come from `Theme` and `TabTheme` only. The one exception is translucent white or black washes on the gradient headers (and `Color.clear`). New text colours must pass the contrast tests in `ThemeTests` (4.5:1 for small text) in both light and dark.
 - Put new derived numbers in `Stats` (pure, unit tested) and forward them from `Store`.
@@ -77,4 +84,4 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 
 ## Manual test checklist
 
-Four tabs share one day (change the day on one tab, check the others); day navigation and the start-date notice; each tab’s header headline, pills and bar (Food days logged, Training X of Y done and steps, Body weight and kg lost, Progress week, trend and workouts); switch the iPhone between light and dark with the app open and check every tab, including the status bar text; each meal option, portions, "Something else" fields and skip; quick and custom extras; ring and bars update; session picker and set counts by week (weeks 1 to 2 show 2 sets, week 13 halves, week 14+ adds a set to the first exercise); "last time" text and the weight-up hint; every ⓘ guide opens and swipes away, “Watch a demo” opens a search; steps on Training; cardio, mobility and done toggle; body fields and water (tap a glass, tap the last full glass to empty it, go above 10 with + and check − appears, tap glass 10 above 10); notes; Progress stats, chart and weekly table; export a backup, delete a day's data, restore; kill and relaunch to confirm the save.
+Four tabs share one day (change the day on one tab, check the others); day navigation and the start-date notice; each tab’s header headline, pills and bar (Food days logged, Training X of Y done and steps, Body weight and kg lost, Progress week, trend and workouts); switch the iPhone between light and dark with the app open and check every tab, including the status bar text; each meal option, portions, "Something else" fields and skip; quick and custom extras; ring and bars update; session picker and set counts by week (weeks 1 to 2 show 2 sets, week 13 halves, week 14+ adds a set to the first exercise); "last time" text and the weight-up hint; every ⓘ guide opens and swipes away, “Watch a demo” opens a search; Estimate in "Something else" and "Add your own extra" (fills the boxes and shows the item list; editing the text clears the list; an extra still needs "Add extra"; with Apple Intelligence off the button is gone); steps on Training; cardio, mobility and done toggle; body fields and water (tap a glass, tap the last full glass to empty it, go above 10 with + and check − appears, tap glass 10 above 10); notes; Progress stats, chart and weekly table; export a backup, delete a day's data, restore; kill and relaunch to confirm the save.
