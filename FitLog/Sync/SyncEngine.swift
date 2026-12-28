@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum SyncStatus: Equatable {
     case saved, saving, waiting
@@ -29,6 +30,7 @@ final class SyncEngine: ObservableObject {
     private var debounceTask: Task<Void, Never>?
     private var profileCacheURL: URL?
     private var latestProfile: RemoteProfile?
+    private var storageFailure: String?
 
     init(store: Store, remote: RemoteStore, stateURL: URL, now: @escaping () -> Date = Date.init,
          uploadDelay: Duration = .seconds(3), profileURL: URL? = nil) {
@@ -43,6 +45,11 @@ final class SyncEngine: ObservableObject {
         state = loaded
         status = (loaded.pending.isEmpty && !loaded.profilePending) ? .saved : .waiting
         longFailure = SyncRules.longFailure(oldestPending: loaded.oldestFailureSince, now: now())
+        // A log that failed to load leaves the store empty while the old pull time says it is current.
+        if store.days.isEmpty && state.lastPull != nil {
+            state.lastPull = nil
+            persist()
+        }
         store.onEdit = { [weak self] key in self?.noteEdit(key) }
     }
 
@@ -70,7 +77,13 @@ final class SyncEngine: ObservableObject {
     func uploadPending() async -> Bool {
         while let running = uploadTask { _ = await running.value }
         guard !rejected else { return false }
-        guard hasPendingChanges else { return true }
+        guard hasPendingChanges else {
+            if state.oldestFailureSince != nil {
+                state.oldestFailureSince = nil
+                persist()
+            }
+            return true
+        }
         // The task clears itself, so a waiter that resumes first never sees a finished task still stored.
         let task = Task {
             let result = await self.runUploadPass()
@@ -94,9 +107,9 @@ final class SyncEngine: ObservableObject {
         if done {
             state.oldestFailureSince = nil
             persist()
-            updateLongFailure()
         }
         status = done ? .saved : .waiting
+        if let failure = storageFailure { status = .failed(failure) }
         return done
     }
 
@@ -106,9 +119,17 @@ final class SyncEngine: ObservableObject {
         var uploads: [DayUpload] = []
         for key in sent.keys.sorted() {
             guard let editedAt = sent[key] else { continue }
+            guard store.days[key] != nil else {
+                // The day isn't in the log (it failed to load). A blank day must never overwrite the account's.
+                state.pending[key] = nil
+                state.lastPull = nil
+                persist()
+                continue
+            }
             uploads.append(DayUpload(key: key, json: try DayCodec.json(store.day(key)), editedAt: editedAt))
         }
         for batch in SyncRules.batches(uploads) {
+            guard !rejected else { throw RemoteError.sessionRejected }
             try await remote.saveDays(batch)
             let batchSent = Dictionary(uniqueKeysWithValues: batch.map { ($0.key, $0.editedAt) })
             state.pending = SyncRules.remainingAfterUpload(pending: state.pending, sent: batchSent)
@@ -124,6 +145,7 @@ final class SyncEngine: ObservableObject {
             persist()
             return
         }
+        guard !rejected else { throw RemoteError.sessionRejected }
         try await remote.saveProfile(profile)
         // A newer save during the upload keeps its own pending upload.
         if latestProfile == nil || latestProfile == profile {
@@ -149,6 +171,7 @@ final class SyncEngine: ObservableObject {
             fail(error)
             throw error
         }
+        guard !rejected else { return }
         var applied: [DayLog] = []
         for record in batch.records {
             guard let day = DayCodec.day(record),
@@ -156,7 +179,8 @@ final class SyncEngine: ObservableObject {
             else { continue }
             applied.append(day)
         }
-        store.applyRemote(applied)
+        // The days reach the disk before lastPull moves, or a crash would skip them for good.
+        if !store.applyRemote(applied).isEmpty { store.saveNow() }
         for day in applied { state.pending[day.date] = nil }
         if let readTime = batch.readTime { state.lastPull = readTime }
         persist()
@@ -178,14 +202,20 @@ final class SyncEngine: ObservableObject {
 
     func savePlan(_ plan: PlanNumbers, cacheURL: URL) async {
         let profile = RemoteProfile(plan: plan, updatedAt: now())
-        if let data = try? JSONEncoder().encode(profile) {
-            try? data.write(to: cacheURL, options: .atomic)
+        do {
+            try JSONEncoder().encode(profile).write(to: cacheURL, options: .atomic)
+            if storageFailure == "plan cache not saved" { storageFailure = nil }
+        } catch {
+            storageFailure = "plan cache not saved"
+            status = .failed("plan cache not saved")
+            Logger(subsystem: "FitLog", category: "Sync").error("Plan cache write failed: \(String(describing: type(of: error)))")
         }
         profileCacheURL = cacheURL
         latestProfile = profile
         state.profilePending = true
         persist()
         if status == .saved { status = .waiting }
+        if let failure = storageFailure { status = .failed(failure) }
         _ = await uploadPending()
     }
 
@@ -194,7 +224,6 @@ final class SyncEngine: ObservableObject {
     private func fail(_ error: Error) {
         if state.oldestFailureSince == nil { state.oldestFailureSince = now() }
         persist()
-        updateLongFailure()
         switch error as? RemoteError {
         case .sessionRejected:
             status = .failed("session rejected")
@@ -209,6 +238,8 @@ final class SyncEngine: ObservableObject {
         case nil:
             status = .failed(String(describing: type(of: error)))
         }
+        if rejected { return }
+        if let failure = storageFailure { status = .failed(failure) }
     }
 
     private func updateLongFailure() {
@@ -216,7 +247,14 @@ final class SyncEngine: ObservableObject {
     }
 
     private func persist() {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        try? data.write(to: stateURL, options: .atomic)
+        do {
+            try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
+            if storageFailure == "state not saved" { storageFailure = nil }
+        } catch {
+            storageFailure = "state not saved"
+            status = .failed("state not saved")
+            Logger(subsystem: "FitLog", category: "Sync").error("State write failed: \(String(describing: type(of: error)))")
+        }
+        updateLongFailure()
     }
 }

@@ -71,10 +71,11 @@ struct SyncEngineTests {
     var stateURL: URL { folder.url.appendingPathComponent("sync.json") }
     var cacheURL: URL { folder.url.appendingPathComponent("profile.json") }
 
-    func makeEngine(profileURL: URL? = nil, delay: Duration = .seconds(3600)) -> (SyncEngine, Store) {
+    func makeEngine(profileURL: URL? = nil, delay: Duration = .seconds(3600),
+                    stateURL: URL? = nil) -> (SyncEngine, Store) {
         let store = Store(fileURL: folder.file)
         let clock = clock
-        let engine = SyncEngine(store: store, remote: remote, stateURL: stateURL, now: { clock.now },
+        let engine = SyncEngine(store: store, remote: remote, stateURL: stateURL ?? self.stateURL, now: { clock.now },
                                 uploadDelay: delay, profileURL: profileURL)
         return (engine, store)
     }
@@ -104,11 +105,15 @@ struct SyncEngineTests {
         do {
             let (first, store) = makeEngine()
             store.update(key) { $0.water = 4 }
+            store.saveNow()
             #expect(first.hasPendingChanges)
         }
         let (engine, _) = makeEngine()
         await engine.syncNow()
-        #expect(remote.saved[key] != nil)
+        let uploaded = remote.saved[key].flatMap {
+            DayCodec.day(DayRecord(key: $0.key, json: $0.json, editedAt: $0.editedAt, savedAt: nil))
+        }
+        #expect(uploaded?.water == 4)
         #expect(!engine.hasPendingChanges)
         #expect(engine.status == .saved)
     }
@@ -289,5 +294,89 @@ struct SyncEngineTests {
         remote.offline = false
         #expect(await engine.uploadPending())
         #expect(!engine.longFailure)
+    }
+
+    @Test func missingLocalDayIsNotUploadedAsBlank() async throws {
+        do {
+            let (first, store) = makeEngine()
+            store.update(key) { $0.water = 4 }
+            #expect(first.hasPendingChanges)
+        }
+        remote.readTime = clock.now
+        let (engine, store) = makeEngine()
+        var other = DayLog(date: "2026-12-30")
+        other.water = 1
+        store.applyRemote([other])
+        try await engine.download()
+        // The first engine's pending day was never saved, so this store has no such day.
+        store.update("2026-12-30") { $0.water = 2 }
+        #expect(await engine.uploadPending())
+        #expect(remote.saved[key] == nil)
+        #expect(!engine.hasPendingChanges)
+        try await engine.download()
+        #expect(remote.fetchSinces.last! == nil)
+    }
+
+    @Test func emptyStoreDownloadsEverything() async throws {
+        remote.readTime = clock.now
+        do {
+            let (engine, _) = makeEngine()
+            try await engine.download()
+        }
+        let (engine, store) = makeEngine()
+        #expect(store.days.isEmpty)
+        try await engine.download()
+        #expect(remote.fetchSinces.last! == nil)
+    }
+
+    @Test func staleFailureTimeDoesNotWarn() async {
+        let (engine, _) = makeEngine()
+        remote.offline = true
+        await engine.syncNow()
+        clock.now = clock.now.addingTimeInterval(25 * 3600)
+        remote.offline = false
+        await engine.syncNow()
+        #expect(!engine.longFailure)
+        let (second, _) = makeEngine()
+        #expect(!second.longFailure)
+    }
+
+    @Test func appliedDaysAreOnDiskBeforeLastPullMoves() async throws {
+        let (engine, _) = makeEngine()
+        remote.served = [try record(7, at: clock.now)]
+        remote.readTime = clock.now
+        try await engine.download()
+        let reloaded = Store(fileURL: folder.file)
+        #expect(reloaded.day(key).water == 7)
+    }
+
+    @Test func unwritableStateIsReported() {
+        let blocker = folder.url.appendingPathComponent("blocker")
+        FileManager.default.createFile(atPath: blocker.path, contents: Data())
+        let (engine, store) = makeEngine(stateURL: blocker.appendingPathComponent("sync.json"))
+        store.update(key) { $0.water = 1 }
+        #expect(engine.status == .failed("state not saved"))
+    }
+
+    @Test func unwritablePlanCacheIsReported() async {
+        let blocker = folder.url.appendingPathComponent("blocker")
+        FileManager.default.createFile(atPath: blocker.path, contents: Data())
+        let (engine, _) = makeEngine()
+        remote.offline = true
+        await engine.savePlan(.placeholders, cacheURL: blocker.appendingPathComponent("p.json"))
+        #expect(engine.status == .failed("plan cache not saved"))
+    }
+
+    @Test func rejectionDuringUploadStopsLaterCalls() async {
+        let (engine, store) = makeEngine()
+        store.update(key) { $0.water = 1 }
+        let remote = remote
+        remote.onSaveDays = {
+            remote.failure = .sessionRejected
+            try? await engine.download()
+        }
+        await engine.savePlan(.placeholders, cacheURL: cacheURL)
+        #expect(remote.profileSaves == 0)
+        #expect(remote.calls == 2) // saveDays, then the rejected fetch
     }
 }
