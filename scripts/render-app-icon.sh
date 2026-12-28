@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 if ! command -v rsvg-convert >/dev/null 2>&1; then
-    echo "Needs rsvg-convert: brew install librsvg"
+    echo "Needs rsvg-convert: brew install librsvg" >&2
     exit 1
 fi
 

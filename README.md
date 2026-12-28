@@ -14,7 +14,7 @@ Working with Claude Code? Open this folder in it. `CLAUDE.md` has the build comm
    - Language: Swift
    - Storage: None
 2. In the project navigator, delete the ContentView.swift and FitLogApp.swift files Xcode made (choose Move to Trash).
-3. Drag the 9 .swift files from this download's FitLog folder into the FitLog folder in the navigator. Turn on "Copy items if needed" and make sure the FitLog target is checked. The FitLogTests folder is only needed for unit tests; leave it out here. Then delete the Assets.xcassets Xcode made and drag in the one from this download's FitLog folder instead; it holds the app icon.
+3. Drag the 15 .swift files from this download's FitLog folder into the FitLog folder in the navigator. Turn on "Copy items if needed" and make sure the FitLog target is checked. The FitLogTests folder is only needed for unit tests; leave it out here. Then open the Assets.xcassets Xcode made, delete its AppIcon and drag in the AppIcon.appiconset folder from this download's FitLog/Assets.xcassets instead.
 4. Select the project, then the FitLog target:
    - General › Minimum Deployments: iOS 17.0 or later.
    - Signing & Capabilities: turn on "Automatically manage signing", pick your Personal Team (your Apple ID) and set a unique Bundle Identifier, such as com.yourname.fitlog. With XcodeGen, put both in `Config/Personal.xcconfig` instead (copy `Config/Personal.example.xcconfig`); git ignores it.
