@@ -14,16 +14,8 @@ struct EstimateControl<Field: View>: View {
     let onEstimate: (Macros) -> Void
     let field: Field
 
-    private enum Phase: Equatable {
-        case idle
-        case running
-        case done(String)
-        case failed
-    }
-
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var phase: Phase = .idle
-    @State private var task: Task<Void, Never>? = nil
+    @StateObject private var run = EstimateRun()
 
     /// With no estimator (older phone, Apple Intelligence off) this shows only the field.
     init(text: String, estimator: (any FoodEstimator)?, onEstimate: @escaping (Macros) -> Void,
@@ -35,35 +27,36 @@ struct EstimateControl<Field: View>: View {
     }
 
     private var canEstimate: Bool {
-        phase != .running && !FoodEstimateRules.cleanText(text).isEmpty
+        run.phase != .running && !FoodEstimateRules.cleanText(text).isEmpty
     }
 
     var body: some View {
-        if let estimator {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    field
+        // One layout with or without an estimator, so the field keeps its
+        // identity when the estimator turns up on first appear.
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                field
+                if let estimator {
                     button(estimator)
                 }
-                lines
             }
-            .onChange(of: text) { _, _ in
-                if phase != .running { phase = .idle }
-            }
-            .onDisappear {
-                task?.cancel()
-            }
-        } else {
-            field
+            lines
+        }
+        .onChange(of: text) { _, newValue in
+            run.textChanged(to: newValue)
+        }
+        .onDisappear {
+            run.leave()
         }
     }
 
     private func button(_ estimator: any FoodEstimator) -> some View {
         Button {
-            start(estimator)
+            run.start(text, with: estimator, apply: onEstimate)
+            hideKeyboard()
         } label: {
             HStack(spacing: 6) {
-                if phase == .running {
+                if run.phase == .running {
                     ProgressView()
                         .controlSize(.small)
                         .tint(TabTheme.food.onHeader.color)
@@ -80,18 +73,18 @@ struct EstimateControl<Field: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(Capsule().fill(TabTheme.food.accent.color))
-            .opacity(canEstimate || phase == .running ? 1 : 0.5)
+            .opacity(canEstimate || run.phase == .running ? 1 : 0.5)
             .fixedSize()
         }
         .buttonStyle(.plain)
         .disabled(!canEstimate)
         .accessibilityLabel("Estimate calories with AI")
-        .accessibilityValue(phase == .running ? "Estimating" : "")
+        .accessibilityValue(run.phase == .running ? "Estimating" : "")
     }
 
     @ViewBuilder
     private var lines: some View {
-        switch phase {
+        switch run.phase {
         case .done(let summary):
             Text(summary)
                 .font(.subheadline)
@@ -110,13 +103,27 @@ struct EstimateControl<Field: View>: View {
             EmptyView()
         }
     }
+}
 
-    private func start(_ estimator: any FoodEstimator) {
-        let current = text
+/// The Estimate button's state: whether an estimate is running and what the
+/// item list says. Outside the view so it can be tested.
+@MainActor
+final class EstimateRun: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        case running
+        /// The item list, "Roti, 2 medium · Dal, 1 cup".
+        case done(String)
+        case failed
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    private var task: Task<Void, Never>? = nil
+
+    func start(_ text: String, with estimator: any FoodEstimator, apply: @escaping (Macros) -> Void) {
         phase = .running
-        hideKeyboard()
         task = Task {
-            switch await EstimateFlow.run(current, with: estimator, apply: onEstimate) {
+            switch await EstimateFlow.run(text, with: estimator, apply: apply) {
             case .done(let estimate):
                 phase = .done(estimate.summary)
                 AccessibilityNotification.Announcement("Estimated \(fmt(estimate.totals.kcal)) calories").post()
@@ -126,6 +133,16 @@ struct EstimateControl<Field: View>: View {
                 phase = .idle
             }
         }
+    }
+
+    /// Typing clears the item list; a running estimate carries on.
+    func textChanged(to text: String) {
+        if phase != .running { phase = .idle }
+    }
+
+    /// The control went off screen.
+    func leave() {
+        task?.cancel()
     }
 }
 
