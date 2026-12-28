@@ -120,7 +120,9 @@ final class EstimateRun: ObservableObject {
     @Published private(set) var phase: Phase = .idle
     private var task: Task<Void, Never>? = nil
 
+    /// Does nothing while an estimate is running (a double tap lands before the button greys out).
     func start(_ text: String, with estimator: any FoodEstimator, apply: @escaping (Macros) -> Void) {
+        guard phase != .running else { return }
         phase = .running
         task = Task {
             switch await EstimateFlow.run(text, with: estimator, apply: apply) {

@@ -167,6 +167,19 @@ struct FoodEstimateTests {
         #expect(applied.count == 1)
     }
 
+    // MARK: The Estimate button's state
+
+    @MainActor @Test func secondStartWhileRunningIsIgnored() async throws {
+        let gate = Gate()
+        let run = EstimateRun()
+        run.start("roti", with: GatedEstimator(gate: gate)) { _ in }
+        run.start("roti", with: GatedEstimator(gate: gate)) { _ in }   // a double tap before the button greys out
+        try await waitUntil { await gate.isWaiting }
+        try await Task.sleep(for: .milliseconds(100))                    // room for a second call to arrive
+        #expect(await gate.calls == 1)
+        await gate.open()
+    }
+
     // MARK: Instructions
 
     @Test func instructionsIncludeTheTable() {
@@ -196,23 +209,34 @@ private actor CallLog {
     }
 }
 
-/// Holds the fake model's answer until the test opens it. Ignores cancellation,
+/// Holds the fake model's answers until the test opens it. Ignores cancellation,
 /// like a run that is already past its last check.
 private actor Gate {
     private var opened = false
-    private var waiter: CheckedContinuation<Void, Never>?
-    var isWaiting: Bool { waiter != nil }
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private(set) var calls = 0
+    var isWaiting: Bool { !waiters.isEmpty }
 
     func wait() async {
+        calls += 1
         if opened { return }
-        await withCheckedContinuation { waiter = $0 }
+        await withCheckedContinuation { waiters.append($0) }
     }
 
     func open() {
         opened = true
-        waiter?.resume()
-        waiter = nil
+        for waiter in waiters { waiter.resume() }
+        waiters = []
     }
+}
+
+/// Checks the condition every 10 ms; records a failure after 2 seconds.
+@MainActor private func waitUntil(_ condition: () async -> Bool) async throws {
+    for _ in 0..<200 {
+        if await condition() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    Issue.record("timed out waiting")
 }
 
 private struct GatedEstimator: FoodEstimator {
