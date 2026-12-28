@@ -38,6 +38,7 @@ struct SessionTests {
         var documents: URL { folder.url.appendingPathComponent("Documents") }
         var legacyURL: URL { documents.appendingPathComponent("daily-log.json") }
         var keptLegacyURL: URL { documents.appendingPathComponent("daily-log-before-sign-in.json") }
+        var exports: URL { folder.url.appendingPathComponent("Exports") }
 
         func remote(_ uid: String) -> FakeRemote {
             if let r = remotes[uid] { return r }
@@ -51,7 +52,7 @@ struct SessionTests {
         func deps() -> SessionDeps {
             SessionDeps(config: config, auth: auth, google: FakeGoogle(),
                         makeRemote: { [unowned self] uid, _ in self.remote(uid) },
-                        vault: vault, accountsRoot: accountsRoot, legacyFileURL: legacyURL, planBox: planBox,
+                        vault: vault, accountsRoot: accountsRoot, legacyFileURL: legacyURL, exportsFolder: exports, planBox: planBox,
                         today: { "2027-03-10" }, now: { t0 }, isTestHost: isTestHost)
         }
 
@@ -351,6 +352,26 @@ struct SessionTests {
         #expect(session.store?.days["2027-01-05"]?.water == 7)
     }
 
+    @Test func hasPreSignInCopyFollowsTheKeptFile() async throws {
+        let none = Env()
+        #expect(!makeSession(none).hasPreSignInCopy)
+
+        let adopt = Env()
+        try adopt.writeLegacy([day("2027-01-04", water: 1)])
+        let adopting = makeSession(adopt)
+        await signIn(adopting, adopt)
+        #expect(!adopting.hasPreSignInCopy)
+        await adopting.answerAdopt(.add(keepPhone: true))
+        #expect(adopting.hasPreSignInCopy)
+
+        let decline = Env()
+        try decline.writeLegacy([day("2027-01-04", water: 1)])
+        let declining = makeSession(decline)
+        await signIn(declining, decline)
+        await declining.answerAdopt(.skip)
+        #expect(declining.hasPreSignInCopy)
+    }
+
     @Test func declineAdoptKeepsTheOldFileAndAddsNothing() async throws {
         let env = Env()
         try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
@@ -555,6 +576,25 @@ struct SessionTests {
         #expect(env.auth.deletedIDTokens == ["id-u1", "id-fresh"])
         #expect(log.events == ["deleteEverything"])
         #expect(session.phase == .signedOut(nil))
+    }
+
+    @Test func deleteRemovesBackupExports() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        try FileManager.default.createDirectory(at: env.exports, withIntermediateDirectories: true)
+        let backup = env.exports.appendingPathComponent("daily-log-backup-2027-03-10.json")
+        let other = env.exports.appendingPathComponent("something-else.json")
+        try Data("{}".utf8).write(to: backup)
+        try Data("{}".utf8).write(to: other)
+        // A failed delete leaves the exports alone.
+        env.remote("u1").offline = true
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(exists(backup))
+        env.remote("u1").offline = false
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .done)
+        #expect(!exists(backup))
+        #expect(exists(other))
     }
 
     @Test func failedDeleteStaysSignedIn() async {

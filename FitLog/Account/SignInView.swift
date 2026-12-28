@@ -80,26 +80,41 @@ struct SignInView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background.color.ignoresSafeArea())
-        .alert(discardText, isPresented: Binding(
-            get: { isDiscard && !answering },
-            set: { _ in }
-        )) {
-            Button("Remove and continue", role: .destructive) { answer { await session.answerDiscard(true) } }
-            Button("Cancel", role: .cancel) { answer { await session.answerDiscard(false) } }
+        // One alert for every question, so a hand-over between questions only changes its content.
+        .alert(alertTitle, isPresented: Binding(get: { question != nil && !answering }, set: { _ in })) {
+            switch question {
+            case .discard:
+                Button("Remove and continue", role: .destructive) { answer { await session.answerDiscard(true) } }
+                Button("Cancel", role: .cancel) { answer { await session.answerDiscard(false) } }
+            case .add:
+                Button("Add") { addTapped() }
+                Button("Don’t add", role: .cancel) { answer { await session.answerAdopt(.skip) } }
+            case .differ:
+                Button("This phone’s") { answer { await session.answerAdopt(.add(keepPhone: true)) } }
+                Button("Your account’s") { answer { await session.answerAdopt(.add(keepPhone: false)) } }
+            case nil:
+                EmptyView()
+            }
         }
-        .alert(addText, isPresented: Binding(
-            get: { adoptQuestion != nil && adoptStage == 0 && !answering },
-            set: { _ in }
-        )) {
-            Button("Add") { addTapped() }
-            Button("Don’t add", role: .cancel) { answer { await session.answerAdopt(.skip) } }
+    }
+
+    private enum Question { case discard, add, differ }
+
+    /// The question to show now: from the phase, and for the adopt question, which step it is on.
+    private var question: Question? {
+        switch phase {
+        case .confirmDiscard: return .discard
+        case .adopt: return adoptStage == 0 ? .add : .differ
+        default: return nil
         }
-        .alert(differText, isPresented: Binding(
-            get: { adoptQuestion != nil && adoptStage == 1 && !answering },
-            set: { _ in }
-        )) {
-            Button("This phone’s") { answer { await session.answerAdopt(.add(keepPhone: true)) } }
-            Button("Your account’s") { answer { await session.answerAdopt(.add(keepPhone: false)) } }
+    }
+
+    private var alertTitle: String {
+        switch question {
+        case .discard: return discardText
+        case .add: return addText
+        case .differ: return differText
+        case nil: return ""
         }
     }
 
@@ -118,11 +133,6 @@ struct SignInView: View {
         case .sessionEnded: return "You were signed out. Sign in again to keep going."
         case .failed: return "Sign-in didn’t work. Try again."
         }
-    }
-
-    private var isDiscard: Bool {
-        if case .confirmDiscard = phase { return true }
-        return false
     }
 
     private var discardText: String {
@@ -149,7 +159,13 @@ struct SignInView: View {
 
     private func addTapped() {
         if let q = adoptQuestion, q.differing > 0 {
-            adoptStage = 1
+            // Closes the first question, then shows the second as a fresh presentation of the same alert.
+            answering = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                adoptStage = 1
+                answering = false
+            }
         } else {
             answer { await session.answerAdopt(.add(keepPhone: true)) }
         }

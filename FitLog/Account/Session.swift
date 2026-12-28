@@ -81,6 +81,8 @@ struct SessionDeps {
     var vault: SessionVault
     var accountsRoot: URL
     var legacyFileURL: URL
+    /// Where backup exports are written: the temporary directory.
+    var exportsFolder: URL
     var planBox: PlanBox
     var today: () -> String
     var now: @Sendable () -> Date
@@ -103,6 +105,7 @@ struct SessionDeps {
             vault: KeychainVault(service: (Bundle.main.bundleIdentifier ?? "fitlog") + ".session"),
             accountsRoot: support.appendingPathComponent("Accounts", isDirectory: true),
             legacyFileURL: Store.legacyFileURL,
+            exportsFolder: FileManager.default.temporaryDirectory,
             planBox: ActivePlan.shared,
             today: { DayKit.today },
             now: { Date() },
@@ -159,6 +162,14 @@ final class Session: ObservableObject {
 
     /// The plan numbers in use, for the screen that edits them.
     var currentPlan: PlanNumbers { deps.planBox.current }
+
+    /// True when a log kept from before sign-in (`daily-log-before-sign-in*.json`) is on this phone.
+    /// The app never deletes it.
+    var hasPreSignInCopy: Bool {
+        let folder = deps.legacyFileURL.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        return names.contains { $0.hasPrefix("daily-log-before-sign-in") && $0.hasSuffix(".json") }
+    }
 
     // MARK: Launch
 
@@ -484,8 +495,19 @@ final class Session: ObservableObject {
         }
         // The account is gone, so its refresh token is dead: a failed vault delete doesn't matter.
         try? deps.vault.delete()
+        removeBackupExports()
         endAccount(files, removingFolder: true, message: nil)
         return .done
+    }
+
+    /// Backup files shared from this phone hold the log in the clear, so a deleted account takes them too.
+    private func removeBackupExports() {
+        let fm = FileManager.default
+        let folder = deps.exportsFolder
+        let names = (try? fm.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        for name in names where name.hasPrefix("daily-log-backup-") && name.hasSuffix(".json") {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
+        }
     }
 
     /// The server refused the session. Keeps this phone's copy, so signing in again as the same account carries on.

@@ -75,11 +75,15 @@ struct AccountView: View {
             Button("Sign out", role: .destructive) { signOut(force: true) }
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Delete your account? This removes your log and plan from your account and this iPhone. Export a backup first if you might want it.",
-               isPresented: $confirmDelete) {
+        .alert(deleteText, isPresented: $confirmDelete) {
             Button("Delete account", role: .destructive) { deleteAccount() }
             Button("Cancel", role: .cancel) {}
         }
+    }
+
+    private var deleteText: String {
+        let base = "Delete your account? This removes your log and plan from your account and this iPhone. Export a backup first if you might want it."
+        return session.hasPreSignInCopy ? base + " A copy of your log from before you signed in stays on this iPhone." : base
     }
 
     @ViewBuilder

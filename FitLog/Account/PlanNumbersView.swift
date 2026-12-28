@@ -20,12 +20,16 @@ struct PlanNumbersView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            form
+                .navigationTitle("Your plan")
+                .navigationBarTitleDisplayMode(.large)
+        }
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Your plan")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(Theme.text.color)
-                    .padding(.top, 8)
                 startCard
                 VStack(spacing: 12) {
                     ForEach(PlanField.allCases, id: \.self) { field in
