@@ -137,3 +137,20 @@ final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable {
         try (next ?? .success(())).get()
     }
 }
+
+/// A fixed ID token that counts how often it was invalidated.
+final class FakeTokens: IDTokenSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private let token: String
+    private var _invalidations = 0
+
+    init(token: String) { self.token = token }
+
+    var invalidations: Int { lock.withLock { _invalidations } }
+
+    func idToken() async throws -> String { token }
+
+    func invalidate() async { bump() }
+
+    private func bump() { lock.withLock { _invalidations += 1 } }
+}
