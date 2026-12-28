@@ -258,7 +258,7 @@ Field rules:
 
 ### On the phone
 
-- Each account has a folder, `Application Support/Accounts/<uid>/`, holding `daily-log.json` (written atomically), the sync state (which days are pending and when each was edited, and when the last download ran), `profile.json` (the cached plan numbers) and `account.json` (who the folder belongs to).
+- Each account has a folder, `Application Support/Accounts/<uid>/`, holding `daily-log.json` (written atomically), the sync state (which days are pending and when each was edited, and when the last download ran), `profile.json` (the cached plan numbers) and `account.json` (who the folder belongs to). `account.json` is written only when sign-in finishes, so a launch that finds a stored session without it (a sign-in killed part-way) shows sign-in again and keeps the folder for the same account.
 - The log before sign-in lived at `Documents/daily-log.json`. On the first sign-in it is renamed to `daily-log-before-sign-in.json` (a timestamped name if that one exists) and is never deleted by the app, not even by Delete account.
 - The refresh token is in the Keychain (this device only). The Firebase ID token stays in memory.
 - Log format: `{ "version": 1, "exportedAt": "<ISO 8601>", "days": [DayLog, ...] }`, pretty-printed with sorted keys, days sorted by date.
@@ -266,10 +266,8 @@ Field rules:
 - Load failure: an unreadable account log is renamed to `daily-log-unreadable-<unix time>.json`, a fresh log starts, and a notice explains it.
 - Export: writes `daily-log-backup-YYYY-MM-DD.json` to the temp folder and opens the share sheet.
 - Import: accepts the backup format or a bare array of days (`Backup.days(from:)`). Days in the file replace the same dates; other days stay. The store's `revision` increments so on-screen fields reload.
-- Import checks: the whole file is rejected, and the log left unchanged, if any day’s key isn’t a real `yyyy-MM-dd` date from a year before the plan start to five years after it (`DayKit.isValidKey`). Loading the saved file skips such days too.
+- Import checks: the whole file is rejected, and the log left unchanged, if any day’s key isn’t a real `yyyy-MM-dd` date in the fixed window from 2025-12-28 to 2036-12-31 (`DayKit.isValidKey`, `DayKit.earliestKey` and `DayKit.latestKey`). The window doesn’t move with the plan’s start date. Loading the saved file skips such days too.
 - Number checks: every decoder keeps a number only if it’s finite and inside a generous range, otherwise it decodes as empty (or the field’s default). Ranges: weight 20 to 400 kg, waist 30 to 300 cm, steps up to 200,000, water up to 50 glasses, sleep up to 24 hours, portion up to 10, kcal up to 20,000, protein, carbs and fat up to 2,000 g, set weight up to 2,000 lb, reps up to 1,000, cardio up to 1,440 minutes. This keeps a damaged or hand-edited file from crashing the app or freezing the Progress table.
-
-Moving data from the web tracker: the web tracker keeps one database document per day in the user's private claude.ai artifact storage (path `data/users/<id>/<yyyy-MM-dd>`). Claude Code can't reach it. To migrate, ask Claude in claude.ai to read those documents and produce a backup file in the format above, then restore it in the app. Web tracker: https://claude.ai/artifact/UgJ6uCqixwQoYbsi7ar8sY
 
 ### In the account (Cloud Firestore)
 
@@ -282,7 +280,7 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 
 - Local first. Every edit saves to the file as before and marks the day pending through the store’s edit hook. Uploads are debounced 3 s, and also run at launch, when the app leaves the foreground, and when the connection returns. A day stays pending until the server confirms it. A pending day with no stored day is never uploaded as blank.
 - Downloads run at launch, on return to the app and right after sign-in. They ask for days whose `savedAt` is later than the server’s `readTime` from the last download minus 300 s, so a phone with a wrong clock doesn’t miss changes. A new phone downloads everything.
-- Conflicts: the later `editedAt` wins. A day with unsent local edits newer than the downloaded one stays local and uploads.
+- Conflicts: the later `editedAt` wins. A day with unsent local edits newer than the downloaded one stays local and uploads. So a sync (at launch, on return to the app, when the connection returns, at sign out) downloads first and then uploads, one sync at a time: a newer remote day replaces an older unsent edit, which then never goes up. The debounced upload right after an edit doesn’t download first, because that edit is the newest.
 - Restoring a backup counts as editing those days now.
 - Days are never deleted one at a time; sync only adds and replaces. Deletion happens only with Delete account.
 - Sync pauses during Delete account. If Firebase rejects the session, sync stops and the sign-in screen shows.
@@ -294,8 +292,8 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 
 ### Account actions
 
-- Sign out: tries to upload pending changes first; if it can’t, it asks before discarding them. Then it removes this account’s folder and Keychain entry.
-- Delete account: upload pending, download, stop sync, delete the Firestore data, delete the Firebase account (signing in with Google once more if Google says the sign-in is too old), then local cleanup, including leftover `daily-log-backup-*.json` exports in the temp folder. If anything fails after the Firestore delete started, every local day and the plan are queued to upload again. The alert says a copy stays on this iPhone when `daily-log-before-sign-in.json` exists.
+- Sign out: syncs first (download, then upload); if changes are still unsent, it asks before discarding them. Then it removes this account’s folder and Keychain entry.
+- Delete account: download (if that fails, nothing is deleted), upload pending, stop sync, delete the Firestore data, delete the Firebase account (signing in with Google once more if Google says the sign-in is too old), then local cleanup, including leftover `daily-log-backup-*.json` exports in the temp folder. If anything fails after the Firestore delete started, every local day and the plan are queued to upload again. The alert says a copy stays on this iPhone when `daily-log-before-sign-in.json` exists.
 
 ### Backups and moving from the web tracker
 
@@ -304,8 +302,8 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 ## 6. Calculations
 
 - Day keys: local `yyyy-MM-dd` via a Gregorian calendar in the current time zone. Dates are built at noon so day differences ignore DST.
-- Day number: days since 2026-12-28 (Day 1, a Monday), plus 1.
-- Plan week: floor(days since start / 7) + 1. Week 1 runs Monday, December 28 to Sunday, January 3.
+- Day number: days since the plan’s start date (Day 1, always a Monday), plus 1. The start date comes from the account’s plan, picked once and then locked; it is 2026-12-28 for the log adopted from before sign-in.
+- Plan week: floor(days since start / 7) + 1. Week 1 runs from the start Monday to the next Sunday (for the adopted log, Monday, December 28 to Sunday, January 3).
 - Planned session: from the weekday of the date.
 - 7-day average weight for a date: the mean of logged weights from 6 days before through that date.
 - Weight progress (Body and Progress): first weigh-in minus the 7-day average, or minus the average at the last weigh-in when there is none in the past 7 days.
@@ -318,13 +316,13 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 
 ## 7. Code architecture
 
-- `FitLogApp` creates the `Session` (the app-level phase: signing in, adopting a log, needs plan, or ready) and, once signed in, the `Store` for that account, injected with `environmentObject`. Before that `FitLogApp` created one `Store` as a `@StateObject` and injects it with `environmentObject`. `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
+- `FitLogApp` creates the `Session` (the app-level phase: signed out, signing in, adopting a log, needs plan, or ready), and `ScreenForPhase` shows the screen for that phase. Once signed in, the session opens that account’s `Store` and `SyncEngine`, and `ScreenForPhase` injects both into `RootView` with `environmentObject`. (Before accounts, `FitLogApp` held a single `Store` as a `@StateObject`.) `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
 - `Store` is `@MainActor final class ... ObservableObject` with `@Published days: [String: DayLog]`, `revision` and `notice`. Views read `store.day(key)` and write through `store.update(key) { ... }`.
 - Network layer: `Net/HTTP.swift` is the one `URLSession` wrapper. `Account/` holds the Google sign-in request (PKCE) and the Firebase auth client (REST); `Sync/Firestore.swift` is the Firestore REST client. They sit behind protocols so the session and sync logic are unit tested against fakes. This layer is `nonisolated` and `Sendable` and never touches `DayLog`, `Plan` or `Store`.
 - `SyncEngine` watches the store’s edit hook, keeps the pending days, uploads and downloads, and applies remote days through `Store.applyRemote`. `SyncRules` holds the pure parts. `Session` owns sign-in, the adopt question, plan creation, sign out and Delete account.
 - Plan numbers: `PlanNumbers` holds the start date and the eight numbers; `PlanBox` holds the current ones behind a lock so `Plan`, `Stats` and `DayKit` can read them from any thread. They come from the signed-in account’s profile. `Plan.kcal` and the other call sites are unchanged. The Your plan screen clamps each number to its range and shows "Saving…" while it saves.
 - Views read and write by day key; they hold no copies of day data except text being typed.
-- `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of key plus revision, so fields reload on day change or restore.
+- `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of the key plus that day’s revision, `store.revision(for: key)`: the store-wide `revision` (bumped by a restore, an adopt or a plan change) plus the day’s own count (bumped by `applyRemote` when a download changes that day). Fields reload on day change, restore, plan change or a remote change to the day shown; a download that changes another day leaves them alone.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
 - Unit tests (Swift Testing) live in `FitLogTests/`: guide coverage, guide text style and the demo URL; the illustration table and image URLs; the food reference table; the AI estimate rules, retry and deadline; backup import safety; the derived numbers in `Stats`; colour contrast for every text colour in `Theme`; and that the built app has its icon. `FoodAccuracyCheck` is an opt-in report that runs 15 foods (7 of them not in the table) through the real model: `TEST_RUNNER_FITLOG_ACCURACY=1 xcodebuild test ... -only-testing:FitLogTests/FoodAccuracyCheck`. On December 27, 2026 it gave 11 of 15 within 25%, with chole bhature and paneer butter masala with 2 naan about half the reference.
 - Plan data is plain global constants and an enum of static helpers, so editing the plan means editing `Plan.swift`.
