@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 @testable import FitLog
 
 struct StatsTests {
@@ -23,6 +24,24 @@ struct StatsTests {
         #expect(DayKit.week("2027-01-04") == 2)   // Monday starts week 2
         #expect(DayKit.plannedSession(Plan.startKey) == "lowerA")
         #expect(DayKit.plannedSession("2027-01-03") == "rest")
+    }
+
+    // Personal plan numbers come from the build (Config/Personal.xcconfig), never from the repo.
+    @Test func planSettingReadsBuildValues() {
+        #expect(PlanSetting.parse("1234", default: 2000, range: 1000...5000) == 1234)
+        #expect(PlanSetting.parse(" 72.5 ", default: 70, range: 30...250) == 72.5)
+        #expect(PlanSetting.parse(nil, default: 2000, range: 1000...5000) == 2000)
+        #expect(PlanSetting.parse("", default: 2000, range: 1000...5000) == 2000)               // not set
+        #expect(PlanSetting.parse("$(FITLOG_KCAL)", default: 2000, range: 1000...5000) == 2000)
+        #expect(PlanSetting.parse("99999", default: 2000, range: 1000...5000) == 2000)          // out of range
+        #expect(PlanSetting.parse("nan", default: 2000, range: 1000...5000) == 2000)
+    }
+
+    @Test func planKeysAreInTheAppInfo() {
+        #expect(PlanSetting.keys.count == 8)
+        for key in PlanSetting.keys {
+            #expect(Bundle.main.object(forInfoDictionaryKey: key) is String, "\(key)")
+        }
     }
 
     @Test func daysLoggedCountsOnlyDaysWithAMeal() {
@@ -78,11 +97,11 @@ struct StatsTests {
             Stats.weightProgress(log([day("2026-12-27", weight: 90.0), day("2027-01-10", weight: value)]), asOf: "2027-01-10")
         }
         let p = try #require(progress(89.6))
-        #expect(abs(p.total - 20) < 1e-9)
+        #expect(abs(p.total - (90 - Plan.goalWeight)) < 1e-9)
         #expect(abs(p.lost - 0.4) < 1e-9)
-        #expect(abs(p.toGo - 19.6) < 1e-9)
+        #expect(abs(p.toGo - (89.6 - Plan.goalWeight)) < 1e-9)
         #expect(abs(try #require(progress(90.3)).lost + 0.3) < 1e-9)
-        #expect(try #require(progress(69.8)).toGo <= 0)
+        #expect(try #require(progress(Plan.goalWeight - 0.2)).toGo <= 0)
         let before = Stats.weightProgress(log([day("2027-01-10", weight: 90)]), asOf: "2027-01-05")
         #expect(before == nil)
     }

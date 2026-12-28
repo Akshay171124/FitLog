@@ -122,10 +122,10 @@ final class Store: ObservableObject {
 
     func kcalTarget(_ key: String) -> (value: Double, note: String?) {
         if DayKit.week(key) == 13 {
-            return (2500, "Diet-break week: eat at maintenance, about 2,500 kcal.")
+            return (Plan.dietBreakKcal, "Diet-break week: eat at maintenance, about \(fmt(Plan.dietBreakKcal)) kcal.")
         }
-        if let a = rollingAvg(key), a <= 73 {
-            return (1900, "Target is now 1,900 kcal because your 7-day average is 73 kg or less.")
+        if let a = rollingAvg(key), a <= Plan.reducedKcalWeight {
+            return (Plan.reducedKcal, "Target is now \(fmt(Plan.reducedKcal)) kcal because your 7-day average is \(fmt1(Plan.reducedKcalWeight)) kg or less.")
         }
         return (Plan.kcal, nil)
     }

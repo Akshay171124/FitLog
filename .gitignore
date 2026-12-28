@@ -12,5 +12,5 @@ FitLog.xcodeproj/
 # Original source archive and local Claude Code state
 FitLog.zip
 .claude/
-# Personal signing values for device installs
-Config/Signing.xcconfig
+# Personal values: signing and plan numbers
+Config/Personal.xcconfig

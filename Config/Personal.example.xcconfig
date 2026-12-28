@@ -1,0 +1,20 @@
+// Copy to Personal.xcconfig in this folder. Git ignores that copy: it holds your
+// personal values, and the repo is public. Without it the app builds with placeholders.
+
+// Signing for installing on an iPhone.
+// DEVELOPMENT_TEAM: your Personal Team ID (Xcode > Settings > Accounts).
+// PRODUCT_BUNDLE_IDENTIFIER: choose once and keep it. A new ID installs a new, empty app.
+DEVELOPMENT_TEAM = ABCDE12345
+PRODUCT_BUNDLE_IDENTIFIER = com.example.fitlog
+
+// Your plan. Daily targets in kcal and grams, weights in kg.
+FITLOG_KCAL = 2000
+FITLOG_PROTEIN = 120
+FITLOG_CARBS = 250
+FITLOG_FAT = 65
+FITLOG_GOAL_WEIGHT = 70
+// Week 13 (diet break): eat at maintenance.
+FITLOG_DIET_BREAK_KCAL = 2500
+// From the day the 7-day average weight is at or below FITLOG_REDUCED_KCAL_WEIGHT.
+FITLOG_REDUCED_KCAL = 1900
+FITLOG_REDUCED_KCAL_WEIGHT = 73

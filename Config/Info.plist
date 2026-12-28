@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Personal plan numbers, filled from Config/Personal.xcconfig at build time.
+     Left empty when that file is missing; the app then uses the placeholders in Plan.swift. -->
+<dict>
+	<key>FitLogKcal</key>
+	<string>$(FITLOG_KCAL)</string>
+	<key>FitLogProtein</key>
+	<string>$(FITLOG_PROTEIN)</string>
+	<key>FitLogCarbs</key>
+	<string>$(FITLOG_CARBS)</string>
+	<key>FitLogFat</key>
+	<string>$(FITLOG_FAT)</string>
+	<key>FitLogGoalWeight</key>
+	<string>$(FITLOG_GOAL_WEIGHT)</string>
+	<key>FitLogDietBreakKcal</key>
+	<string>$(FITLOG_DIET_BREAK_KCAL)</string>
+	<key>FitLogReducedKcal</key>
+	<string>$(FITLOG_REDUCED_KCAL)</string>
+	<key>FitLogReducedKcalWeight</key>
+	<string>$(FITLOG_REDUCED_KCAL_WEIGHT)</string>
+</dict>
+</plist>

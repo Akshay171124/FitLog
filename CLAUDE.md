@@ -9,7 +9,7 @@ Full product, plan and data documentation: `docs/PROJECT.md`. Read it before cha
 - Written in a claude.ai chat on December 26, 2026. Builds with no errors or warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation (Xcode 27.3), and runs in the iOS 27.3 simulator.
 - December 27, 2026: Today tab split into Food, Training and Body tabs sharing one day; how-to guides added for every exercise and stretch. Then an energetic redesign: a coloured gradient header per tab (amber Food, cyan Training, lime Body, violet Progress), cards, and light and dark mode following the iPhone setting. Designs and plans in `docs/superpowers/`.
 - December 27, 2026: AI food estimate. An "Estimate" button beside the custom meal and custom extra text fields uses Apple’s on-device model (iOS 26+, Apple Intelligence), grounded by a built-in food table, to fill calories and macros. Hidden on phones without it.
-- December 28, 2026: installed on the user's iPhone (signing values in the git-ignored `Config/Signing.xcconfig`). Plan Day 1 moved to Monday, December 28, so plan weeks run Monday to Sunday.
+- December 28, 2026: installed on the user's iPhone (signing values in the git-ignored `Config/Personal.xcconfig`). Plan Day 1 moved to Monday, December 28, so plan weeks run Monday to Sunday.
 - Next: the app icon, then the manual test checklist below on the iPhone.
 - A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
 
@@ -28,7 +28,7 @@ open FitLog.xcodeproj
 
 `project.yml` is untested. If XcodeGen fails or the scheme is missing, fix the spec or fall back to the manual Xcode steps in `README.md` (new SwiftUI App project, delete the template files, add the files in `FitLog/`).
 
-Device install uses a free Apple ID (Personal Team). The repo is public, so the team ID and real bundle ID live in `Config/Signing.xcconfig`, which git ignores (copy `Config/Signing.example.xcconfig`). `Config/FitLog.xcconfig` holds the placeholders and includes it when present; `project.yml` must not set either value, or it would override the file. Don't set them in Xcode either: `xcodegen generate` throws that away. Free provisioning expires after 7 days; rebuilding with the same bundle ID and team keeps the user's data. Never change the bundle ID casually: a new ID means a new app container and an empty log.
+Device install uses a free Apple ID (Personal Team). The repo is public, so the team ID, the real bundle ID and the personal plan numbers live in `Config/Personal.xcconfig`, which git ignores (copy `Config/Personal.example.xcconfig`). `Config/FitLog.xcconfig` holds the placeholders and includes it when present; `project.yml` must not set either value, or it would override the file. Don't set them in Xcode either: `xcodegen generate` throws that away. Free provisioning expires after 7 days; rebuilding with the same bundle ID and team keeps the user's data. Never change the bundle ID casually: a new ID means a new app container and an empty log.
 
 ## Constraints
 
@@ -42,7 +42,7 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 | File | What it holds |
 |---|---|
 | `FitLogApp.swift` | `@main`, `RootView` with the Food, Training, Body and Progress tabs and the shared selected day; saves when the app leaves the foreground |
-| `Plan.swift` | Every plan constant: targets, meal presets and macros, quick extras, portions, sessions and exercises, weekday schedule, `DayKit` date and phase helpers, number formatting |
+| `Plan.swift` | Every plan constant: personal targets and goal weight (read from the build by `PlanSetting`, neutral placeholders otherwise), meal presets and macros, quick extras, portions, sessions and exercises, weekday schedule, `DayKit` date and phase helpers, number formatting |
 | `Models.swift` | `DayLog` and nested Codable types with tolerant decoders, plus meal macros and day totals |
 | `Store.swift` | `@MainActor` `ObservableObject`: in-memory days, `update(_:_:)`, debounced save, load, derived numbers, backup export and import |
 | `Theme.swift` | Adaptive colours (`Theme`, light and dark per trait), per-tab colours and header gradients (`TabTheme`), `RGB` contrast helpers |
@@ -60,6 +60,7 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 ## Rules for changes
 
 - Mutate data only through `store.update(key) { ... }`, `setWeight` or `setReps`. They schedule the save.
+- Personal numbers never go in the repo: no real weights, targets or body data in code, tests, docs or examples. Plan numbers come from `Config/Personal.xcconfig` through `Config/Info.plist` and `PlanSetting`. A new one needs a build setting, an Info.plist key, a `Plan` value with a neutral placeholder and range, and a line in `Personal.example.xcconfig`. Tests use made-up weights and compare goal-based results against `Plan.goalWeight`, so they pass with any plan.
 - Days are keyed by local `yyyy-MM-dd` strings. Use `DayKit` (Gregorian calendar, noon dates to avoid DST bugs).
 - Text inputs: `NumberField` and `TextInput` keep their own `@State` text and commit the parsed value on every change. Do not bind a `TextField` straight to a store value formatted back to text; typing "90." breaks. `DayScreen` puts `.id("\(key)-\(store.revision)")` on each tab’s content so fields reset on day change or restore.
 - Every exercise needs an entry in `exerciseGuides`; the unit tests fail otherwise.

@@ -39,19 +39,23 @@ Monthly focus (not yet shown in the app):
 
 ### Daily nutrition targets
 
-| Nutrient | Target | Notes |
+The personal numbers are build settings in `Config/Personal.xcconfig`, which git ignores because the repo is public (copy `Config/Personal.example.xcconfig`). `Config/Info.plist` passes them into the app, and `Plan` reads them through `PlanSetting`. Without that file, or with a missing or out-of-range value, the app uses the placeholder shown.
+
+| Nutrient | Setting (placeholder) | Notes |
 |---|---|---|
-| Calories | 2,000 kcal | About a 500 kcal deficit |
-| Protein | 120 g (range 115-125) | |
-| Carbs | 250 g | |
-| Fat | 65 g | The bar turns red above 115% |
+| Calories | `FITLOG_KCAL` (2,000 kcal) | About a 500 kcal deficit |
+| Protein | `FITLOG_PROTEIN` (120 g) | |
+| Carbs | `FITLOG_CARBS` (250 g) | |
+| Fat | `FITLOG_FAT` (65 g) | The bar turns red above 115% |
 | Water | 10 glasses of 250 ml | Plan says 2.5 to 3 L |
 
 Calorie target rules, implemented in `Store.kcalTarget(_:)`:
 
-1. Plan week 13 is the diet-break week: target 2,500 kcal.
-2. Otherwise, if the 7-day average weight up to that day is 73 kg or less: target 1,900 kcal.
-3. Otherwise 2,000 kcal.
+1. Plan week 13 is the diet-break week: target `FITLOG_DIET_BREAK_KCAL` (maintenance; placeholder 2,500 kcal).
+2. Otherwise, if the 7-day average weight up to that day is at or below `FITLOG_REDUCED_KCAL_WEIGHT` (placeholder 73 kg): target `FITLOG_REDUCED_KCAL` (placeholder 1,900 kcal).
+3. Otherwise `FITLOG_KCAL`.
+
+The goal weight is `FITLOG_GOAL_WEIGHT` (placeholder 70 kg).
 
 Protein, carbs and fat targets do not change.
 
@@ -178,7 +182,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 **Food tab**
 
 - Header: "Day N. Fuel up!" with pills for days logged (days with at least one meal that isn’t skipped) and "Week N · Phase" (Learn, Build, Deload, Push).
-- Summary card: a calorie ring (red when over) with kcal left or over in the centre, a protein callout, and carbs and fat bars showing "x of y g". A note appears when the calorie target differs from 2,000.
+- Summary card: a calorie ring (red when over) with kcal left or over in the centre, a protein callout, and carbs and fat bars showing "x of y g". A note appears when the calorie target differs from the daily target.
 - One card per meal: status (kcal when logged, Skipped, or a prompt), three tiles with short meal names, and "Something else" and "Skipped" options. Presets show a portion picker; "Something else" shows custom fields. Short names are display only; the full names stay in accessibility labels and backups.
 - Extras: a horizontal row of quick adds, then a card with the logged list and an "Add your own extra" disclosure.
 - AI estimate: beside "What you ate" (Something else) and "What you had" (Add your own extra), an "Estimate" button asks Apple’s on-device model to split the text into foods with assumed amounts. The app adds up their protein, carbs and fat, works out calories as 4 × protein + 4 × carbs + 9 × fat (rounded to 5), fills the four boxes, and shows the item list with the note “AI estimate. Check it and change anything that looks off.” Something else saves straight away, as typing does; an extra still needs "Add extra". On failure it shows “Couldn’t estimate this one. Try rewording it, or type the numbers in.” and leaves the numbers alone. The item list is never saved. The button needs iOS 26 or later with Apple Intelligence on and ready (iPhone 15 Pro or newer); otherwise it is hidden. At accessibility text sizes it shows only its sparkles icon.
@@ -206,7 +210,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 - Header (no day buttons): "Week N of 26" in the pinned bar, a progress bar for N of 26, a headline from the on-track rule (see Calculations), and pills for days logged and workouts done.
 - Stat tiles: start (first weigh-in), 7-day average today, lost (or gained) and to go, in kg. After a week without weighing in they keep the average from the last weigh-in. "·" where there’s no data yet. A gain shows only once it reaches 0.1 kg.
-- Weight trend card: a Swift Charts chart of daily weigh-ins (grey points), the 7-day average (violet line) and the 70 kg goal (dashed green rule). The x-axis spans at least the first 4 weeks.
+- Weight trend card: a Swift Charts chart of daily weigh-ins (grey points), the 7-day average (violet line) and the goal weight (dashed green rule). The x-axis spans at least the first 4 weeks.
 - Week by week card: a horizontally scrollable table: average weight, change from the previous week (green when down), average kcal and protein (only days with food logged), lifting sessions marked done out of 4, average steps, and the last waist reading that week.
 - Backup card: export (share sheet with a JSON file) and restore (file picker), with a note that data lives on this iPhone only.
 

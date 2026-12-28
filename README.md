@@ -17,7 +17,7 @@ Working with Claude Code? Open this folder in it. `CLAUDE.md` has the build comm
 3. Drag the 9 .swift files from this download's FitLog folder into the FitLog folder in the navigator. Turn on "Copy items if needed" and make sure the FitLog target is checked. The FitLogTests folder is only needed for unit tests; leave it out here.
 4. Select the project, then the FitLog target:
    - General › Minimum Deployments: iOS 17.0 or later.
-   - Signing & Capabilities: turn on "Automatically manage signing", pick your Personal Team (your Apple ID) and set a unique Bundle Identifier, such as com.yourname.fitlog. With XcodeGen, put both in `Config/Signing.xcconfig` instead (copy `Config/Signing.example.xcconfig`); git ignores it.
+   - Signing & Capabilities: turn on "Automatically manage signing", pick your Personal Team (your Apple ID) and set a unique Bundle Identifier, such as com.yourname.fitlog. With XcodeGen, put both in `Config/Personal.xcconfig` instead (copy `Config/Personal.example.xcconfig`); git ignores it.
 5. Connect your iPhone with a cable and tap Trust on the phone. Turn on Settings › Privacy & Security › Developer Mode and restart when asked. (The switch shows up after the iPhone has been connected to Xcode.)
 6. In Xcode, choose your iPhone as the run destination and press Run (⌘R).
 7. The first time, iOS blocks the app because the developer isn't trusted yet. Go to Settings › General › VPN & Device Management, tap your Apple ID, then tap Trust. Open FitLog again.
@@ -36,7 +36,7 @@ You can also upload a backup to Claude for a progress review.
 
 ## Changing the plan
 
-Targets, meal options, quick extras and the workout split are in Plan.swift. The plan starts on Monday, December 28, 2026, and plan weeks run Monday to Sunday.
+Meal options, quick extras and the workout split are in Plan.swift. Your personal targets and goal weight go in `Config/Personal.xcconfig` (the app uses neutral placeholders without it). The plan starts on Monday, December 28, 2026, and plan weeks run Monday to Sunday.
 
 ## If Xcode shows errors
 

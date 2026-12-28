@@ -4,12 +4,38 @@ import Foundation
 enum Plan {
     /// Day 1, a Monday. Plan weeks count in 7-day blocks from here, so they run Monday to Sunday.
     static let startKey = "2026-12-28"
-    static let kcal: Double = 2000
-    static let protein: Double = 120
-    static let carbs: Double = 250
-    static let fat: Double = 65
     static let waterGoal = 10
-    static let goalWeight: Double = 70
+
+    // Personal numbers. The real values live in the git-ignored Config/Personal.xcconfig;
+    // the defaults here are neutral placeholders, because the repo is public.
+    static let kcal = PlanSetting.number("FitLogKcal", default: 2000, range: 1000...5000)
+    static let protein = PlanSetting.number("FitLogProtein", default: 120, range: 30...300)
+    static let carbs = PlanSetting.number("FitLogCarbs", default: 250, range: 30...600)
+    static let fat = PlanSetting.number("FitLogFat", default: 65, range: 20...200)
+    static let goalWeight = PlanSetting.number("FitLogGoalWeight", default: 70, range: 30...250)
+    /// Week 13 target: eat at maintenance.
+    static let dietBreakKcal = PlanSetting.number("FitLogDietBreakKcal", default: 2500, range: 1000...6000)
+    /// Target once the 7-day average is at or below `reducedKcalWeight`.
+    static let reducedKcal = PlanSetting.number("FitLogReducedKcal", default: 1900, range: 1000...5000)
+    static let reducedKcalWeight = PlanSetting.number("FitLogReducedKcalWeight", default: 73, range: 30...250)
+}
+
+/// Reads a plan number the build put in Info.plist (from Config/Personal.xcconfig).
+/// A missing, unset or out-of-range value falls back to the placeholder.
+nonisolated enum PlanSetting {
+    static let keys = ["FitLogKcal", "FitLogProtein", "FitLogCarbs", "FitLogFat", "FitLogGoalWeight",
+                       "FitLogDietBreakKcal", "FitLogReducedKcal", "FitLogReducedKcalWeight"]
+
+    static func number(_ key: String, default fallback: Double, range: ClosedRange<Double>) -> Double {
+        parse(Bundle.main.object(forInfoDictionaryKey: key), default: fallback, range: range)
+    }
+
+    static func parse(_ raw: Any?, default fallback: Double, range: ClosedRange<Double>) -> Double {
+        guard let text = raw as? String,
+              let value = Double(text.trimmingCharacters(in: .whitespaces)),
+              range.contains(value) else { return fallback }
+        return value
+    }
 }
 
 nonisolated struct Macros: Equatable, Sendable {
