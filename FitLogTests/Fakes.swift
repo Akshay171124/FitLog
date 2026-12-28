@@ -154,3 +154,107 @@ final class FakeTokens: IDTokenSource, @unchecked Sendable {
 
     private func bump() { lock.withLock { _invalidations += 1 } }
 }
+
+/// An in-memory remote store with an offline switch, recorded calls and a hook inside `saveDays`.
+final class FakeRemote: RemoteStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _offline = false
+    private var _failure: RemoteError?
+    private var _served: [DayRecord] = []
+    private var _readTime: Date?
+    private var _saved: [String: DayUpload] = [:]
+    private var _profile: RemoteProfile?
+    private var _fetchSinces: [Date?] = []
+    private var _saveBatches: [[DayUpload]] = []
+    private var _profileSaves = 0
+    private var _calls = 0
+    private var _inFlight = 0
+    private var _maxInFlight = 0
+    private var _onSaveDays: (@Sendable () async -> Void)?
+
+    /// When true every call throws `.offline`.
+    var offline: Bool {
+        get { lock.withLock { _offline } }
+        set { lock.withLock { _offline = newValue } }
+    }
+    /// When set, every call throws this (after the offline check).
+    var failure: RemoteError? {
+        get { lock.withLock { _failure } }
+        set { lock.withLock { _failure = newValue } }
+    }
+    /// The records `fetchDays` returns.
+    var served: [DayRecord] {
+        get { lock.withLock { _served } }
+        set { lock.withLock { _served = newValue } }
+    }
+    var readTime: Date? {
+        get { lock.withLock { _readTime } }
+        set { lock.withLock { _readTime = newValue } }
+    }
+    var onSaveDays: (@Sendable () async -> Void)? {
+        get { lock.withLock { _onSaveDays } }
+        set { lock.withLock { _onSaveDays = newValue } }
+    }
+    var saved: [String: DayUpload] { lock.withLock { _saved } }
+    var profile: RemoteProfile? { lock.withLock { _profile } }
+    var fetchSinces: [Date?] { lock.withLock { _fetchSinces } }
+    var saveBatches: [[DayUpload]] { lock.withLock { _saveBatches } }
+    var profileSaves: Int { lock.withLock { _profileSaves } }
+    /// Every remote call of any kind, including ones that threw.
+    var calls: Int { lock.withLock { _calls } }
+    var maxInFlightSaves: Int { lock.withLock { _maxInFlight } }
+
+    private func enter() throws {
+        try lock.withLock {
+            _calls += 1
+            if _offline { throw RemoteError.offline }
+            if let f = _failure { throw f }
+        }
+    }
+
+    private func begin(_ days: [DayUpload]) -> (@Sendable () async -> Void)? {
+        lock.withLock {
+            _saveBatches.append(days)
+            _inFlight += 1
+            _maxInFlight = max(_maxInFlight, _inFlight)
+            return _onSaveDays
+        }
+    }
+
+    private func finish(_ days: [DayUpload]) {
+        lock.withLock {
+            _inFlight -= 1
+            for d in days { _saved[d.key] = d }
+        }
+    }
+
+    func fetchProfile() async throws -> RemoteProfile? {
+        try enter()
+        return profile
+    }
+
+    func saveProfile(_ p: RemoteProfile) async throws {
+        try enter()
+        lock.withLock { _profile = p; _profileSaves += 1 }
+    }
+
+    func fetchDays(since: Date?) async throws -> DayBatch {
+        try enter()
+        return lock.withLock {
+            _fetchSinces.append(since)
+            return DayBatch(records: _served, readTime: _readTime)
+        }
+    }
+
+    func saveDays(_ days: [DayUpload]) async throws {
+        try enter()
+        let hook = begin(days)
+        await hook?()
+        finish(days)
+    }
+
+    func deleteEverything() async throws {
+        try enter()
+        lock.withLock { _saved = [:]; _profile = nil; _served = [] }
+    }
+}

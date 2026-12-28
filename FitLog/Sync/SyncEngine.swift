@@ -1,0 +1,222 @@
+import Foundation
+
+enum SyncStatus: Equatable {
+    case saved, saving, waiting
+    /// The text is for developers. Never shown, never holds personal data or day content.
+    case failed(String)
+}
+
+/// Keeps the phone's log and the account in step: remembers which days changed, uploads them,
+/// and applies newer remote days.
+@MainActor
+final class SyncEngine: ObservableObject {
+    @Published private(set) var status: SyncStatus
+    @Published private(set) var longFailure = false
+
+    /// Called once when the server rejects the session. The engine then makes no more remote calls.
+    var onSessionRejected: (() -> Void)?
+
+    private let store: Store
+    private let remote: RemoteStore
+    private let stateURL: URL
+    private let profileURL: URL?
+    private let now: () -> Date
+    private let uploadDelay: Duration
+
+    private var state: SyncState
+    private var rejected = false
+    private var uploadTask: Task<Bool, Never>?
+    private var debounceTask: Task<Void, Never>?
+    private var profileCacheURL: URL?
+    private var latestProfile: RemoteProfile?
+
+    init(store: Store, remote: RemoteStore, stateURL: URL, now: @escaping () -> Date = Date.init,
+         uploadDelay: Duration = .seconds(3), profileURL: URL? = nil) {
+        self.store = store
+        self.remote = remote
+        self.stateURL = stateURL
+        self.profileURL = profileURL
+        self.now = now
+        self.uploadDelay = uploadDelay
+        let loaded = (try? Data(contentsOf: stateURL)).flatMap { try? JSONDecoder().decode(SyncState.self, from: $0) }
+            ?? SyncState()
+        state = loaded
+        status = (loaded.pending.isEmpty && !loaded.profilePending) ? .saved : .waiting
+        longFailure = SyncRules.longFailure(oldestPending: loaded.oldestFailureSince, now: now())
+        store.onEdit = { [weak self] key in self?.noteEdit(key) }
+    }
+
+    var hasPendingChanges: Bool { !state.pending.isEmpty || state.profilePending }
+
+    // MARK: Edits
+
+    func noteEdit(_ key: String) {
+        state.pending[key] = now()
+        persist()
+        if status == .saved { status = .waiting }
+        debounceTask?.cancel()
+        let delay = uploadDelay
+        debounceTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            _ = await self?.uploadPending()
+        }
+    }
+
+    // MARK: Upload
+
+    /// Uploads the pending days and profile. Uploads never overlap: a call during an upload waits for it,
+    /// then runs another pass if anything is still pending. True when nothing is left.
+    func uploadPending() async -> Bool {
+        while let running = uploadTask { _ = await running.value }
+        guard !rejected else { return false }
+        guard hasPendingChanges else { return true }
+        // The task clears itself, so a waiter that resumes first never sees a finished task still stored.
+        let task = Task {
+            let result = await self.runUploadPass()
+            self.uploadTask = nil
+            return result
+        }
+        uploadTask = task
+        return await task.value
+    }
+
+    private func runUploadPass() async -> Bool {
+        status = .saving
+        do {
+            try await uploadDays()
+            try await uploadProfile()
+        } catch {
+            fail(error)
+            return false
+        }
+        let done = !hasPendingChanges
+        if done {
+            state.oldestFailureSince = nil
+            persist()
+            updateLongFailure()
+        }
+        status = done ? .saved : .waiting
+        return done
+    }
+
+    private func uploadDays() async throws {
+        let sent = state.pending
+        guard !sent.isEmpty else { return }
+        var uploads: [DayUpload] = []
+        for key in sent.keys.sorted() {
+            guard let editedAt = sent[key] else { continue }
+            uploads.append(DayUpload(key: key, json: try DayCodec.json(store.day(key)), editedAt: editedAt))
+        }
+        for batch in SyncRules.batches(uploads) {
+            try await remote.saveDays(batch)
+            let batchSent = Dictionary(uniqueKeysWithValues: batch.map { ($0.key, $0.editedAt) })
+            state.pending = SyncRules.remainingAfterUpload(pending: state.pending, sent: batchSent)
+            persist()
+        }
+    }
+
+    private func uploadProfile() async throws {
+        guard state.profilePending else { return }
+        guard let profile = latestProfile ?? readProfile() else {
+            // The cache file is gone, so there is nothing to send. The user can save the plan again.
+            state.profilePending = false
+            persist()
+            return
+        }
+        try await remote.saveProfile(profile)
+        // A newer save during the upload keeps its own pending upload.
+        if latestProfile == nil || latestProfile == profile {
+            state.profilePending = false
+            latestProfile = nil
+            persist()
+        }
+    }
+
+    private func readProfile() -> RemoteProfile? {
+        guard let url = profileCacheURL ?? profileURL, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(RemoteProfile.self, from: data)
+    }
+
+    // MARK: Download
+
+    func download() async throws {
+        guard !rejected else { return }
+        let batch: DayBatch
+        do {
+            batch = try await remote.fetchDays(since: SyncRules.pullSince(state.lastPull))
+        } catch {
+            fail(error)
+            throw error
+        }
+        var applied: [DayLog] = []
+        for record in batch.records {
+            guard let day = DayCodec.day(record),
+                  SyncRules.shouldApply(remoteEditedAt: record.editedAt, pendingEditedAt: state.pending[record.key])
+            else { continue }
+            applied.append(day)
+        }
+        store.applyRemote(applied)
+        for day in applied { state.pending[day.date] = nil }
+        if let readTime = batch.readTime { state.lastPull = readTime }
+        persist()
+    }
+
+    /// Uploads what is pending, then downloads.
+    func syncNow() async {
+        let uploaded = await uploadPending()
+        guard !rejected else { return }
+        do {
+            try await download()
+            if uploaded && !hasPendingChanges { status = .saved }
+        } catch {
+            // download() already set the status.
+        }
+    }
+
+    // MARK: Plan
+
+    func savePlan(_ plan: PlanNumbers, cacheURL: URL) async {
+        let profile = RemoteProfile(plan: plan, updatedAt: now())
+        if let data = try? JSONEncoder().encode(profile) {
+            try? data.write(to: cacheURL, options: .atomic)
+        }
+        profileCacheURL = cacheURL
+        latestProfile = profile
+        state.profilePending = true
+        persist()
+        if status == .saved { status = .waiting }
+        _ = await uploadPending()
+    }
+
+    // MARK: State
+
+    private func fail(_ error: Error) {
+        if state.oldestFailureSince == nil { state.oldestFailureSince = now() }
+        persist()
+        updateLongFailure()
+        switch error as? RemoteError {
+        case .sessionRejected:
+            status = .failed("session rejected")
+            if !rejected {
+                rejected = true
+                onSessionRejected?()
+            }
+        case .offline:
+            status = .waiting
+        case let remoteError?:
+            status = .failed(String(describing: remoteError))
+        case nil:
+            status = .failed(String(describing: type(of: error)))
+        }
+    }
+
+    private func updateLongFailure() {
+        longFailure = SyncRules.longFailure(oldestPending: state.oldestFailureSince, now: now())
+    }
+
+    private func persist() {
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        try? data.write(to: stateURL, options: .atomic)
+    }
+}
