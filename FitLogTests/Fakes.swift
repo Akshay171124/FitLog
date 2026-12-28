@@ -65,3 +65,63 @@ func jsonBody(_ r: URLRequest) -> [String: Any] {
 let testConfig = AppConfig(apiKey: "test-key", projectID: "test-project",
                            googleClientID: "123-abc.apps.googleusercontent.com",
                            bundleID: "com.example.fitlog")
+
+/// An in-memory session vault.
+final class FakeVault: SessionVault, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: StoredSession?
+
+    init(_ session: StoredSession? = nil) { stored = session }
+
+    func load() -> StoredSession? { lock.withLock { stored } }
+    func save(_ s: StoredSession) throws { lock.withLock { stored = s } }
+    func delete() { lock.withLock { stored = nil } }
+}
+
+/// A Firebase auth fake with queued results per method and recorded calls.
+final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable {
+    private let lock = NSLock()
+    private var signInResults: [Result<SignInResult, Error>] = []
+    private var refreshResults: [Result<Refreshed, Error>] = []
+    private var deleteResults: [Result<Void, Error>] = []
+    private var _signInTokens: [String] = []
+    private var _refreshTokens: [String] = []
+    private var _deletedIDTokens: [String] = []
+
+    var signInCalls: Int { lock.withLock { _signInTokens.count } }
+    var refreshCalls: Int { lock.withLock { _refreshTokens.count } }
+    var deleteCalls: Int { lock.withLock { _deletedIDTokens.count } }
+    var signInTokens: [String] { lock.withLock { _signInTokens } }
+    var refreshTokens: [String] { lock.withLock { _refreshTokens } }
+    var deletedIDTokens: [String] { lock.withLock { _deletedIDTokens } }
+
+    func queueSignIn(_ result: Result<SignInResult, Error>) { lock.withLock { signInResults.append(result) } }
+    func queueRefresh(_ result: Result<Refreshed, Error>) { lock.withLock { refreshResults.append(result) } }
+    func queueDelete(_ result: Result<Void, Error>) { lock.withLock { deleteResults.append(result) } }
+
+    func signIn(googleIDToken: String) async throws -> SignInResult {
+        let next = lock.withLock { () -> Result<SignInResult, Error>? in
+            _signInTokens.append(googleIDToken)
+            return signInResults.isEmpty ? nil : signInResults.removeFirst()
+        }
+        return try (next ?? .failure(AuthError.offline)).get()
+    }
+
+    /// Suspends briefly so concurrent callers overlap.
+    func refresh(_ refreshToken: String) async throws -> Refreshed {
+        let next = lock.withLock { () -> Result<Refreshed, Error>? in
+            _refreshTokens.append(refreshToken)
+            return refreshResults.isEmpty ? nil : refreshResults.removeFirst()
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        return try (next ?? .failure(AuthError.offline)).get()
+    }
+
+    func deleteAccount(idToken: String) async throws {
+        let next = lock.withLock { () -> Result<Void, Error>? in
+            _deletedIDTokens.append(idToken)
+            return deleteResults.isEmpty ? nil : deleteResults.removeFirst()
+        }
+        try (next ?? .success(())).get()
+    }
+}
