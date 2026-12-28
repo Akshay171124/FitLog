@@ -6,13 +6,13 @@ All plan numbers below came from a planning conversation with Claude in December
 
 ## 1. Purpose
 
-FitLog is a private, single-user iPhone app for logging food and training every day against a fixed 6-month plan. It replaces a web tracker built earlier (a claude.ai artifact) and keeps the same data format so logs can move between them.
+FitLog is a private, single-user iPhone app for logging food and training every day against a fixed 6-month plan. Each person who signs in gets their own log and plan numbers (the owner plus a few testers). It replaces a web tracker built earlier (a claude.ai artifact) and keeps the same data format so logs can move between them.
 
 Design goals, in order:
 
 1. Fast daily logging with the plan built in: meals are picked from presets, workouts load by weekday, set counts follow the training phase.
 2. Coaching nudges, not just storage: calories left, protein progress, what you lifted last time, and when to add weight.
-3. Works offline with no account. Data stays on the phone, with manual JSON backups.
+3. Works offline, saved to your account. The phone keeps a full copy and every edit saves locally first; a Google sign-in and a Firebase account hold a copy that other phones can download. Manual JSON backups still work.
 
 ## 2. The user and the plan
 
@@ -184,6 +184,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 - Header: "Day N. Fuel up!" with pills for days logged (days with at least one meal that isn’t skipped) and "Week N · Phase" (Learn, Build, Deload, Push).
 - Summary card: a calorie ring (red when over) with kcal left or over in the centre, a protein callout, and carbs and fat bars showing "x of y g". A note appears when the calorie target differs from the daily target.
 - One card per meal: status (kcal when logged, Skipped, or a prompt), three tiles with short meal names, and "Something else" and "Skipped" options. Presets show a portion picker; "Something else" shows custom fields. Short names are display only; the full names stay in accessibility labels and backups.
+- Add meal: under the four "Something else" boxes, an "Add meal" button (disabled until there is a name or calories) closes them into a summary line (check, name, kcal and protein, Edit). Values still save as you type; a day whose meal has a name or calories opens on the summary. Saved data is unchanged.
 - Extras: a horizontal row of quick adds, then a card with the logged list and an "Add your own extra" disclosure.
 - AI estimate: beside "What you ate" (Something else) and "What you had" (Add your own extra), an "Estimate" button asks Apple’s on-device model to split the text into foods with assumed amounts. The app adds up their protein, carbs and fat, works out calories as 4 × protein + 4 × carbs + 9 × fat (rounded to 5), fills the four boxes, and shows the item list with the note “AI estimate. Check it and change anything that looks off.” Something else saves straight away, as typing does; an extra still needs "Add extra". On failure it shows “Couldn’t estimate this one. Try rewording it, or type the numbers in.” and leaves the numbers alone. The item list is never saved. The button needs iOS 26 or later with Apple Intelligence on and ready (iPhone 15 Pro or newer); otherwise it is hidden. At accessibility text sizes it shows only its sparkles icon.
 
@@ -212,7 +213,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 - Stat tiles: start (first weigh-in), 7-day average today, lost (or gained) and to go, in kg. After a week without weighing in they keep the average from the last weigh-in. "·" where there’s no data yet. A gain shows only once it reaches 0.1 kg.
 - Weight trend card: a Swift Charts chart of daily weigh-ins (grey points), the 7-day average (violet line) and the goal weight (dashed green rule). The x-axis spans at least the first 4 weeks.
 - Week by week card: a horizontally scrollable table: average weight, change from the previous week (green when down), average kcal and protein (only days with food logged), lifting sessions marked done out of 4, average steps, and the last waist reading that week.
-- Backup card: export (share sheet with a JSON file) and restore (file picker), with a note that data lives on this iPhone only.
+- Backup card: export (share sheet with a JSON file) and restore (file picker), with a note that the log is saved on this iPhone first. A person button opens the Account screen: Google name and email, the sync status line, Your plan, Sign out and Delete account.
 
 ## 4. Data model
 
@@ -253,16 +254,50 @@ Field rules:
 - `workout.session` is null when the planned session was used. `sets` maps exercise id to an array indexed by set number; entries may have only `w` or only `r`.
 - `steps` is stored as a number (Double). `water` is an integer.
 
-## 5. Storage, backups and import
+## 5. Storage, sync, backups and import
 
-- File: `Documents/daily-log.json`, written atomically.
-- Format: `{ "version": 1, "exportedAt": "<ISO 8601>", "days": [DayLog, ...] }`, pretty-printed with sorted keys, days sorted by date.
+### On the phone
+
+- Each account has a folder, `Application Support/Accounts/<uid>/`, holding `daily-log.json` (written atomically), the sync state (which days are pending and when each was edited, and when the last download ran), `profile.json` (the cached plan numbers) and `account.json` (who the folder belongs to).
+- The log before sign-in lived at `Documents/daily-log.json`. On the first sign-in it is renamed to `daily-log-before-sign-in.json` (a timestamped name if that one exists) and is never deleted by the app, not even by Delete account.
+- The refresh token is in the Keychain (this device only). The Firebase ID token stays in memory.
+- Log format: `{ "version": 1, "exportedAt": "<ISO 8601>", "days": [DayLog, ...] }`, pretty-printed with sorted keys, days sorted by date.
 - Saving: every `update` schedules a save 600 ms later (debounced). The app also saves immediately when it leaves the foreground and before an export.
-- Load failure: an unreadable file is renamed to `daily-log-unreadable-<unix time>.json`, a fresh log starts, and a notice explains it.
+- Load failure: an unreadable account log is renamed to `daily-log-unreadable-<unix time>.json`, a fresh log starts, and a notice explains it.
 - Export: writes `daily-log-backup-YYYY-MM-DD.json` to the temp folder and opens the share sheet.
 - Import: accepts the backup format or a bare array of days (`Backup.days(from:)`). Days in the file replace the same dates; other days stay. The store's `revision` increments so on-screen fields reload.
 - Import checks: the whole file is rejected, and the log left unchanged, if any day’s key isn’t a real `yyyy-MM-dd` date from a year before the plan start to five years after it (`DayKit.isValidKey`). Loading the saved file skips such days too.
 - Number checks: every decoder keeps a number only if it’s finite and inside a generous range, otherwise it decodes as empty (or the field’s default). Ranges: weight 20 to 400 kg, waist 30 to 300 cm, steps up to 200,000, water up to 50 glasses, sleep up to 24 hours, portion up to 10, kcal up to 20,000, protein, carbs and fat up to 2,000 g, set weight up to 2,000 lb, reps up to 1,000, cardio up to 1,440 minutes. This keeps a damaged or hand-edited file from crashing the app or freezing the Progress table.
+
+Moving data from the web tracker: the web tracker keeps one database document per day in the user's private claude.ai artifact storage (path `data/users/<id>/<yyyy-MM-dd>`). Claude Code can't reach it. To migrate, ask Claude in claude.ai to read those documents and produce a backup file in the format above, then restore it in the app. Web tracker: https://claude.ai/artifact/UgJ6uCqixwQoYbsi7ar8sY
+
+### In the account (Cloud Firestore)
+
+- `users/{uid}`: the profile. `plan` is a map with `startKey` and the eight numbers (`kcal`, `protein`, `carbs`, `fat`, `goalWeight`, `dietBreakKcal`, `reducedKcal`, `reducedKcalWeight`), plus `schema` and `updatedAt`.
+- `users/{uid}/days/{yyyy-MM-dd}`: one document per day with `log` (the day JSON from section 4, as one string), `editedAt` (when the day last changed on a phone), `savedAt` (set by the server) and `schema`.
+- Rules (`firebase/firestore.rules`): only the signed-in owner of `users/{uid}` can read or write it and everything below. A day’s ID must look like `yyyy-MM-dd` and `log` must be a string under 100 KB. Everything else is denied.
+- Setup: `docs/FIREBASE-SETUP.md`.
+
+### Sync rules
+
+- Local first. Every edit saves to the file as before and marks the day pending through the store’s edit hook. Uploads are debounced 3 s, and also run at launch, when the app leaves the foreground, and when the connection returns. A day stays pending until the server confirms it. A pending day with no stored day is never uploaded as blank.
+- Downloads run at launch, on return to the app and right after sign-in. They ask for days whose `savedAt` is later than the server’s `readTime` from the last download minus 300 s, so a phone with a wrong clock doesn’t miss changes. A new phone downloads everything.
+- Conflicts: the later `editedAt` wins. A day with unsent local edits newer than the downloaded one stays local and uploads.
+- Restoring a backup counts as editing those days now.
+- Days are never deleted one at a time; sync only adds and replaces. Deletion happens only with Delete account.
+- Sync pauses during Delete account. If Firebase rejects the session, sync stops and the sign-in screen shows.
+
+### First sign-in and migration
+
+- A phone with the pre-sign-in log asks "Add the N days on this phone to <email>?" (Add or Don’t add), once per phone. If the account already holds some of the same days with different content, a second question asks which version to keep: this phone’s (the default) or the account’s. Added days are marked edited now so they upload and win on other phones.
+- A new account goes to the Your plan screen, prefilled from the build values (owner builds) or the placeholders, with start 2026-12-28 when a log was adopted, otherwise the most recent Monday. The start date is picked once and can’t be changed afterwards.
+
+### Account actions
+
+- Sign out: tries to upload pending changes first; if it can’t, it asks before discarding them. Then it removes this account’s folder and Keychain entry.
+- Delete account: upload pending, download, stop sync, delete the Firestore data, delete the Firebase account (signing in with Google once more if Google says the sign-in is too old), then local cleanup, including leftover `daily-log-backup-*.json` exports in the temp folder. If anything fails after the Firestore delete started, every local day and the plan are queued to upload again. The alert says a copy stays on this iPhone when `daily-log-before-sign-in.json` exists.
+
+### Backups and moving from the web tracker
 
 Moving data from the web tracker: the web tracker keeps one database document per day in the user's private claude.ai artifact storage (path `data/users/<id>/<yyyy-MM-dd>`). Claude Code can't reach it. To migrate, ask Claude in claude.ai to read those documents and produce a backup file in the format above, then restore it in the app. Web tracker: https://claude.ai/artifact/UgJ6uCqixwQoYbsi7ar8sY
 
@@ -283,8 +318,11 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 
 ## 7. Code architecture
 
-- `FitLogApp` creates one `Store` as a `@StateObject` and injects it with `environmentObject`. `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
+- `FitLogApp` creates the `Session` (the app-level phase: signing in, adopting a log, needs plan, or ready) and, once signed in, the `Store` for that account, injected with `environmentObject`. Before that `FitLogApp` created one `Store` as a `@StateObject` and injects it with `environmentObject`. `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
 - `Store` is `@MainActor final class ... ObservableObject` with `@Published days: [String: DayLog]`, `revision` and `notice`. Views read `store.day(key)` and write through `store.update(key) { ... }`.
+- Network layer: `Net/HTTP.swift` is the one `URLSession` wrapper. `Account/` holds the Google sign-in request (PKCE) and the Firebase auth client (REST); `Sync/Firestore.swift` is the Firestore REST client. They sit behind protocols so the session and sync logic are unit tested against fakes. This layer is `nonisolated` and `Sendable` and never touches `DayLog`, `Plan` or `Store`.
+- `SyncEngine` watches the store’s edit hook, keeps the pending days, uploads and downloads, and applies remote days through `Store.applyRemote`. `SyncRules` holds the pure parts. `Session` owns sign-in, the adopt question, plan creation, sign out and Delete account.
+- Plan numbers: `PlanNumbers` holds the start date and the eight numbers; `PlanBox` holds the current ones behind a lock so `Plan`, `Stats` and `DayKit` can read them from any thread. They come from the signed-in account’s profile. `Plan.kcal` and the other call sites are unchanged. The Your plan screen clamps each number to its range and shows "Saving…" while it saves.
 - Views read and write by day key; they hold no copies of day data except text being typed.
 - `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of key plus revision, so fields reload on day change or restore.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
@@ -304,11 +342,14 @@ Visual design:
 
 ## 8. Known limitations and risks
 
-- Compiles cleanly in Swift 5 and Swift 6 modes; not yet installed on a device.
-- Data is on one device only. Deleting the app, changing the bundle ID or Personal Team, or moving phones without a backup loses the log.
+- Compiles cleanly in Swift 5 and Swift 6 modes.
+- Sign-in and sync need a Firebase project set up by the owner (`docs/FIREBASE-SETUP.md`) and are checked by hand against it. The Google sign-in project stays in Testing, so only listed test users can sign in. The owner can read testers’ data in the Firebase console, and the sign-in screen says so.
+- "Later edit wins" depends on phone clocks for edit times. Downloads use server time, so nothing is missed, but a wrong clock can pick the wrong winner for the same day edited on two phones.
+- Changes from another phone arrive on launch or return to the app, not live.
+- Deleting the app, or signing out with unsent changes, can lose changes that never reached the account. Keep a backup before big moves.
 - Free provisioning expires every 7 days; the app won't open until it's rebuilt.
 - Exercise how-to is text, a RepDB illustration and a YouTube search. The illustration and demo need a connection, and the app depends on RepDB keeping its image URLs.
-- Plan values are hard-coded; there's no settings screen.
+- The plan numbers come from the account, edited on the Your plan screen. The start date can’t be changed after it is picked. The `FITLOG_*` plan keys in the build are only a prefill for a new account. Meals and the weekday schedule are still in `Plan.swift`.
 - No HealthKit: steps and weight are typed in.
 - Views have no unit tests; they are checked by hand.
 - AI estimates are approximate. Foods in the reference table come out close; others can be far off, most often too low for fried and restaurant dishes. The model sometimes ignores a count it wrote down ("naan, 2 pieces" with one naan’s numbers). It also answers for nonsense text instead of failing.
@@ -323,7 +364,7 @@ Roughly in order of value:
 3. Exercise demos: done as written steps, a YouTube search and RepDB illustrations (December 2026).
 4. A rest timer between sets, possibly with a Live Activity.
 5. Monthly milestones on the Progress tab, with the targets from section 2.
-6. A settings screen for targets, meals and the weekday schedule.
+6. A settings screen for targets, meals and the weekday schedule. Partly done: the Your plan screen edits the eight numbers (December 2026). Meals, the schedule, the setup questions and removing the build prefill remain.
 7. HealthKit for steps and body weight, if the free Personal Team allows it.
 8. An automatic weekly backup reminder.
 9. An app icon: done as the day ring in default, dark and tinted looks (December 2026).

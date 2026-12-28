@@ -1,6 +1,6 @@
 # FitLog
 
-Native SwiftUI iPhone app: a personal daily food and training log for one user on a 6-month fat-loss plan. Single user, offline, no accounts, no backend, no third-party packages. All data lives in one JSON file on the device.
+Native SwiftUI iPhone app: a personal daily food and training log for one user on a 6-month fat-loss plan. Local first: the phone keeps a full copy of the log and works offline. Each person signs in with Google and has a Firebase account that holds a copy of their log and plan numbers (Firestore over REST only, Spark plan, no SDKs, no third-party packages). Built for the owner plus a few testers.
 
 Full product, plan and data documentation: `docs/PROJECT.md`. Read it before changing plan logic or the data format.
 
@@ -11,7 +11,8 @@ Full product, plan and data documentation: `docs/PROJECT.md`. Read it before cha
 - December 27, 2026: AI food estimate. An "Estimate" button beside the custom meal and custom extra text fields uses Apple’s on-device model (iOS 26+, Apple Intelligence), grounded by a built-in food table, to fill calories and macros. Hidden on phones without it.
 - December 28, 2026: installed on the user's iPhone (signing values in the git-ignored `Config/Personal.xcconfig`). Plan Day 1 moved to Monday, December 28, so plan weeks run Monday to Sunday.
 - December 28, 2026: app icon, the day ring (four arcs, one per tab, around a tick) in default, dark and tinted looks, drawn in `Design/`.
-- Next: the manual test checklist below on the iPhone.
+- December 28, 2026: Google sign-in, Firebase accounts and sync; Add meal button for "Something else". Built on branch `sign-in`. Design in `docs/superpowers/specs/2026-12-28-sign-in-and-sync-design.md`.
+- Next: the owner does the Firebase setup in `docs/FIREBASE-SETUP.md`, puts the three values in `Config/Personal.xcconfig`, and installs on the iPhone. Then the manual test checklist below, with the iPhone and the simulator signed in to the same account.
 - A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
 
 ## Build and run
@@ -33,6 +34,8 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 
 ## Constraints
 
+- Local first, with an account: the app opens and logs offline from the local copy. Sign-in is Google through `ASWebAuthenticationSession` (code flow with PKCE), then Firebase Auth over REST. Sync is Cloud Firestore over REST. Firebase Spark plan only, Google sign-in project in Testing.
+- No Firebase or Google SDKs and no third-party packages: Foundation, SwiftUI, AuthenticationServices, CryptoKit, Security, Network and os only.
 - iOS 17.0+, SwiftUI, Swift Charts. The AI estimate uses Foundation Models (iOS 26+ with Apple Intelligence) and is hidden elsewhere. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
 - Free Personal Team only: no iCloud/CloudKit, push or other paid-only capabilities.
 - Units: lifts in lb, body weight in kg, waist in cm, water in 250 ml glasses.
@@ -43,7 +46,13 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 | File | What it holds |
 |---|---|
 | `FitLogApp.swift` | `@main`, `RootView` with the Food, Training, Body and Progress tabs and the shared selected day; saves when the app leaves the foreground |
-| `Plan.swift` | Every plan constant: personal targets and goal weight (read from the build by `PlanSetting`, neutral placeholders otherwise), meal presets and macros, quick extras, portions, sessions and exercises, weekday schedule, `DayKit` date and phase helpers, number formatting |
+| `Plan.swift` | Every plan constant (the training session type is `TrainingSession`, so it doesn’t clash with the account `Session`): personal targets and goal weight (read from the build by `PlanSetting`, neutral placeholders otherwise), meal presets and macros, quick extras, portions, sessions and exercises, weekday schedule, `DayKit` date and phase helpers, number formatting |
+| `PlanNumbers.swift` | `PlanNumbers` (start date and the eight plan numbers, clamped to their ranges, with neutral placeholders) and `PlanBox`, the lock-protected current plan that `Plan` reads from any thread |
+| `Account/` | `AppConfig` (the three Firebase values from Info.plist), `GoogleSignIn` (PKCE request, redirect parsing), `FirebaseAuth` (sign in with the Google token, refresh, delete), `AuthTokens`, `Keychain` (refresh token vault), `AccountFiles` (the per-account folder), `Session` (the app-level phase: signed out, signing in, adopt, needs plan, ready; sign out, delete account), and the screens `SignInView`, `PlanNumbersView` (Your plan) and `AccountView` |
+| `Net/` | `HTTP.swift`: the one small `URLSession` layer and its error mapping |
+| `Sync/` | `Firestore` (REST client), `RFC3339`, `DayCodec` (a day to and from its Firestore document), `SyncRules` (pure: what to upload, the conflict rule, the download cutoff), `SyncEngine` (pending days, debounced upload, download, plan upload), `Connectivity` |
+| `firebase/firestore.rules` | The Firestore security rules to paste into the console: a person reads and writes only `users/<their uid>` and below |
+| `docs/FIREBASE-SETUP.md` | The owner’s console steps and the three values for `Config/Personal.xcconfig` |
 | `Models.swift` | `DayLog` and nested Codable types with tolerant decoders, plus meal macros and day totals |
 | `Store.swift` | `@MainActor` `ObservableObject`: in-memory days, `update(_:_:)`, debounced save, load, derived numbers, backup export and import |
 | `Theme.swift` | Adaptive colours (`Theme`, light and dark per trait), per-tab colours and header gradients (`TabTheme`), `RGB` contrast helpers |
@@ -61,6 +70,12 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 
 ## Rules for changes
 
+- The three Firebase values (`FITLOG_FIREBASE_API_KEY`, `FITLOG_FIREBASE_PROJECT_ID`, `FITLOG_GOOGLE_CLIENT_ID`) live only in `Config/Personal.xcconfig`. The project ID, API key, client ID, bundle ID and team ID never go in the repo, docs or tests. Tests use `testConfig` and made-up values, never real ones.
+- No Firebase or Google SDKs. Keep the network layer (`Net/`, `Account/` clients, `Sync/`) `nonisolated` and `Sendable`; it never touches `DayLog`, `Plan` or `Store`.
+- Day changes reach the account only through `Store` and its edit hook (`store.update`, `setWeight`, `setReps`, plus the sync entry points `applyRemote` and `adopt`). The hook marks the day pending.
+- Keep the day JSON as the stored `log` string in Firestore, in the same format as the file and backups.
+- Never delete `daily-log-before-sign-in.json`, the renamed pre-sign-in log (a timestamped name if one already exists). Not even Delete account removes it.
+- Tests never call `ActivePlan.shared.set`; they use `testConfig` and compare against `Plan` values, so they pass with any plan.
 - Mutate data only through `store.update(key) { ... }`, `setWeight` or `setReps`. They schedule the save.
 - Personal numbers never go in the repo: no real weights, targets or body data in code, tests, docs or examples. Plan numbers come from `Config/Personal.xcconfig` through `Config/Info.plist` and `PlanSetting`. A new one needs a build setting, an Info.plist key, a `Plan` value with a neutral placeholder and range, and a line in `Personal.example.xcconfig`. Tests use made-up weights and compare goal-based results against `Plan.goalWeight`, so they pass with any plan.
 - Days are keyed by local `yyyy-MM-dd` strings. Use `DayKit` (Gregorian calendar, noon dates to avoid DST bugs).
@@ -89,4 +104,4 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 
 ## Manual test checklist
 
-The icon on the home screen and in Settings, in light, dark and tinted (long-press the home screen, Edit, Customize); four tabs share one day (change the day on one tab, check the others); day navigation and the start-date notice; each tab’s header headline, pills and bar (Food days logged, Training X of Y done and steps, Body weight and kg lost, Progress week, trend and workouts); switch the iPhone between light and dark with the app open and check every tab, including the status bar text; each meal option, portions, "Something else" fields and skip; quick and custom extras; ring and bars update; session picker and set counts by week (weeks 1 to 2 show 2 sets, week 13 halves, week 14+ adds a set to the first exercise); "last time" text and the weight-up hint; every ⓘ guide opens and swipes away, “Watch a demo” opens a search; Estimate in "Something else" and "Add your own extra" (fills the boxes and shows the item list; editing the text clears the list; an extra still needs "Add extra"; with Apple Intelligence off the button is gone); steps on Training; cardio, mobility and done toggle; body fields and water (tap a glass, tap the last full glass to empty it, go above 10 with + and check − appears, tap glass 10 above 10); notes; Progress stats, chart and weekly table; export a backup, delete a day's data, restore; kill and relaunch to confirm the save.
+Sign-in and Add meal: first launch shows the sign-in screen, and cancelling Google’s sheet returns to it with no message; a build without the Firebase values says "Sign-in isn’t set up in this build."; first sign-in on a phone with the old log asks "Add the N days…" (Add or Don’t add), the old file is kept as `daily-log-before-sign-in.json`; adopt into an account with differing days asks which version to keep (both questions appear in turn); a new account goes to Your plan with prefilled numbers, the keyboard Done button works on the plan screen, Save shows "Saving…"; the tabs show the same log; two devices (iPhone and simulator, same account): an edit on one appears on the other after returning to the app; offline: edit in airplane mode, kill the app, relaunch online, the edit reaches the other device; Account screen shows name, email and the sync status line; sign out (with unsent changes it asks first) and sign in again, the log comes back; a Google account that isn’t a test user is blocked by Google’s sheet; Rules Playground read of another uid is denied; Delete account on a throwaway user removes the console data and the Authentication user, and the alert has the extra sentence about the copy staying on this iPhone when `daily-log-before-sign-in.json` exists; Add meal under "Something else" (disabled until a name or calories, closes to a summary with Edit, works while a box is focused, a saved day opens on the summary). Also: the icon on the home screen and in Settings, in light, dark and tinted (long-press the home screen, Edit, Customize); four tabs share one day (change the day on one tab, check the others); day navigation and the start-date notice; each tab’s header headline, pills and bar (Food days logged, Training X of Y done and steps, Body weight and kg lost, Progress week, trend and workouts); switch the iPhone between light and dark with the app open and check every tab, including the status bar text; each meal option, portions, "Something else" fields and skip; quick and custom extras; ring and bars update; session picker and set counts by week (weeks 1 to 2 show 2 sets, week 13 halves, week 14+ adds a set to the first exercise); "last time" text and the weight-up hint; every ⓘ guide opens and swipes away, “Watch a demo” opens a search; Estimate in "Something else" and "Add your own extra" (fills the boxes and shows the item list; editing the text clears the list; an extra still needs "Add extra"; with Apple Intelligence off the button is gone); steps on Training; cardio, mobility and done toggle; body fields and water (tap a glass, tap the last full glass to empty it, go above 10 with + and check − appears, tap glass 10 above 10); notes; Progress stats, chart and weekly table; export a backup, delete a day's data, restore; kill and relaunch to confirm the save.
