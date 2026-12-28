@@ -1,0 +1,141 @@
+import Testing
+import Foundation
+@testable import FitLog
+
+@MainActor
+struct StoreTests {
+    // A fresh temp folder per test, removed when the test's folder object goes away.
+    final class Folder {
+        let url: URL
+        init() {
+            url = FileManager.default.temporaryDirectory.appendingPathComponent("fitlog-store-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+        var file: URL { url.appendingPathComponent("log.json") }
+        deinit { try? FileManager.default.removeItem(at: url) }
+    }
+
+    func day(_ key: String, water: Int) -> DayLog {
+        var d = DayLog(date: key)
+        d.water = water
+        return d
+    }
+
+    final class Calls {
+        var keys: [String] = []
+    }
+
+    func makeStore(_ folder: Folder) -> (Store, Calls) {
+        let store = Store(fileURL: folder.file)
+        let calls = Calls()
+        store.onEdit = { calls.keys.append($0) }
+        return (store, calls)
+    }
+
+    @Test func updateReportsTheEditedDay() {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        store.update("2026-12-28") { $0.water = 3 }
+        #expect(calls.keys == ["2026-12-28"])
+        #expect(store.day("2026-12-28").water == 3)
+    }
+
+    @Test func setWeightReportsTheEditedDay() {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        store.setWeight("2026-12-28", exercise: "gsq", index: 0, value: 50)
+        store.setReps("2026-12-29", exercise: "gsq", index: 1, value: 8)
+        #expect(calls.keys == ["2026-12-28", "2026-12-29"])
+    }
+
+    @Test func importReportsEveryDayAndBumpsRevision() throws {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        let data = try Backup.encoder().encode(Backup(version: 1, exportedAt: nil, days: [
+            day("2026-12-28", water: 1), day("2026-12-29", water: 2),
+        ]))
+        let before = store.revision
+        #expect(try store.importBackup(data) == 2)
+        #expect(Set(calls.keys) == ["2026-12-28", "2026-12-29"])
+        #expect(store.revision == before + 1)
+    }
+
+    @Test func applyRemoteBumpsOnlyChangedDays() {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        store.update("2026-12-28") { $0.water = 3 }
+        store.update("2026-12-29") { $0.water = 1 }
+        calls.keys = []
+        let rev = store.revision
+        let a = store.revision(for: "2026-12-28")
+        let b = store.revision(for: "2026-12-29")
+
+        let changed = store.applyRemote([day("2026-12-28", water: 3), day("2026-12-29", water: 5)])
+
+        #expect(changed == ["2026-12-29"])
+        #expect(store.revision(for: "2026-12-28") == a)
+        #expect(store.revision(for: "2026-12-29") > b)
+        #expect(store.revision == rev)
+        #expect(calls.keys.isEmpty)
+        #expect(store.day("2026-12-29").water == 5)
+    }
+
+    @Test func applyRemoteStoresUnknownDaysAndLastDuplicateWins() {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        let changed = store.applyRemote([day("2026-12-30", water: 2), day("2026-12-30", water: 4)])
+        #expect(changed == ["2026-12-30"])
+        #expect(store.day("2026-12-30").water == 4)
+    }
+
+    @Test func applyRemoteSkipsInvalidKeys() {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        var mismatched = day("2026-12-28", water: 9)
+        mismatched.date = "nonsense"
+        let changed = store.applyRemote([day("not-a-date", water: 2), mismatched, day("1999-01-01", water: 2)])
+        #expect(changed.isEmpty)
+        #expect(store.days.isEmpty)
+    }
+
+    @Test func adoptReportsEachDay() {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        store.update("2026-12-30") { $0.water = 1 }
+        calls.keys = []
+        let rev = store.revision
+        store.adopt([day("2026-12-28", water: 2), day("2026-12-29", water: 3), day("bad", water: 1)])
+        #expect(Set(calls.keys) == ["2026-12-28", "2026-12-29"])
+        #expect(calls.keys.count == 2)
+        #expect(store.revision == rev + 1)
+        #expect(store.day("2026-12-28").water == 2)
+        #expect(store.day("2026-12-30").water == 1)
+    }
+
+    @Test func refreshAllBumpsRevision() {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        let rev = store.revision
+        store.refreshAll()
+        #expect(store.revision == rev + 1)
+    }
+
+    @Test func savedFileLoadsInANewStore() {
+        let folder = Folder()
+        let store = Store(fileURL: folder.file)
+        store.update("2026-12-28") { $0.water = 6 }
+        store.saveNow()
+        let again = Store(fileURL: folder.file)
+        #expect(again.day("2026-12-28").water == 6)
+    }
+
+    @Test func readDaysReadsALogFileWithoutAStore() throws {
+        let folder = Folder()
+        let store = Store(fileURL: folder.file)
+        store.update("2026-12-28") { $0.water = 2 }
+        store.update("2026-12-29") { $0.water = 4 }
+        store.saveNow()
+        let days = try Store.readDays(at: folder.file)
+        #expect(Set(days.map { $0.date }) == ["2026-12-28", "2026-12-29"])
+    }
+}

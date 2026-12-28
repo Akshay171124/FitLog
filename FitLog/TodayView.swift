@@ -50,7 +50,7 @@ struct DayScreen<Pills: View, Content: View>: View {
                     .padding(.horizontal, 14)
                     .padding(.top, 12)
                     .padding(.bottom, 32)
-                    .id("\(key)-\(store.revision)")
+                    .id("\(key)-\(store.revision(for: key))")
                 }
             }
             .tabChrome(tab)

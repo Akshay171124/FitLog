@@ -65,15 +65,34 @@ extension Backup {
 final class Store: ObservableObject {
     @Published private(set) var days: [String: DayLog] = [:]
     @Published private(set) var revision = 0
+    @Published private(set) var dayRevisions: [String: Int] = [:]
     @Published var notice: String? = nil
+
+    // Called with the day key after a day is edited or imported. Not called for remote days.
+    var onEdit: ((String) -> Void)? = nil
 
     private let fileURL: URL
     private var saveTask: Task<Void, Never>? = nil
 
-    init() {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        fileURL = dir.appendingPathComponent("daily-log.json")
+    init(fileURL: URL) {
+        self.fileURL = fileURL
         load()
+    }
+
+    // The log file used before accounts existed.
+    static var legacyFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("daily-log.json")
+    }
+
+    // The valid days of a log or backup file, without creating a Store.
+    static func readDays(at url: URL) throws -> [DayLog] {
+        try Backup.days(from: Data(contentsOf: url))
+    }
+
+    // Changes when the day's content is replaced from outside (a remote change or a restore).
+    func revision(for key: String) -> Int {
+        revision + (dayRevisions[key] ?? 0)
     }
 
     // MARK: Reading and editing
@@ -87,6 +106,7 @@ final class Store: ObservableObject {
         change(&d)
         days[key] = d
         scheduleSave()
+        onEdit?(key)
     }
 
     func setWeight(_ key: String, exercise: String, index: Int, value: Double?) {
@@ -105,6 +125,36 @@ final class Store: ObservableObject {
             arr[index].r = value
             d.workout.sets[exercise] = arr
         }
+    }
+
+    // Days that arrived from the server. Only days that differ are stored; each bumps its own
+    // revision so its screen refreshes. Not edits, so onEdit is not called.
+    @discardableResult
+    func applyRemote(_ incoming: [DayLog]) -> Set<String> {
+        var latest: [String: DayLog] = [:]
+        for d in incoming where DayKit.isValidKey(d.date) { latest[d.date] = d }
+        var changed = Set<String>()
+        for (key, d) in latest where days[key] != d {
+            days[key] = d
+            dayRevisions[key, default: 0] += 1
+            changed.insert(key)
+        }
+        if !changed.isEmpty { scheduleSave() }
+        return changed
+    }
+
+    // Takes these days as this account's data: replaces or adds each by key, leaves other days alone.
+    func adopt(_ incoming: [DayLog]) {
+        let valid = incoming.filter { DayKit.isValidKey($0.date) }
+        for d in valid { days[d.date] = d }
+        revision += 1
+        scheduleSave()
+        for d in valid { onEdit?(d.date) }
+    }
+
+    // Rebuilds every screen, for example after a plan change.
+    func refreshAll() {
+        revision += 1
     }
 
     // MARK: Derived numbers
@@ -278,6 +328,7 @@ final class Store: ObservableObject {
         revision += 1
         notice = nil
         saveNow()
+        for d in incoming { onEdit?(d.date) }
         return incoming.count
     }
 }

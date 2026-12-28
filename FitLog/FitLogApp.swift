@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct FitLogApp: App {
-    @StateObject private var store = Store()
+    @StateObject private var store = Store(fileURL: Store.legacyFileURL)
 
     var body: some Scene {
         WindowGroup {
