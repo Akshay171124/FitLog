@@ -29,6 +29,13 @@ nonisolated enum FoodEstimateRules {
     static let maxGrams = 300.0
     static let maxKcal = 6_000.0
 
+    /// True when every number is finite and inside the limits `make` keeps to:
+    /// 1 to 6,000 kcal, and no more grams than 8 items of 300 g.
+    static func withinLimits(_ m: Macros) -> Bool {
+        let grams = 0...(maxGrams * Double(maxItems))
+        return (1...maxKcal).contains(m.kcal) && grams.contains(m.p) && grams.contains(m.c) && grams.contains(m.f)
+    }
+
     static func cleanText(_ s: String) -> String {
         String(s.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTextLength))
     }

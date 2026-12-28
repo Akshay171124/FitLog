@@ -180,6 +180,8 @@ enum EstimateFlow {
             let estimate = try await estimator.estimate(text)
             // The model can finish just as the user leaves; never write numbers they didn't see.
             guard !Task.isCancelled else { return .dropped }
+            // Any estimator's numbers pass this gate; the extras form turns them into Int.
+            guard FoodEstimateRules.withinLimits(estimate.totals) else { return .failed }
             apply(estimate.totals)
             return .done(estimate)
         } catch is CancellationError {

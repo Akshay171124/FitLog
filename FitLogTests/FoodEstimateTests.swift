@@ -180,6 +180,21 @@ struct FoodEstimateTests {
         #expect(applied.count == 1)
     }
 
+    @MainActor @Test func flowRejectsTotalsOutsideTheLimits() async {
+        let bad = [Macros(kcal: .nan, p: 1, c: 1, f: 1),
+                   Macros(kcal: 1e20, p: 1, c: 1, f: 1),     // would crash Int(kcal) in the extras form
+                   Macros(kcal: 6_005, p: 1, c: 1, f: 1),
+                   Macros(kcal: 100, p: -5, c: 1, f: 1),
+                   Macros(kcal: 100, p: 1, c: .infinity, f: 1)]
+        for totals in bad {
+            let applied = AppliedCount()
+            let estimator = FixedEstimator(result: FoodEstimate(items: [], totals: totals, summary: "x"))
+            let outcome = await EstimateFlow.run("roti", with: estimator) { _ in applied.count += 1 }
+            #expect(outcome == .failed, "\(totals)")
+            #expect(applied.count == 0, "\(totals)")
+        }
+    }
+
     // MARK: The Estimate button's state
 
     @MainActor @Test func secondStartWhileRunningIsIgnored() async throws {
@@ -309,6 +324,12 @@ private struct GatedEstimator: FoodEstimator {
         await gate.wait()
         return FoodEstimateRules.make(from: [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)])!
     }
+}
+
+/// An estimator that answers with whatever it was given, checked or not.
+private struct FixedEstimator: FoodEstimator {
+    let result: FoodEstimate
+    func estimate(_ text: String) async throws -> FoodEstimate { result }
 }
 
 @MainActor private final class AppliedCount {
