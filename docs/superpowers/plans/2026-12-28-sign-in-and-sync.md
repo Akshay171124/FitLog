@@ -342,8 +342,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     - `protocol IDTokenSource: Sendable { func idToken() async throws -> String; func invalidate() async }`
     - `actor AuthTokens: IDTokenSource { init(refreshToken: String, idToken: IDToken?, api: FirebaseAuthAPI, now: @escaping @Sendable () -> Date, onRotate: @escaping @Sendable (String) -> Void) }`. It returns the cached token while fresh. Otherwise it refreshes once, sharing a single in-flight refresh between concurrent callers. When the refresh token changes it calls `onRotate`, and it rethrows `AuthError`.
   - **Vault:**
-    - `protocol SessionVault: Sendable { func load() -> StoredSession?; func save(_ s: StoredSession) throws; func delete() }`
-    - `struct KeychainVault: SessionVault { let service: String }`: generic password, account `"session"`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, JSON data.
+    - `protocol SessionVault: Sendable { func load() -> StoredSession?; func save(_ s: StoredSession) throws; func delete() throws }`
+    - `struct KeychainVault: SessionVault { let service: String }`: generic password, account `"session"`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, JSON data. `delete()` treats `errSecItemNotFound` as success and throws on any other failure. `load()` returns nil when absent and logs any other failure status or a decode failure with `os.Logger` (status code only, never the data).
 - Test helpers:
   - `final class FakeVault: SessionVault, @unchecked Sendable`, in memory.
   - `final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable`, with queued results and recorded calls, used by Task 8.
@@ -617,7 +617,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     - `struct AdoptQuestion: Equatable { let dayCount: Int; let email: String; let differing: Int }`
     - `enum AdoptChoice: Equatable { case skip, add(keepPhone: Bool) }`
     - `struct PlanDraft: Equatable { var numbers: PlanNumbers; let startChoices: [String]; let isNew: Bool }`
-    - `enum SignOutResult: Equatable { case done, unsentChanges }`
+    - `enum SignOutResult: Equatable { case done, unsentChanges, failed }`
     - `enum DeleteResult: Equatable { case done, failed }`
   - **`Session`:** `@MainActor final class Session: ObservableObject`
     - State: `@Published private(set) var phase: SessionPhase`, `@Published private(set) var user: FirebaseUser?`, `private(set) var store: Store?`, `private(set) var sync: SyncEngine?`
@@ -641,12 +641,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     - `func savePlan(_ numbers: PlanNumbers) async`: `planBox.set`, then `sync.savePlan`, then `store.refreshAll()`; `.needsPlan` → `.ready`.
     - `func signOut(force: Bool) async -> SignOutResult`
       - Tries `uploadPending()`. With pending left and `!force` → `.unsentChanges`.
-      - Otherwise: remove the account folder, `vault.delete()`, `planBox.set(.fromBuild(startKey: originalStartKey))`, clear `store`/`sync`/`user`, `.signedOut(nil)`.
+      - Otherwise: `try vault.delete()` first. If it throws → `.failed`, and nothing else changes (still signed in). Then remove the account folder, `planBox.set(.fromBuild(startKey: originalStartKey))`, clear `store`/`sync`/`user`, `.signedOut(nil)`.
+    - Session code maps any error that isn't an `AuthError`, `RemoteError` or `GoogleSignInError` (for example a raw `URLError` or `CancellationError` from the transport) to its generic failure path, never to a crash or a hang.
     - `func deleteAccount(authenticate: (URL, String) async throws -> URL) async -> DeleteResult`
-      - Order: `remote.deleteEverything()`, then `auth.deleteAccount`, then local cleanup as in sign-out.
+      - Order: `remote.deleteEverything()`, then `auth.deleteAccount`, then local cleanup as in sign-out, except that a failing `vault.delete()` is ignored here (the account is gone, so its refresh token is dead).
       - On `.credentialTooOld`, run Google and Firebase sign-in again through `authenticate` and retry the delete once.
       - Any failure → `.failed`, still signed in.
-    - `func handleSessionRejected()`: wired to `sync.onSessionRejected`. It runs `vault.delete()`, keeps the account folder, clears `store`/`sync`, resets `planBox`, and goes to `.signedOut(.sessionEnded)`. Signing in again as the same uid reuses the folder.
+    - `func handleSessionRejected()`: wired to `sync.onSessionRejected`. It runs `try? vault.delete()` (the token is already dead), keeps the account folder, clears `store`/`sync`, resets `planBox`, and goes to `.signedOut(.sessionEnded)`. Signing in again as the same uid reuses the folder.
     - `func appBecameActive() async` and `func appWentToBackground()`: sync triggers, used by Task 9.
 
 - [ ] **Step 1: Write the failing tests** in `SessionTests.swift`.
@@ -675,6 +676,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - **Plan and sign-out:**
     - `savePlanSetsTheBoxCachesAndUploads`.
     - `signOutWithUnsentChangesAsksFirst`: offline plus a pending edit → `.unsentChanges`; nothing is removed.
+    - `signOutWhenTheKeychainWontDeleteReportsFailure`: `FakeVault` set to fail `delete` → `.failed`; the folder, `store` and phase are unchanged.
     - `forcedSignOutClearsEverything`: the folder is gone, the vault is empty, `planBox.current == .fromBuild(startKey: "2026-12-28")`, `.signedOut(nil)`.
   - **Rejected sessions:**
     - `rejectedSessionKeepsLocalCopy` (Review Focus 5): `handleSessionRejected()` → `.signedOut(.sessionEnded)`, the folder still exists, and the vault is empty. Signing in again as the same uid → `store.days` still holds the local day.
@@ -733,7 +735,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     - `.waiting` → "Waiting for a connection. Your changes are safe on this phone."
     - `.failed` → "Couldn’t reach your account" with "Try again"
   - Rows: "Your plan", "Sign out", "Delete account".
-  - **Sign out:** on `.unsentChanges`, the confirmation "Some changes haven’t reached your account yet. Sign out anyway and lose them on this phone?" with "Sign out" (destructive) and "Cancel".
+  - **Sign out:** on `.failed`, "Couldn’t sign out. Try again." On `.unsentChanges`, the confirmation "Some changes haven’t reached your account yet. Sign out anyway and lose them on this phone?" with "Sign out" (destructive) and "Cancel".
   - **Delete account:** confirmation "Delete your account? This removes your log and plan from your account and this iPhone. Export a backup first if you might want it." with "Delete account" (destructive) and "Cancel". `.failed` shows "Couldn’t delete your account. Try again."
 
 `firebase/firestore.rules` (exact):
