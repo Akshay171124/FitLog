@@ -116,16 +116,42 @@ struct EstimateControl<Field: View>: View {
         phase = .running
         hideKeyboard()
         task = Task {
-            do {
-                let estimate = try await estimator.estimate(current)
-                onEstimate(estimate.totals)
+            switch await EstimateFlow.run(current, with: estimator, apply: onEstimate) {
+            case .done(let estimate):
                 phase = .done(estimate.summary)
                 AccessibilityNotification.Announcement("Estimated \(fmt(estimate.totals.kcal)) calories").post()
-            } catch is CancellationError {
+            case .failed:
+                phase = .failed
+            case .dropped:
                 phase = .idle
-            } catch {
-                phase = Task.isCancelled ? .idle : .failed
             }
+        }
+    }
+}
+
+/// How one estimate run ends.
+enum EstimateOutcome: Equatable {
+    /// The totals were handed to the parent.
+    case done(FoodEstimate)
+    case failed
+    /// The caller left (task cancelled); nothing was handed over.
+    case dropped
+}
+
+/// Runs an estimate and hands the totals over. Outside the view so it can be tested.
+@MainActor
+enum EstimateFlow {
+    static func run(_ text: String, with estimator: any FoodEstimator, apply: (Macros) -> Void) async -> EstimateOutcome {
+        do {
+            let estimate = try await estimator.estimate(text)
+            // The model can finish just as the user leaves; never write numbers they didn't see.
+            guard !Task.isCancelled else { return .dropped }
+            apply(estimate.totals)
+            return .done(estimate)
+        } catch is CancellationError {
+            return .dropped
+        } catch {
+            return Task.isCancelled ? .dropped : .failed
         }
     }
 }

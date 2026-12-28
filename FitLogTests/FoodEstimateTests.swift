@@ -142,6 +142,31 @@ struct FoodEstimateTests {
         }
     }
 
+    // MARK: Handing the result over
+
+    @MainActor @Test func resultArrivingAfterCancelIsDropped() async throws {
+        let gate = Gate()
+        let applied = AppliedCount()
+        let task = Task { @MainActor in
+            await EstimateFlow.run("roti", with: GatedEstimator(gate: gate)) { _ in applied.count += 1 }
+        }
+        while !(await gate.isWaiting) { try await Task.sleep(for: .milliseconds(10)) }
+        task.cancel()          // the user left while the model was finishing
+        await gate.open()      // the answer arrives anyway
+        #expect(await task.value == .dropped)
+        #expect(applied.count == 0)
+    }
+
+    @MainActor @Test func flowHandsOverTheTotals() async {
+        let gate = Gate()
+        await gate.open()
+        let applied = AppliedCount()
+        let outcome = await EstimateFlow.run("roti", with: GatedEstimator(gate: gate)) { _ in applied.count += 1 }
+        guard case .done(let e) = outcome else { Issue.record("got \(outcome)"); return }
+        #expect(e.summary == "Roti, 2")
+        #expect(applied.count == 1)
+    }
+
     // MARK: Instructions
 
     @Test func instructionsIncludeTheTable() {
@@ -169,4 +194,35 @@ private actor CallLog {
         attempts.append(attempt)
         texts.append(text)
     }
+}
+
+/// Holds the fake model's answer until the test opens it. Ignores cancellation,
+/// like a run that is already past its last check.
+private actor Gate {
+    private var opened = false
+    private var waiter: CheckedContinuation<Void, Never>?
+    var isWaiting: Bool { waiter != nil }
+
+    func wait() async {
+        if opened { return }
+        await withCheckedContinuation { waiter = $0 }
+    }
+
+    func open() {
+        opened = true
+        waiter?.resume()
+        waiter = nil
+    }
+}
+
+private struct GatedEstimator: FoodEstimator {
+    let gate: Gate
+    func estimate(_ text: String) async throws -> FoodEstimate {
+        await gate.wait()
+        return FoodEstimateRules.make(from: [EstimatedItem(name: "Roti", amount: "2", p: 6, c: 36, f: 7)])!
+    }
+}
+
+@MainActor private final class AppliedCount {
+    var count = 0
 }
