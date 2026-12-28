@@ -1,6 +1,5 @@
 name: FitLog
 options:
-  bundleIdPrefix: com.yourname
   deploymentTarget:
     iOS: "17.0"
 settings:
@@ -17,16 +16,17 @@ targets:
     scheme:
       testTargets:
         - FitLogTests
+    configFiles:
+      Debug: Config/FitLog.xcconfig
+      Release: Config/FitLog.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.fitlog
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: FitLog
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
   FitLogTests:
     type: bundle.unit-test
     platform: iOS
@@ -36,4 +36,5 @@ targets:
       - target: FitLog
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.fitlog.tests
         GENERATE_INFOPLIST_FILE: YES

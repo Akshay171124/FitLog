@@ -27,7 +27,7 @@ open FitLog.xcodeproj
 
 `project.yml` is untested. If XcodeGen fails or the scheme is missing, fix the spec or fall back to the manual Xcode steps in `README.md` (new SwiftUI App project, delete the template files, add the files in `FitLog/`).
 
-Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and a unique `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, or set them once in Xcode under Signing & Capabilities. Free provisioning expires after 7 days; rebuilding with the same bundle ID and team keeps the user's data. Never change the bundle ID casually: a new ID means a new app container and an empty log.
+Device install uses a free Apple ID (Personal Team). The repo is public, so the team ID and real bundle ID live in `Config/Signing.xcconfig`, which git ignores (copy `Config/Signing.example.xcconfig`). `Config/FitLog.xcconfig` holds the placeholders and includes it when present; `project.yml` must not set either value, or it would override the file. Don't set them in Xcode either: `xcodegen generate` throws that away. Free provisioning expires after 7 days; rebuilding with the same bundle ID and team keeps the user's data. Never change the bundle ID casually: a new ID means a new app container and an empty log.
 
 ## Constraints
 

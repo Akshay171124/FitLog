@@ -1,0 +1,5 @@
+// Copy to Signing.xcconfig in this folder for device installs. Git ignores that copy.
+// DEVELOPMENT_TEAM: your Personal Team ID (Xcode > Settings > Accounts).
+// PRODUCT_BUNDLE_IDENTIFIER: choose once and keep it. A new ID installs a new, empty app.
+DEVELOPMENT_TEAM = ABCDE12345
+PRODUCT_BUNDLE_IDENTIFIER = com.example.fitlog

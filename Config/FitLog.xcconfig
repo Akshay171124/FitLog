@@ -1,0 +1,6 @@
+// Signing for the FitLog app target.
+// These placeholders are enough for the simulator. To install on an iPhone, copy
+// Signing.example.xcconfig to Signing.xcconfig (git-ignored) and fill it in.
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.fitlog
+DEVELOPMENT_TEAM =
+#include? "Signing.xcconfig"
