@@ -1,0 +1,608 @@
+import AuthenticationServices
+import Foundation
+import Testing
+@testable import FitLog
+
+private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+@MainActor
+struct SessionTests {
+    /// Stands in for Google's sign-in sheet: answers with a code and the state from the URL it was given.
+    @MainActor
+    final class Authenticator {
+        var calls = 0
+        var error: Error?
+
+        func answer(_ url: URL, _ scheme: String) async throws -> URL {
+            calls += 1
+            if let error { throw error }
+            let state = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "state" }?.value ?? ""
+            return URL(string: "\(testConfig.googleRedirectURI)?state=\(state)&code=abc")!
+        }
+    }
+
+    /// Fakes and temp folders for one test. Nothing here touches the Keychain, the network or `ActivePlan`.
+    @MainActor
+    final class Env {
+        let folder = StoreTests.Folder()
+        let auth = FakeAuth()
+        let vault = FakeVault()
+        let planBox = PlanBox(.placeholders)
+        let authenticator = Authenticator()
+        var config: AppConfig? = testConfig
+        var isTestHost = false
+        private var remotes: [String: FakeRemote] = [:]
+
+        var accountsRoot: URL { folder.url.appendingPathComponent("Accounts") }
+        var documents: URL { folder.url.appendingPathComponent("Documents") }
+        var legacyURL: URL { documents.appendingPathComponent("daily-log.json") }
+        var keptLegacyURL: URL { documents.appendingPathComponent("daily-log-before-sign-in.json") }
+
+        func remote(_ uid: String) -> FakeRemote {
+            if let r = remotes[uid] { return r }
+            let r = FakeRemote()
+            remotes[uid] = r
+            return r
+        }
+
+        func files(_ uid: String) -> AccountFiles { AccountFiles(root: accountsRoot, uid: uid) }
+
+        func deps() -> SessionDeps {
+            SessionDeps(config: config, auth: auth, google: FakeGoogle(),
+                        makeRemote: { [unowned self] uid, _ in self.remote(uid) },
+                        vault: vault, accountsRoot: accountsRoot, legacyFileURL: legacyURL, planBox: planBox,
+                        today: { "2027-03-10" }, now: { t0 }, isTestHost: isTestHost)
+        }
+
+        func authenticate(_ url: URL, _ scheme: String) async throws -> URL {
+            try await authenticator.answer(url, scheme)
+        }
+
+        /// A session left by an earlier launch: the vault entry and the account folder.
+        func storeSession(_ uid: String, profile: PlanNumbers? = nil) throws {
+            let user = SessionTests.user(uid)
+            try vault.save(StoredSession(user: user, refreshToken: "r-\(uid)"))
+            let files = files(uid)
+            try FileManager.default.createDirectory(at: files.folder, withIntermediateDirectories: true)
+            try JSONEncoder().encode(user).write(to: files.account)
+            if let profile {
+                try JSONEncoder().encode(RemoteProfile(plan: profile, updatedAt: t0)).write(to: files.profile)
+            }
+        }
+
+        func writeLegacy(_ days: [DayLog]) throws {
+            try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+            try Backup.encoder().encode(Backup(version: 1, exportedAt: t0, days: days)).write(to: legacyURL)
+        }
+    }
+
+    static func user(_ uid: String, email: String = "a@b.c") -> FirebaseUser {
+        FirebaseUser(uid: uid, email: email, displayName: "A")
+    }
+
+    static func result(_ uid: String, email: String = "a@b.c", idToken: String? = nil) -> SignInResult {
+        SignInResult(session: StoredSession(user: user(uid, email: email), refreshToken: "r-\(uid)"),
+                     idToken: IDToken(value: idToken ?? "id-\(uid)", expiresAt: t0.addingTimeInterval(3600)))
+    }
+
+    func day(_ key: String, water: Int) -> DayLog {
+        var d = DayLog(date: key)
+        d.water = water
+        return d
+    }
+
+    func record(_ key: String, water: Int) throws -> DayRecord {
+        DayRecord(key: key, json: try DayCodec.json(day(key, water: water)), editedAt: t0, savedAt: nil)
+    }
+
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) }
+
+    func makeSession(_ env: Env) -> Session {
+        let session = Session(deps: env.deps())
+        session.start()
+        return session
+    }
+
+    func signIn(_ session: Session, _ env: Env, uid: String = "u1", email: String = "a@b.c") async {
+        env.auth.queueSignIn(.success(Self.result(uid, email: email)))
+        await session.signIn(authenticate: env.authenticate)
+    }
+
+    /// Waits for the sync that `start()` runs in the background to give up offline,
+    /// so it never writes after the test's folder is gone.
+    func waitForLaunchSync(_ session: Session) async {
+        var tries = 0
+        while session.sync?.status != .waiting && tries < 400 {
+            tries += 1
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    var newDraft: PlanDraft {
+        PlanDraft(numbers: .fromBuild(startKey: "2027-03-08"),
+                  startChoices: PlanNumbers.startChoices(today: "2027-03-10", adoptedLog: false), isNew: true)
+    }
+
+    var accountPlan: PlanNumbers {
+        var plan = PlanNumbers.placeholders
+        plan.kcal = 1700
+        plan.startKey = "2027-01-04"
+        return plan
+    }
+
+    // MARK: Launch
+
+    @Test func testHostTouchesNothing() throws {
+        #expect(AppEnvironment.isTestHost)
+        let env = Env()
+        env.isTestHost = true
+        try env.storeSession("u1", profile: accountPlan)
+        let loadsBefore = env.vault.loadCalls
+        let session = makeSession(env)
+        #expect(session.phase == .signedOut(nil))
+        #expect(env.vault.loadCalls == loadsBefore)
+        #expect(env.auth.signInCalls == 0)
+        #expect(env.auth.refreshCalls == 0)
+        #expect(env.remote("u1").calls == 0)
+        #expect(session.store == nil)
+        #expect(env.planBox.current == .placeholders)
+    }
+
+    @Test func noConfigShowsNotSetUp() {
+        let env = Env()
+        env.config = nil
+        let session = makeSession(env)
+        #expect(session.phase == .signedOut(.notConfigured))
+        #expect(env.vault.loadCalls == 0)
+    }
+
+    @Test func storedSessionOpensReadyWithoutNetwork() async throws {
+        let env = Env()
+        var plan = PlanNumbers.placeholders
+        plan.kcal = 1800
+        try env.storeSession("u1", profile: plan)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        #expect(session.phase == .ready)
+        #expect(env.planBox.current.kcal == 1800)
+        #expect(session.user?.uid == "u1")
+        #expect(session.store != nil)
+        // The sync runs in the background, after start() has returned.
+        #expect(env.remote("u1").calls == 0)
+        await waitForLaunchSync(session)
+        #expect(env.remote("u1").calls > 0)
+        #expect(session.phase == .ready)
+    }
+
+    @Test func storedSessionWithoutProfileNeedsPlan() async throws {
+        let env = Env()
+        try env.storeSession("u1")
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.store != nil)
+        await waitForLaunchSync(session)
+        #expect(session.sync?.status == .waiting)
+    }
+
+    @Test func storedSessionWithoutItsFolderSignsOut() throws {
+        // The Keychain outlives a deleted app; its folder doesn't.
+        let env = Env()
+        try env.vault.save(StoredSession(user: Self.user("u1"), refreshToken: "r-u1"))
+        let session = makeSession(env)
+        #expect(session.phase == .signedOut(nil))
+        #expect(env.vault.load() == nil)
+        #expect(session.store == nil)
+        #expect(!exists(env.files("u1").folder))
+    }
+
+    // MARK: Sign-in
+
+    @Test func newAccountGoesToPlanWithBuildPrefill() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .needsPlan(newDraft))
+        #expect(env.vault.load() == Self.result("u1").session)
+        #expect(env.auth.signInTokens == ["gid"])
+        #expect(env.files("u1").readAccount() == Self.user("u1"))
+        #expect(session.user == Self.user("u1"))
+        #expect(session.store != nil)
+    }
+
+    @Test func existingAccountDownloadsAndIsReady() async throws {
+        let env = Env()
+        let remote = env.remote("u1")
+        remote.profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        remote.served = try ["2027-01-04", "2027-01-05", "2027-01-06"].map { try record($0, water: 2) }
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .ready)
+        #expect(session.store?.days.count == 3)
+        #expect(env.planBox.current == accountPlan)
+        #expect(env.files("u1").readProfile()?.plan == accountPlan)
+    }
+
+    @Test func cancelledSignInIsQuiet() async {
+        let env = Env()
+        env.authenticator.error = GoogleSignInError.cancelled
+        let session = makeSession(env)
+        await session.signIn(authenticate: env.authenticate)
+        #expect(session.phase == .signedOut(nil))
+        #expect(env.vault.load() == nil)
+        #expect(env.auth.signInCalls == 0)
+    }
+
+    @Test func offlineSignInSaysSo() async {
+        let env = Env()
+        env.auth.queueSignIn(.failure(AuthError.offline))
+        let session = makeSession(env)
+        await session.signIn(authenticate: env.authenticate)
+        #expect(session.phase == .signedOut(.offline))
+        #expect(env.vault.load() == nil)
+        #expect(!exists(env.files("u1").folder))
+    }
+
+    @Test func failureAfterSavingUndoesTheSignIn() async {
+        let env = Env()
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .signedOut(.offline))
+        #expect(env.vault.load() == nil)
+        #expect(!exists(env.files("u1").folder))
+        #expect(session.store == nil)
+        #expect(session.sync == nil)
+        #expect(session.user == nil)
+    }
+
+    @Test func failedSignInKeepsAnEarlierCopy() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.store?.update("2027-01-04") { $0.water = 5 }
+        session.handleSessionRejected()
+        env.remote("u1").offline = true
+        await signIn(session, env)
+        #expect(session.phase == .signedOut(.offline))
+        #expect(env.vault.load() == nil)
+        #expect(try Store.readDays(at: env.files("u1").log).first?.water == 5)
+    }
+
+    @Test func otherErrorsMapWithoutCrashing() async {
+        let cases: [(Error, SignInMessage?)] = [
+            (URLError(.badServerResponse), .failed),
+            (GoogleSignInError.stateMismatch, .failed),
+            (NetError.offline, .offline),
+            (ASWebAuthenticationSessionError(.canceledLogin), nil),
+            (CancellationError(), nil),
+        ]
+        let env = Env()
+        let session = makeSession(env)
+        for (error, message) in cases {
+            env.authenticator.error = error
+            await session.signIn(authenticate: env.authenticate)
+            #expect(session.phase == .signedOut(message), "\(error)")
+        }
+        #expect(env.vault.load() == nil)
+    }
+
+    @Test func signInWithoutConfigSaysNotSetUp() async {
+        let env = Env()
+        env.config = nil
+        let session = makeSession(env)
+        await session.signIn(authenticate: env.authenticate)
+        #expect(session.phase == .signedOut(.notConfigured))
+        #expect(env.authenticator.calls == 0)
+        #expect(env.auth.signInCalls == 0)
+    }
+
+    // MARK: Adopting the legacy log
+
+    @Test func legacyLogAsksToAdopt() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .adopt(AdoptQuestion(dayCount: 2, email: "a@b.c", differing: 0)))
+        #expect(exists(env.legacyURL))
+    }
+
+    @Test func adoptAddsDaysMarksPendingAndKeepsOldFile() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        let bytes = try Data(contentsOf: env.legacyURL)
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.answerAdopt(.add(keepPhone: true))
+        #expect(session.store?.days.keys.sorted() == ["2027-01-04", "2027-01-05"])
+        #expect(session.sync?.hasPendingChanges == true)
+        #expect(!exists(env.legacyURL))
+        #expect(try Data(contentsOf: env.keptLegacyURL) == bytes)
+        // Saved to the account's log right away, not only in memory.
+        #expect(try Store.readDays(at: env.files("u1").log).count == 2)
+    }
+
+    @Test func newAccountAfterAdoptStartsOnOriginalDate() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.answerAdopt(.add(keepPhone: true))
+        guard case .needsPlan(let draft) = session.phase else {
+            Issue.record("Expected the plan screen, got \(session.phase)")
+            return
+        }
+        #expect(draft.numbers.startKey == "2026-12-28")
+        #expect(draft.startChoices.first == "2026-12-28")
+        #expect(draft.isNew)
+    }
+
+    @Test func adoptKeepingTheAccountVersionSkipsDifferingDays() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        env.remote("u1").served = [try record("2027-01-05", water: 7)]
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .adopt(AdoptQuestion(dayCount: 2, email: "a@b.c", differing: 1)))
+        await session.answerAdopt(.add(keepPhone: false))
+        #expect(session.store?.days["2027-01-04"]?.water == 1)
+        #expect(session.store?.days["2027-01-05"]?.water == 7)
+    }
+
+    @Test func declineAdoptKeepsTheOldFileAndAddsNothing() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1), day("2027-01-05", water: 2)])
+        let bytes = try Data(contentsOf: env.legacyURL)
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.answerAdopt(.skip)
+        #expect(session.store?.days.isEmpty == true)
+        #expect(session.sync?.hasPendingChanges == false)
+        #expect(!exists(env.legacyURL))
+        #expect(try Data(contentsOf: env.keptLegacyURL) == bytes)
+        #expect(session.phase == .needsPlan(newDraft))
+    }
+
+    @Test func legacyLogWithoutValidDaysIsLeftAlone() async throws {
+        let env = Env()
+        try FileManager.default.createDirectory(at: env.documents, withIntermediateDirectories: true)
+        try Data("not a log".utf8).write(to: env.legacyURL)
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .needsPlan(newDraft))
+        #expect(exists(env.legacyURL))
+        #expect(!exists(env.keptLegacyURL))
+    }
+
+    @Test func answersOutsideTheirQuestionDoNothing() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.answerAdopt(.add(keepPhone: true))
+        await session.answerDiscard(false)
+        #expect(session.phase == .needsPlan(newDraft))
+        #expect(env.vault.load() != nil)
+    }
+
+    // MARK: Plan and sign-out
+
+    @Test func savePlanSetsTheBoxCachesAndUploads() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        var numbers = PlanNumbers.placeholders
+        numbers.startKey = "2027-03-08"
+        numbers.kcal = 1900
+        let revision = session.store?.revision ?? -1
+        await session.savePlan(numbers)
+        #expect(env.planBox.current == numbers)
+        #expect(env.files("u1").readProfile()?.plan == numbers)
+        #expect(env.remote("u1").profile?.plan == numbers)
+        #expect(session.phase == .ready)
+        #expect(session.store?.revision == revision + 1)
+    }
+
+    @Test func signOutWithUnsentChangesAsksFirst() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        env.remote("u1").offline = true
+        session.store?.update("2027-01-04") { $0.water = 3 }
+        let phase = session.phase
+        #expect(await session.signOut(force: false) == .unsentChanges)
+        #expect(exists(env.files("u1").folder))
+        #expect(env.vault.load() != nil)
+        #expect(session.store != nil)
+        #expect(session.phase == phase)
+    }
+
+    @Test func signOutWhenTheKeychainWontDeleteReportsFailure() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        env.vault.failDelete = true
+        let phase = session.phase
+        let store = session.store
+        #expect(await session.signOut(force: false) == .failed)
+        #expect(exists(env.files("u1").folder))
+        #expect(session.store === store)
+        #expect(session.phase == phase)
+        #expect(env.vault.load() != nil)
+    }
+
+    @Test func forcedSignOutClearsEverything() async {
+        let env = Env()
+        env.remote("u1").profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(env.planBox.current == accountPlan)
+        env.remote("u1").offline = true
+        session.store?.update("2027-01-04") { $0.water = 3 }
+        #expect(await session.signOut(force: true) == .done)
+        #expect(!exists(env.files("u1").folder))
+        #expect(env.vault.load() == nil)
+        #expect(env.planBox.current == .fromBuild(startKey: "2026-12-28"))
+        #expect(session.phase == .signedOut(nil))
+        #expect(session.store == nil)
+        #expect(session.sync == nil)
+        #expect(session.user == nil)
+    }
+
+    @Test func backgroundSavesTheLogAndUploads() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.store?.update("2027-01-04") { $0.water = 4 }
+        session.appWentToBackground()
+        #expect(try Store.readDays(at: env.files("u1").log).first?.water == 4)
+        var tries = 0
+        while env.remote("u1").saved["2027-01-04"] == nil && tries < 400 {
+            tries += 1
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(env.remote("u1").saved["2027-01-04"] != nil)
+    }
+
+    // MARK: Rejected sessions
+
+    @Test func rejectedSessionKeepsLocalCopy() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.store?.update("2027-01-04") { $0.water = 5 }
+        session.handleSessionRejected()
+        #expect(session.phase == .signedOut(.sessionEnded))
+        #expect(exists(env.files("u1").folder))
+        #expect(env.vault.load() == nil)
+        #expect(session.store == nil)
+        #expect(env.planBox.current == .fromBuild(startKey: "2026-12-28"))
+
+        await signIn(session, env)
+        #expect(session.store?.days["2027-01-04"]?.water == 5)
+    }
+
+    @Test func syncRejectionSignsOut() async {
+        let env = Env()
+        env.remote("u1").profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .ready)
+        env.remote("u1").failure = .sessionRejected
+        await session.appBecameActive()
+        #expect(session.phase == .signedOut(.sessionEnded))
+        #expect(exists(env.files("u1").folder))
+        #expect(env.vault.load() == nil)
+    }
+
+    @Test func differentAccountAsksBeforeRemovingKeptCopy() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env, uid: "u0", email: "zero@b.c")
+        session.handleSessionRejected()
+        await signIn(session, env, uid: "u1", email: "a@b.c")
+        #expect(session.phase == .confirmDiscard(email: "zero@b.c"))
+        await session.answerDiscard(false)
+        #expect(session.phase == .signedOut(nil))
+        #expect(exists(env.files("u0").folder))
+        #expect(!exists(env.files("u1").folder))
+        #expect(env.vault.load() == nil)
+    }
+
+    @Test func removingTheKeptCopyContinuesSignIn() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env, uid: "u0", email: "zero@b.c")
+        session.handleSessionRejected()
+        await signIn(session, env, uid: "u1", email: "a@b.c")
+        await session.answerDiscard(true)
+        #expect(!exists(env.files("u0").folder))
+        #expect(session.phase == .needsPlan(newDraft))
+        #expect(env.vault.load()?.user.uid == "u1")
+    }
+
+    // MARK: Delete account
+
+    @Test func deleteRemovesRemoteThenAccountThenLocal() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        let folder = env.files("u1").folder
+        let log = EventLog()
+        @Sendable func folderExists() -> Bool { FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
+        env.remote("u1").onDeleteEverything = { log.add("deleteEverything, folder \(folderExists())") }
+        env.auth.onDeleteAccount = { log.add("deleteAccount, folder \(folderExists())") }
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .done)
+        log.add("after, folder \(folderExists())")
+        #expect(log.events == ["deleteEverything, folder true", "deleteAccount, folder true", "after, folder false"])
+        #expect(env.auth.deletedIDTokens == ["id-u1"])
+        #expect(session.phase == .signedOut(nil))
+        #expect(env.vault.load() == nil)
+        #expect(session.store == nil)
+    }
+
+    @Test func deleteWithAnOldSignInReauthenticatesOnce() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.auth.queueSignIn(.success(Self.result("u1", idToken: "id-fresh")))
+        let log = EventLog()
+        env.remote("u1").onDeleteEverything = { log.add("deleteEverything") }
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .done)
+        #expect(env.authenticator.calls == 2)
+        #expect(env.auth.deletedIDTokens == ["id-u1", "id-fresh"])
+        #expect(log.events == ["deleteEverything"])
+        #expect(session.phase == .signedOut(nil))
+    }
+
+    @Test func failedDeleteStaysSignedIn() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        let phase = session.phase
+        env.remote("u1").offline = true
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(env.auth.deleteCalls == 0)
+        #expect(session.phase == phase)
+        #expect(session.store != nil)
+        #expect(env.vault.load() != nil)
+        #expect(exists(env.files("u1").folder))
+    }
+
+    @Test func reauthenticatingAsAnotherAccountFailsTheDelete() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        env.auth.queueDelete(.failure(AuthError.credentialTooOld))
+        env.auth.queueSignIn(.success(Self.result("u2")))
+        #expect(await session.deleteAccount(authenticate: env.authenticate) == .failed)
+        #expect(env.auth.deletedIDTokens == ["id-u1"])
+        #expect(env.vault.load()?.user.uid == "u1")
+        #expect(session.user?.uid == "u1")
+        #expect(!exists(env.files("u2").folder))
+        #expect(exists(env.files("u1").folder))
+    }
+
+    // MARK: Account files
+
+    @Test func accountFilesListOtherAccountsAndRemove() throws {
+        let env = Env()
+        let fm = FileManager.default
+        for uid in ["u1", "u2", "u3"] {
+            try fm.createDirectory(at: env.files(uid).folder, withIntermediateDirectories: true)
+        }
+        try Data().write(to: env.accountsRoot.appendingPathComponent("stray.json"))
+        #expect(AccountFiles.otherAccounts(root: env.accountsRoot, except: "u1") == ["u2", "u3"])
+        try env.files("u2").remove()
+        #expect(AccountFiles.otherAccounts(root: env.accountsRoot, except: "u1") == ["u3"])
+        #expect(throws: Never.self) { try env.files("u2").remove() }
+        #expect(AccountFiles.otherAccounts(root: env.folder.url.appendingPathComponent("none"), except: "u1").isEmpty)
+        let files = env.files("u1")
+        #expect(files.folder.lastPathComponent == "u1")
+        #expect(files.log.lastPathComponent == "daily-log.json")
+        #expect(files.profile.lastPathComponent == "profile.json")
+        #expect(files.account.lastPathComponent == "account.json")
+    }
+}

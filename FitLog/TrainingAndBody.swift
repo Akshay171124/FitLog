@@ -237,7 +237,7 @@ struct TrainingSection: View {
         .fixedSize()
     }
 
-    private func items(for session: Session) -> [ExerciseItem] {
+    private func items(for session: TrainingSession) -> [ExerciseItem] {
         session.exercises.enumerated().map { ExerciseItem(index: $0.offset, exercise: $0.element) }
     }
 }

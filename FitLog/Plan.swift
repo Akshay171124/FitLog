@@ -134,15 +134,15 @@ struct Exercise: Identifiable {
     var timed: Bool = false
 }
 
-struct Session {
+struct TrainingSession {
     let key: String
     let name: String
     let kind: SessionKind
     var exercises: [Exercise] = []
 }
 
-let sessionList: [Session] = [
-    Session(key: "lowerA", name: "Lower A: squat focus", kind: .lift, exercises: [
+let sessionList: [TrainingSession] = [
+    TrainingSession(key: "lowerA", name: "Lower A: squat focus", kind: .lift, exercises: [
         Exercise(id: "gsq", name: "Goblet squat", sets: 3, reps: "8-10", rest: "Rest 2 min"),
         Exercise(id: "drdl", name: "Dumbbell Romanian deadlift", sets: 3, reps: "10-12", rest: "Rest 90 sec"),
         Exercise(id: "rlunge", name: "Reverse lunge", sets: 2, reps: "8 each leg", rest: "Rest 90 sec"),
@@ -150,7 +150,7 @@ let sessionList: [Session] = [
         Exercise(id: "calf", name: "Standing calf raise", sets: 2, reps: "12-15", rest: "Rest 60 sec"),
         Exercise(id: "deadbug", name: "Dead bug", sets: 3, reps: "8 each side", rest: "Rest 45 sec", load: false)
     ]),
-    Session(key: "upperA", name: "Upper A: horizontal push and pull", kind: .lift, exercises: [
+    TrainingSession(key: "upperA", name: "Upper A: horizontal push and pull", kind: .lift, exercises: [
         Exercise(id: "dbbench", name: "Dumbbell bench press", sets: 3, reps: "8-10", rest: "Rest 2 min"),
         Exercise(id: "cablerow", name: "Seated cable row", sets: 3, reps: "10-12", rest: "Rest 90 sec"),
         Exercise(id: "incdb", name: "Incline dumbbell press", sets: 2, reps: "10-12", rest: "Rest 90 sec"),
@@ -159,7 +159,7 @@ let sessionList: [Session] = [
         Exercise(id: "pushdown", name: "Triceps pushdown", sets: 2, reps: "12", rest: "Superset with the curl"),
         Exercise(id: "dbcurl", name: "Dumbbell curl", sets: 2, reps: "12", rest: "Rest 60 sec after both")
     ]),
-    Session(key: "lowerB", name: "Lower B: hip and glute focus", kind: .lift, exercises: [
+    TrainingSession(key: "lowerB", name: "Lower B: hip and glute focus", kind: .lift, exercises: [
         Exercise(id: "legpress", name: "Leg press", sets: 3, reps: "10-12", rest: "Rest 2 min"),
         Exercise(id: "hipthrust", name: "Hip thrust", sets: 3, reps: "10-12", rest: "Rest 90 sec"),
         Exercise(id: "backext", name: "45° back extension", sets: 3, reps: "12", rest: "Rest 90 sec"),
@@ -167,7 +167,7 @@ let sessionList: [Session] = [
         Exercise(id: "legext", name: "Leg extension", sets: 2, reps: "12-15", rest: "Rest 60 sec"),
         Exercise(id: "sideplank", name: "Side plank", sets: 3, reps: "20-30 sec each side", rest: "Rest 45 sec", load: false, timed: true)
     ]),
-    Session(key: "upperB", name: "Upper B: vertical push and pull", kind: .lift, exercises: [
+    TrainingSession(key: "upperB", name: "Upper B: vertical push and pull", kind: .lift, exercises: [
         Exercise(id: "pulldown", name: "Lat pulldown", sets: 3, reps: "8-10", rest: "Rest 2 min"),
         Exercise(id: "dbohp", name: "Seated dumbbell shoulder press", sets: 3, reps: "8-10", rest: "Rest 2 min"),
         Exercise(id: "chestpress", name: "Machine chest press", sets: 2, reps: "10-12", rest: "Rest 90 sec"),
@@ -176,15 +176,15 @@ let sessionList: [Session] = [
         Exercise(id: "hammer", name: "Hammer curl", sets: 2, reps: "12", rest: "Superset with the extension"),
         Exercise(id: "ohext", name: "Overhead dumbbell triceps extension", sets: 2, reps: "12", rest: "Rest 60 sec after both")
     ]),
-    Session(key: "walk", name: "Rest day: walk and mobility", kind: .walk),
-    Session(key: "cardio", name: "Zone 2 cardio, 30 to 40 min", kind: .cardio),
-    Session(key: "rest", name: "Full rest", kind: .rest)
+    TrainingSession(key: "walk", name: "Rest day: walk and mobility", kind: .walk),
+    TrainingSession(key: "cardio", name: "Zone 2 cardio, 30 to 40 min", kind: .cardio),
+    TrainingSession(key: "rest", name: "Full rest", kind: .rest)
 ]
 
 // Index 0 is Sunday.
 let weekdayPlan = ["rest", "lowerA", "upperA", "walk", "lowerB", "upperB", "cardio"]
 
-func sessionFor(_ key: String) -> Session {
+func sessionFor(_ key: String) -> TrainingSession {
     sessionList.first { $0.key == key } ?? sessionList[sessionList.count - 1]
 }
 

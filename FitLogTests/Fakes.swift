@@ -71,6 +71,7 @@ final class FakeVault: SessionVault, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: StoredSession?
     private var _failDelete = false
+    private var _loadCalls = 0
 
     init(_ session: StoredSession? = nil) { stored = session }
 
@@ -80,7 +81,9 @@ final class FakeVault: SessionVault, @unchecked Sendable {
         set { lock.withLock { _failDelete = newValue } }
     }
 
-    func load() -> StoredSession? { lock.withLock { stored } }
+    var loadCalls: Int { lock.withLock { _loadCalls } }
+
+    func load() -> StoredSession? { lock.withLock { _loadCalls += 1; return stored } }
     func save(_ s: StoredSession) throws { lock.withLock { stored = s } }
     func delete() throws {
         try lock.withLock {
@@ -99,6 +102,16 @@ final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable {
     private var _signInTokens: [String] = []
     private var _refreshTokens: [String] = []
     private var _deletedIDTokens: [String] = []
+    private var _onDeleteAccount: (@Sendable () -> Void)?
+
+    /// An unqueued sign-in or refresh fails with this, so a test can't pass for the wrong reason.
+    static let nothingQueued = AuthError.server("FakeAuth: nothing queued")
+
+    /// Runs inside `deleteAccount`, before its result.
+    var onDeleteAccount: (@Sendable () -> Void)? {
+        get { lock.withLock { _onDeleteAccount } }
+        set { lock.withLock { _onDeleteAccount = newValue } }
+    }
 
     var signInCalls: Int { lock.withLock { _signInTokens.count } }
     var refreshCalls: Int { lock.withLock { _refreshTokens.count } }
@@ -116,7 +129,7 @@ final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable {
             _signInTokens.append(googleIDToken)
             return signInResults.isEmpty ? nil : signInResults.removeFirst()
         }
-        return try (next ?? .failure(AuthError.offline)).get()
+        return try (next ?? .failure(Self.nothingQueued)).get()
     }
 
     /// Suspends briefly so concurrent callers overlap.
@@ -126,14 +139,15 @@ final class FakeAuth: FirebaseAuthAPI, @unchecked Sendable {
             return refreshResults.isEmpty ? nil : refreshResults.removeFirst()
         }
         try await Task.sleep(for: .milliseconds(50))
-        return try (next ?? .failure(AuthError.offline)).get()
+        return try (next ?? .failure(Self.nothingQueued)).get()
     }
 
     func deleteAccount(idToken: String) async throws {
-        let next = lock.withLock { () -> Result<Void, Error>? in
+        let (next, hook) = lock.withLock { () -> (Result<Void, Error>?, (@Sendable () -> Void)?) in
             _deletedIDTokens.append(idToken)
-            return deleteResults.isEmpty ? nil : deleteResults.removeFirst()
+            return (deleteResults.isEmpty ? nil : deleteResults.removeFirst(), _onDeleteAccount)
         }
+        hook?()
         try (next ?? .success(())).get()
     }
 }
@@ -171,6 +185,7 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
     private var _inFlight = 0
     private var _maxInFlight = 0
     private var _onSaveDays: (@Sendable () async -> Void)?
+    private var _onDeleteEverything: (@Sendable () -> Void)?
 
     /// When true every call throws `.offline`.
     var offline: Bool {
@@ -195,8 +210,17 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
         get { lock.withLock { _onSaveDays } }
         set { lock.withLock { _onSaveDays = newValue } }
     }
+    /// Runs inside `deleteEverything`, after the offline and failure checks.
+    var onDeleteEverything: (@Sendable () -> Void)? {
+        get { lock.withLock { _onDeleteEverything } }
+        set { lock.withLock { _onDeleteEverything = newValue } }
+    }
     var saved: [String: DayUpload] { lock.withLock { _saved } }
-    var profile: RemoteProfile? { lock.withLock { _profile } }
+    /// The stored profile `fetchProfile` returns.
+    var profile: RemoteProfile? {
+        get { lock.withLock { _profile } }
+        set { lock.withLock { _profile = newValue } }
+    }
     var fetchSinces: [Date?] { lock.withLock { _fetchSinces } }
     var saveBatches: [[DayUpload]] { lock.withLock { _saveBatches } }
     var profileSaves: Int { lock.withLock { _profileSaves } }
@@ -255,6 +279,23 @@ final class FakeRemote: RemoteStore, @unchecked Sendable {
 
     func deleteEverything() async throws {
         try enter()
+        let hook = lock.withLock { _onDeleteEverything }
+        hook?()
         lock.withLock { _saved = [:]; _profile = nil; _served = [] }
     }
+}
+
+/// Google's token exchange, always answering with the ID token "gid".
+struct FakeGoogle: GoogleTokenExchanging {
+    func idToken(code: String, request: GoogleSignInRequest, config: AppConfig) async throws -> String { "gid" }
+}
+
+/// A lock-protected list of events, for checking the order of calls across fakes.
+final class EventLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _events: [String] = []
+
+    var events: [String] { lock.withLock { _events } }
+
+    func add(_ event: String) { lock.withLock { _events.append(event) } }
 }
