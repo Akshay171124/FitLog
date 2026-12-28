@@ -3,21 +3,22 @@ import Foundation
 // The targets, meals and training split this app is built around.
 enum Plan {
     /// Day 1, a Monday. Plan weeks count in 7-day blocks from here, so they run Monday to Sunday.
-    static let startKey = "2026-12-28"
+    nonisolated static var startKey: String { ActivePlan.shared.current.startKey }
     static let waterGoal = 10
 
-    // Personal numbers. The real values live in the git-ignored Config/Personal.xcconfig;
-    // the defaults here are neutral placeholders, because the repo is public.
-    static let kcal = PlanSetting.number("FitLogKcal", default: 2000, range: 1000...5000)
-    static let protein = PlanSetting.number("FitLogProtein", default: 120, range: 30...300)
-    static let carbs = PlanSetting.number("FitLogCarbs", default: 250, range: 30...600)
-    static let fat = PlanSetting.number("FitLogFat", default: 65, range: 20...200)
-    static let goalWeight = PlanSetting.number("FitLogGoalWeight", default: 70, range: 30...250)
+    // Personal numbers. At launch they are the build values from the git-ignored
+    // Config/Personal.xcconfig (neutral placeholders otherwise, because the repo is public).
+    // A signed-in account can replace them at run time through `ActivePlan`.
+    nonisolated static var kcal: Double { ActivePlan.shared.current.kcal }
+    nonisolated static var protein: Double { ActivePlan.shared.current.protein }
+    nonisolated static var carbs: Double { ActivePlan.shared.current.carbs }
+    nonisolated static var fat: Double { ActivePlan.shared.current.fat }
+    nonisolated static var goalWeight: Double { ActivePlan.shared.current.goalWeight }
     /// Week 13 target: eat at maintenance.
-    static let dietBreakKcal = PlanSetting.number("FitLogDietBreakKcal", default: 2500, range: 1000...6000)
+    nonisolated static var dietBreakKcal: Double { ActivePlan.shared.current.dietBreakKcal }
     /// Target once the 7-day average is at or below `reducedKcalWeight`.
-    static let reducedKcal = PlanSetting.number("FitLogReducedKcal", default: 1900, range: 1000...5000)
-    static let reducedKcalWeight = PlanSetting.number("FitLogReducedKcalWeight", default: 73, range: 30...250)
+    nonisolated static var reducedKcal: Double { ActivePlan.shared.current.reducedKcal }
+    nonisolated static var reducedKcalWeight: Double { ActivePlan.shared.current.reducedKcalWeight }
 }
 
 /// Reads a plan number the build put in Info.plist (from Config/Personal.xcconfig).
@@ -190,18 +191,18 @@ func sessionFor(_ key: String) -> Session {
 // MARK: Dates and phases
 
 enum DayKit {
-    static var calendar: Calendar {
+    nonisolated static var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = .current
         return c
     }
 
-    static func keyFor(_ date: Date) -> String {
+    nonisolated static func keyFor(_ date: Date) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 2000, c.month ?? 1, c.day ?? 1)
     }
 
-    static func dateFor(_ key: String) -> Date {
+    nonisolated static func dateFor(_ key: String) -> Date {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return Date() }
         var dc = DateComponents()
@@ -212,28 +213,31 @@ enum DayKit {
         return calendar.date(from: dc) ?? Date()
     }
 
-    static func add(_ key: String, days n: Int) -> String {
+    nonisolated static func add(_ key: String, days n: Int) -> String {
         let d = dateFor(key)
         return keyFor(calendar.date(byAdding: .day, value: n, to: d) ?? d)
     }
 
-    static func diff(_ a: String, _ b: String) -> Int {
+    nonisolated static func diff(_ a: String, _ b: String) -> Int {
         calendar.dateComponents([.day], from: dateFor(a), to: dateFor(b)).day ?? 0
     }
 
     static var today: String { keyFor(Date()) }
     static var latest: String { max(today, Plan.startKey) }
 
-    // A real yyyy-MM-dd date from a year before the plan to five years after it.
+    /// The window of dates a log can hold, whatever the plan start is.
+    nonisolated static let earliestKey = "2025-12-28"
+    nonisolated static let latestKey = "2036-12-31"
+
+    // A real yyyy-MM-dd date inside the window above.
     // Restore rejects any other key, so a bad date can’t freeze the weekly table.
-    static func isValidKey(_ key: String) -> Bool {
+    nonisolated static func isValidKey(_ key: String) -> Bool {
         let parts = key.split(separator: "-", omittingEmptySubsequences: false)
         guard key.count == 10, parts.count == 3,
               parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
               parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return false }
         guard keyFor(dateFor(key)) == key else { return false }
-        let d = diff(Plan.startKey, key)
-        return d >= -365 && d < 5 * 365
+        return key >= earliestKey && key <= latestKey
     }
 
     // The last plan week a valid key can fall in.
