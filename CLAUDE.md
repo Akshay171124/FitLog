@@ -53,7 +53,7 @@ Device install uses a free Apple ID (Personal Team). Set `DEVELOPMENT_TEAM` and 
 | `ExerciseVisuals.swift` | RepDB illustration ids per exercise and stretch, image URL building, `FrameLoader` (frames load together under one 10 s deadline), `ExerciseIllustration` view |
 | `FoodReference.swift` | About 60 common foods with per-serving macros (`foodReference`) and `renderFoodReference()`, the model’s grounding text |
 | `FoodEstimate.swift` | AI estimate: pure rules (`FoodEstimateRules`), `EstimateRunner` (one retry after a safety block, 20 s deadline), the model instructions, `OnDeviceFoodEstimator`, `availableFoodEstimator()` |
-| `FoodEstimateView.swift` | `EstimateControl`: a text field with the Estimate button on its row, the item list, note and failure line |
+| `FoodEstimateView.swift` | `EstimateControl`: a text field with the Estimate button on its row, the item list, note and failure line; `EstimateRun`, its state (one estimate at a time, stopped when the text is cleared or the control leaves the screen); `EstimateFlow`, which drops late results and checks the totals before handing them over |
 | `ProgressScreen.swift` | Trend header, stat tiles, weight chart, week-by-week table, backup export and restore |
 
 ## Rules for changes
