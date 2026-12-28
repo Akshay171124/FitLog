@@ -239,17 +239,20 @@ struct CustomMealFields: View {
     let initial: CustomMeal
     @State private var estimator: (any FoodEstimator)? = nil
     @State private var fieldsID = 0
+    /// The description as typed. The saved name stops at 80 characters; the estimate reads all of it.
+    @State private var draft: String
 
     init(key: String, slotID: String, initial: CustomMeal) {
         self.key = key
         self.slotID = slotID
         self.initial = initial
+        _draft = State(initialValue: initial.name)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Labeled("What you ate") {
-                EstimateControl(text: store.day(key).meal(slotID).custom?.name ?? "", estimator: estimator) { m in
+                EstimateControl(text: draft, estimator: estimator) { m in
                     edit {
                         $0.kcal = m.kcal
                         $0.p = m.p
@@ -259,7 +262,7 @@ struct CustomMealFields: View {
                     // NumberField keeps its own text; a new id makes it start again from the saved values.
                     fieldsID += 1
                 } field: {
-                    TextInput("Dosa and sambar", initial: initial.name) { v in edit { $0.name = v } }
+                    TextInput("Dosa and sambar", initial: initial.name, onType: { draft = $0 }) { v in edit { $0.name = v } }
                 }
             }
             HStack(spacing: 8) {
