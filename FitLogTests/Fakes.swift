@@ -70,12 +70,24 @@ let testConfig = AppConfig(apiKey: "test-key", projectID: "test-project",
 final class FakeVault: SessionVault, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: StoredSession?
+    private var _failDelete = false
 
     init(_ session: StoredSession? = nil) { stored = session }
 
+    /// When true, `delete()` throws and keeps the session.
+    var failDelete: Bool {
+        get { lock.withLock { _failDelete } }
+        set { lock.withLock { _failDelete = newValue } }
+    }
+
     func load() -> StoredSession? { lock.withLock { stored } }
     func save(_ s: StoredSession) throws { lock.withLock { stored = s } }
-    func delete() { lock.withLock { stored = nil } }
+    func delete() throws {
+        try lock.withLock {
+            if _failDelete { throw KeychainError(status: errSecInteractionNotAllowed) }
+            stored = nil
+        }
+    }
 }
 
 /// A Firebase auth fake with queued results per method and recorded calls.

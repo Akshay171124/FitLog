@@ -137,14 +137,26 @@ struct FirebaseAuthTests {
     @Test func keychainVaultRoundTrips() {
         let vault = KeychainVault(service: "fitlog.tests.\(UUID())")
         let session = StoredSession(user: FirebaseUser(uid: "u1", email: "a@b.c", displayName: "A"), refreshToken: "r1")
-        defer { vault.delete() }
+        defer { try? vault.delete() }
         #expect(vault.load() == nil)
         #expect(throws: Never.self) { try vault.save(session) }
         #expect(vault.load() == session)
         let newer = StoredSession(user: session.user, refreshToken: "r2")
         #expect(throws: Never.self) { try vault.save(newer) }
         #expect(vault.load() == newer)
-        vault.delete()
+        #expect(throws: Never.self) { try vault.delete() }
+        #expect(vault.load() == nil)
+        #expect(throws: Never.self) { try vault.delete() }
+    }
+
+    @Test func fakeVaultDeleteThrowsWhenTold() throws {
+        let session = StoredSession(user: FirebaseUser(uid: "u1", email: "a@b.c", displayName: "A"), refreshToken: "r1")
+        let vault = FakeVault(session)
+        vault.failDelete = true
+        #expect(throws: KeychainError.self) { try vault.delete() }
+        #expect(vault.load() == session)
+        vault.failDelete = false
+        try vault.delete()
         #expect(vault.load() == nil)
     }
 }
