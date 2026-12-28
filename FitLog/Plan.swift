@@ -2,7 +2,8 @@ import Foundation
 
 // The targets, meals and training split this app is built around.
 enum Plan {
-    static let startKey = "2026-12-27"
+    /// Day 1, a Monday. Plan weeks count in 7-day blocks from here, so they run Monday to Sunday.
+    static let startKey = "2026-12-28"
     static let kcal: Double = 2000
     static let protein: Double = 120
     static let carbs: Double = 250

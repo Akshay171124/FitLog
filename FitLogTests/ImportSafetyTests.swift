@@ -59,8 +59,9 @@ struct ImportSafetyTests {
     }
 
     @Test func dayKeysMustBeRealDatesNearThePlan() {
-        #expect(DayKit.isValidKey("2026-12-27"))
-        #expect(DayKit.isValidKey("2025-12-27"))
+        #expect(DayKit.isValidKey("2026-12-28"))
+        #expect(DayKit.isValidKey("2025-12-28"))   // a year before Day 1
+        #expect(!DayKit.isValidKey("2025-12-27"))
         #expect(DayKit.isValidKey("2031-06-01"))
         #expect(!DayKit.isValidKey("9999-12-31"))
         #expect(!DayKit.isValidKey("1900-01-01"))

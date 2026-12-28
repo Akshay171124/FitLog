@@ -36,7 +36,7 @@ You can also upload a backup to Claude for a progress review.
 
 ## Changing the plan
 
-Targets, meal options, quick extras and the workout split are in Plan.swift. The plan starts on December 27, 2026.
+Targets, meal options, quick extras and the workout split are in Plan.swift. The plan starts on Monday, December 28, 2026, and plan weeks run Monday to Sunday.
 
 ## If Xcode shows errors
 

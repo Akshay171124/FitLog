@@ -15,15 +15,26 @@ struct StatsTests {
         Dictionary(uniqueKeysWithValues: ds.map { ($0.date, $0) })
     }
 
+    @Test func planStartsMondayAndWeeksRunMondayToSunday() {
+        #expect(Plan.startKey == "2026-12-28")
+        #expect(DayKit.calendar.component(.weekday, from: DayKit.dateFor(Plan.startKey)) == 2) // Monday
+        #expect(DayKit.dayNumber("2026-12-28") == 1)
+        #expect(DayKit.week("2027-01-03") == 1)   // Sunday ends week 1
+        #expect(DayKit.week("2027-01-04") == 2)   // Monday starts week 2
+        #expect(DayKit.plannedSession(Plan.startKey) == "lowerA")
+        #expect(DayKit.plannedSession("2027-01-03") == "rest")
+    }
+
     @Test func daysLoggedCountsOnlyDaysWithAMeal() {
         let days = log([
-            day("2026-12-27", meal: "A"),
-            day("2026-12-28", meal: "skip"),
-            day("2026-12-29"),
-            day("2026-12-30", meal: "C")
+            day("2026-12-27", meal: "A"),   // before Day 1
+            day("2026-12-28", meal: "B"),
+            day("2026-12-29", meal: "skip"),
+            day("2026-12-30"),
+            day("2026-12-31", meal: "C")
         ])
-        #expect(Stats.daysLogged(days, through: "2026-12-30") == 2)
-        #expect(Stats.daysLogged(days, through: "2026-12-27") == 1)
+        #expect(Stats.daysLogged(days, through: "2026-12-31") == 2)
+        #expect(Stats.daysLogged(days, through: "2026-12-28") == 1)
     }
 
     @Test func workoutsDoneCountsLiftSessionsOnly() {

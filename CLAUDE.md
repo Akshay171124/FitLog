@@ -6,10 +6,11 @@ Full product, plan and data documentation: `docs/PROJECT.md`. Read it before cha
 
 ## Current status
 
-- Written in a claude.ai chat on December 26, 2026. Builds with no errors or warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation (Xcode 27.3), and runs in the iOS 27.3 simulator. Not yet installed on the user's iPhone.
+- Written in a claude.ai chat on December 26, 2026. Builds with no errors or warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation (Xcode 27.3), and runs in the iOS 27.3 simulator.
 - December 27, 2026: Today tab split into Food, Training and Body tabs sharing one day; how-to guides added for every exercise and stretch. Then an energetic redesign: a coloured gradient header per tab (amber Food, cyan Training, lime Body, violet Progress), cards, and light and dark mode following the iPhone setting. Designs and plans in `docs/superpowers/`.
 - December 27, 2026: AI food estimate. An "Estimate" button beside the custom meal and custom extra text fields uses Apple’s on-device model (iOS 26+, Apple Intelligence), grounded by a built-in food table, to fill calories and macros. Hidden on phones without it.
-- Next: install on the iPhone (set a real bundle ID and team first), then the manual test checklist below.
+- December 28, 2026: installed on the user's iPhone (signing values in the git-ignored `Config/Signing.xcconfig`). Plan Day 1 moved to Monday, December 28, so plan weeks run Monday to Sunday.
+- Next: the app icon, then the manual test checklist below on the iPhone.
 - A web version of the same tracker exists as a claude.ai artifact with the same JSON field names. The user logs in one of the two, not both.
 
 ## Build and run
@@ -34,7 +35,7 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 - iOS 17.0+, SwiftUI, Swift Charts. The AI estimate uses Foundation Models (iOS 26+ with Apple Intelligence) and is hidden elsewhere. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
 - Free Personal Team only: no iCloud/CloudKit, push or other paid-only capabilities.
 - Units: lifts in lb, body weight in kg, waist in cm, water in 250 ml glasses.
-- Plan Day 1 is 2026-12-27 (a Sunday). Weeks count from that date.
+- Plan Day 1 is 2026-12-28 (a Monday). Weeks count in 7-day blocks from that date, so they run Monday to Sunday.
 
 ## Files (all in `FitLog/`)
 

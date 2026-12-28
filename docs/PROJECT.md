@@ -99,17 +99,17 @@ Custom extras take a name (up to 80 characters), calories (required), and option
 
 ### Training plan
 
-Weekly schedule by weekday (`weekdayPlan`, index 0 is Sunday):
+Weekly schedule by weekday (`weekdayPlan`, index 0 is Sunday). Plan weeks run Monday to Sunday:
 
 | Day | Session key | Session |
 |---|---|---|
-| Sun | `rest` | Full rest |
 | Mon | `lowerA` | Lower A: squat focus |
 | Tue | `upperA` | Upper A: horizontal push and pull |
 | Wed | `walk` | Rest day: walk and mobility |
 | Thu | `lowerB` | Lower B: hip and glute focus |
 | Fri | `upperB` | Upper B: vertical push and pull |
 | Sat | `cardio` | Zone 2 cardio, 30 to 40 min |
+| Sun | `rest` | Full rest |
 
 The user can switch the session for any day; the choice is saved in `workout.session`.
 
@@ -265,8 +265,8 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 ## 6. Calculations
 
 - Day keys: local `yyyy-MM-dd` via a Gregorian calendar in the current time zone. Dates are built at noon so day differences ignore DST.
-- Day number: days since 2026-12-27, plus 1.
-- Plan week: floor(days since start / 7) + 1. Week 1 runs Sunday, December 27 to Saturday, January 2.
+- Day number: days since 2026-12-28 (Day 1, a Monday), plus 1.
+- Plan week: floor(days since start / 7) + 1. Week 1 runs Monday, December 28 to Sunday, January 3.
 - Planned session: from the weekday of the date.
 - 7-day average weight for a date: the mean of logged weights from 6 days before through that date.
 - Weight progress (Body and Progress): first weigh-in minus the 7-day average, or minus the average at the last weigh-in when there is none in the past 7 days.
