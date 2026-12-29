@@ -148,7 +148,7 @@ struct FirestoreTests {
         {"name":"\(names)/users/u1","fields":{
           "plan":{"mapValue":{"fields":{
             "startKey":{"stringValue":"2027-01-04"},
-            "kcal":{"integerValue":"1850"},"protein":{"doubleValue":140.5},
+            "kcal":{"integerValue":"2100"},"protein":{"doubleValue":140.5},
             "carbs":{"integerValue":"200"},"fat":{"doubleValue":60},
             "goalWeight":{"doubleValue":72.5},"dietBreakKcal":{"integerValue":"2400"},
             "reducedKcal":{"integerValue":"1700"}}}},
@@ -158,7 +158,7 @@ struct FirestoreTests {
         let fetched = try await client(t).fetchProfile()
         let p = try #require(fetched)
         #expect(p.plan.startKey == "2027-01-04")
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
         #expect(p.plan.protein == 140.5)
         #expect(p.plan.goalWeight == 72.5)
         #expect(p.plan.reducedKcal == 1700)
@@ -171,7 +171,7 @@ struct FirestoreTests {
         let t = FakeTransport()
         t.queue(200, "{}")
         var plan = PlanNumbers.placeholders
-        plan.kcal = 1850
+        plan.kcal = 2100
         let when = Date(timeIntervalSince1970: 1_798_452_000)
         try await client(t).saveProfile(RemoteProfile(plan: plan, updatedAt: when))
         let r = try #require(t.requests.first)
@@ -181,7 +181,7 @@ struct FirestoreTests {
         let fields = try #require(update["fields"] as? [String: Any])
         let planFields = try #require(((fields["plan"] as? [String: Any])?["mapValue"] as? [String: Any])?["fields"] as? [String: Any])
         #expect((planFields["startKey"] as? [String: Any])?["stringValue"] as? String == plan.startKey)
-        #expect((planFields["kcal"] as? [String: Any])?["doubleValue"] as? Double == 1850)
+        #expect((planFields["kcal"] as? [String: Any])?["doubleValue"] as? Double == 2100)
         #expect(planFields.count == 9)
         #expect((fields["updatedAt"] as? [String: Any])?["timestampValue"] as? String == RFC3339.string(when))
         #expect((fields["schema"] as? [String: Any])?["integerValue"] as? String == "1")
@@ -232,7 +232,7 @@ struct FirestoreTests {
         let trainingField = trainingJson.map { #","trainingJson":{"stringValue":\#(quoted($0))}"# } ?? ""
         return #"""
         {"name":"\#(names)/users/u1","fields":{
-          "plan":{"mapValue":{"fields":{"startKey":{"stringValue":"2027-01-04"},"kcal":{"doubleValue":1850}}}},
+          "plan":{"mapValue":{"fields":{"startKey":{"stringValue":"2027-01-04"},"kcal":{"doubleValue":2100}}}},
           "updatedAt":{"timestampValue":"2026-12-28T10:00:00Z"}\#(setupField)\#(trainingField)}}
         """#
     }
@@ -245,7 +245,7 @@ struct FirestoreTests {
         let p = try #require(try await client(t).fetchProfile())
         #expect(p.training == training)
         #expect(p.personalPlan.training == training)
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
     }
 
     @Test func damagedTrainingJsonKeepsThePlan() async throws {
@@ -256,7 +256,7 @@ struct FirestoreTests {
         let p = try #require(try await client(t).fetchProfile())
         #expect(p.training == nil)
         #expect(p.setup == setup)
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
         #expect(p.plan.startKey == "2027-01-04")
     }
 
@@ -264,7 +264,7 @@ struct FirestoreTests {
         let t = FakeTransport()
         t.queue(200, "{}")
         t.queue(200, "{}")
-        let meals = MealPlan.fresh(food: People.food, kcal: 1850, protein: 140, reasons: ["X: too long"], generation: "g1")
+        let meals = MealPlan.fresh(food: People.food, kcal: 2100, protein: 140, reasons: ["X: too long"], generation: "g1")
         try await client(t).saveProfile(RemoteProfile(plan: .placeholders, meals: meals, updatedAt: Date()))
         try await client(t).saveProfile(RemoteProfile(plan: .placeholders, updatedAt: Date()))
         let requests = t.requests
@@ -289,7 +289,7 @@ struct FirestoreTests {
         #expect(p.meals == nil)
         #expect(p.setup == setup)
         #expect(p.training == training)
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
     }
 
     @Test func fetchProfileReadsSetupJson() async throws {
@@ -299,7 +299,7 @@ struct FirestoreTests {
         t.queue(200, profileDoc(setupJson: text))
         let p = try #require(try await client(t).fetchProfile())
         #expect(p.setup == setup)
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
     }
 
     @Test func unreadableSetupJsonKeepsThePlanNumbers() async throws {
@@ -307,7 +307,7 @@ struct FirestoreTests {
         t.queue(200, profileDoc(setupJson: "not json"))
         let p = try #require(try await client(t).fetchProfile())
         #expect(p.setup == nil)
-        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.kcal == 2100)
         #expect(p.plan.startKey == "2027-01-04")
     }
 

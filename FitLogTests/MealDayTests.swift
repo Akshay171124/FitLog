@@ -241,7 +241,7 @@ struct MealDayTests {
             m.keptKcal = kept
             return base.withMeals(meals ? m : nil)
         }
-        #expect(!MealDisplay.targetChanged(plan(1850)))
+        #expect(!MealDisplay.targetChanged(plan(2100)))
         #expect(MealDisplay.targetChanged(plan(2250)))
         #expect(MealDisplay.targetChanged(plan(1790)))
         #expect(!MealDisplay.targetChanged(plan(1790, kept: 1790)))

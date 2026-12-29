@@ -192,7 +192,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 }
 @Test func roundTripsThroughJSON() throws {
     var p = PlanNumbers.placeholders
-    p.kcal = 1850
+    p.kcal = 2100
     let back = try JSONDecoder().decode(PlanNumbers.self, from: JSONEncoder().encode(p))
     #expect(back == p)
 }
