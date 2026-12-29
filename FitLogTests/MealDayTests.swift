@@ -1,0 +1,190 @@
+import Testing
+import Foundation
+@testable import FitLog
+
+struct MealDayTests {
+    func planned(_ id: String, _ name: String, kcal: Double = 500) -> PlannedMeal {
+        PlannedMeal(id: id, name: name, prepMinutes: 10, planAhead: nil,
+                    ingredients: [MealIngredient(name: "Base", grams: 200, kcal: kcal, protein: 30, carbs: 60, fat: 12)],
+                    steps: ["Cook"])
+    }
+
+    func mealPlan(snack: Bool = true, lunch: [PlannedMeal]? = nil, wanted: Int = 0) -> MealPlan {
+        var food = FoodAnswers.defaults
+        food.snack = snack
+        var plan = MealPlan.fresh(food: food, kcal: 2000, protein: 120, reasons: [], generation: "g1")
+        for i in plan.slots.indices {
+            plan.slots[i].options = [planned("\(plan.slots[i].id)-1", "Option one"), planned("\(plan.slots[i].id)-2", "Option two")]
+            plan.slots[i].wanted = wanted
+        }
+        if let lunch, let i = plan.slots.firstIndex(where: { $0.id == "lunch" }) { plan.slots[i].options = lunch }
+        return plan
+    }
+
+    func personal(_ meals: MealPlan?) -> PersonalPlan { People.planA().withMeals(meals) }
+
+    func decodeDay(_ meal: String) throws -> DayLog {
+        let json = #"{"date": "2027-01-05", "meals": {"lunch": {"opt": "A", "portion": 1, "meal": \#(meal)}}}"#
+        return try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+    }
+
+    @Test func macrosComeFromTheSnapshot() {
+        var day = DayLog(date: "2027-01-05")
+        day.meals["lunch"] = MealEntry(opt: "B", portion: 1.5, custom: nil,
+                                       meal: MealSnapshot(id: "m1", name: "Dal bowl", kcal: 500, p: 30, c: 60, f: 12))
+        #expect(day.macros(for: "lunch") == Macros(kcal: 750, p: 45, c: 90, f: 18))
+    }
+
+    @Test func oldDaysFallBackToTheLegacyTable() {
+        var day = DayLog(date: "2026-12-30")
+        day.meals["breakfast"] = MealEntry(opt: "A", portion: 1)
+        #expect(day.macros(for: "breakfast") == legacyMealSlots[0].options[0].macros)
+    }
+
+    @Test func aDroppedSnackStillCounts() {
+        var day = DayLog(date: "2027-01-05")
+        day.meals["snack"] = MealEntry(opt: "A", portion: 1, custom: nil,
+                                       meal: MealSnapshot(id: "s1", name: "Chana", kcal: 200, p: 12, c: 25, f: 5))
+        #expect(day.totals.kcal == 200)
+        #expect(day.hasFood)
+    }
+
+    @Test func damagedSnapshotNumbersDecodeSafely() throws {
+        let day = try decodeDay(#"{"id": "m1", "name": "Dal", "kcal": 99999, "p": -3, "c": "x", "f": 4}"#)
+        let m = try #require(day.meals["lunch"]?.meal)
+        #expect(m.name == "Dal")
+        #expect(m.kcal == 0 && m.p == 0 && m.c == 0)
+        #expect(m.f == 4)
+        let noId = try decodeDay(#"{"name": "Dal", "kcal": 100}"#)
+        #expect(noId.meals["lunch"]?.meal == nil)
+        #expect(noId.meals["lunch"]?.opt == "A")
+    }
+
+    @Test func aMealEntryWithoutASnapshotKeepsItsJSON() throws {
+        let data = try JSONEncoder().encode(MealEntry(opt: "A", portion: 1))
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(!text.contains("\"meal\""))
+    }
+
+    @Test func aReplacedOptionStillShowsTheLoggedRow() throws {
+        let m1 = planned("m1", "Old"), m2 = planned("m2", "Two"), m3 = planned("m3", "Three")
+        let plan = personal(mealPlan(lunch: [m2, m3]))
+        let slot = try #require(MealDisplay.slots(plan).first { $0.id == "lunch" })
+
+        var day = DayLog(date: "2027-01-05")
+        day.meals["lunch"] = MealEntry(opt: "A", portion: 1, custom: nil, meal: m1.snapshot)
+        let entry = day.meal("lunch")
+        #expect(MealDisplay.chosenIndex(entry, in: slot) == nil)
+        #expect(MealDisplay.loggedRow(entry, in: slot) == m1.snapshot)
+        #expect(day.totals == m1.snapshot.macros)
+
+        day.meals["lunch"] = MealEntry(opt: "C", portion: 1, custom: nil, meal: m3.snapshot)
+        let moved = day.meal("lunch")
+        #expect(MealDisplay.chosenIndex(moved, in: slot) == 1)
+        #expect(MealDisplay.loggedRow(moved, in: slot) == nil)
+    }
+
+    @Test func anOldDayOnAPersonalPlanShowsTheLegacyRow() throws {
+        let slots = MealDisplay.slots(personal(mealPlan()))
+        let breakfast = try #require(slots.first { $0.id == "breakfast" })
+        let snack = try #require(slots.first { $0.id == "snack" })
+        let entry = MealEntry(opt: "B", portion: 1)
+        let preset = legacyMealSlots[0].options[1]
+        let row = try #require(MealDisplay.loggedRow(entry, in: breakfast))
+        #expect(row.name == preset.name)
+        #expect(row.macros == preset.macros)
+        #expect(row.id == "legacy-breakfast-B")
+        #expect(MealDisplay.loggedRow(entry, in: snack) == nil)
+        #expect(MealDisplay.chosenIndex(entry, in: breakfast) == nil)
+    }
+
+    @Test func choosingAPersonalOptionWritesTheSnapshot() throws {
+        let slot = try #require(MealDisplay.slots(personal(mealPlan())).first { $0.id == "lunch" })
+        let option = slot.options[1]
+        let chosen = MealDisplay.choosing(option, MealEntry())
+        #expect(chosen.opt == "B")
+        #expect(chosen.meal == option.meal!.snapshot)
+        let cleared = MealDisplay.choosing(option, chosen)
+        #expect(cleared.opt == nil)
+        #expect(cleared.meal == nil)
+
+        let legacy = try #require(MealDisplay.slots(People.legacy()).first)
+        let l = MealDisplay.choosing(legacy.options[2], MealEntry(opt: "A", portion: 1, custom: nil, meal: option.meal!.snapshot))
+        #expect(l.opt == "C")
+        #expect(l.meal == nil)
+
+        let custom = CustomMeal(name: "Soup", kcal: 100, p: nil, c: nil, f: nil)
+        let other = MealDisplay.choosingOther("other", MealEntry(opt: "B", portion: 1, custom: custom, meal: option.meal!.snapshot))
+        #expect(other.opt == "other")
+        #expect(other.meal == nil)
+        #expect(other.custom == custom)
+    }
+
+    @Test func slotsForEachKindOfPlan() throws {
+        let legacy = MealDisplay.slots(People.legacy())
+        #expect(legacy.map(\.id) == ["breakfast", "lunch", "dinner"])
+        for (shown, preset) in zip(legacy, legacyMealSlots) {
+            #expect(shown.options.map(\.name) == preset.options.map(\.name))
+            #expect(shown.options.map(\.short) == preset.options.map(\.short))
+            #expect(shown.options.allSatisfy { $0.snapshot == nil && $0.meal == nil })
+            #expect(!shown.isPersonal)
+        }
+
+        let four = MealDisplay.slots(personal(mealPlan(snack: true)))
+        #expect(four.map(\.id) == ["breakfast", "lunch", "snack", "dinner"])
+        #expect(four.map(\.label) == ["Breakfast", "Lunch", "Snack", "Dinner"])
+        for slot in four {
+            #expect(slot.options.map(\.letter) == ["A", "B"])
+            #expect(slot.options.allSatisfy { $0.short == $0.name && $0.snapshot != nil && $0.meal != nil })
+            #expect(slot.isPersonal)
+        }
+
+        let legacyWithMeals = MealDisplay.slots(People.legacy().withMeals(mealPlan(snack: true)))
+        #expect(legacyWithMeals.map(\.id) == ["breakfast", "lunch", "snack", "dinner"])
+        #expect(legacyWithMeals.allSatisfy { $0.isPersonal })
+
+        let none = MealDisplay.slots(personal(nil))
+        let expected = MealSlots.targets(kcal: 1, protein: 1, snack: People.food.snack).map(\.id)
+        #expect(none.map(\.id) == expected)
+        #expect(none.allSatisfy { $0.options.isEmpty && $0.wanted == 0 && $0.isPersonal })
+    }
+
+    @Test func statusMessages() {
+        #expect(MealDisplay.status(nil, online: true, configured: true) == nil)
+        let pending = mealPlan(wanted: 3)
+        #expect(MealDisplay.status(pending, online: true, configured: false) == .notSetUp)
+        #expect(MealDisplay.status(pending, online: false, configured: true) == .waitingOnline)
+        #expect(MealDisplay.status(pending, online: true, configured: true) == .writing)
+
+        var failed = mealPlan()
+        for i in failed.slots.indices { failed.slots[i].options = [] }
+        failed.slots[0].failed = true
+        #expect(MealDisplay.status(failed, online: true, configured: true) == .failed)
+        #expect(MealDisplay.status(mealPlan(), online: true, configured: true) == .ready)
+        var someFailed = mealPlan()
+        someFailed.slots[0].failed = true
+        #expect(MealDisplay.status(someFailed, online: true, configured: true) == .ready)
+
+        #expect(MealStatus.writing.text == "Writing your meals… This can take a minute or two.")
+        #expect(MealStatus.waitingOnline.text == "Your meals will be written when you’re online.")
+        #expect(MealStatus.notSetUp.text == "Meal writing isn’t set up in this build.")
+        #expect(MealStatus.failed.text == "Couldn’t write your meals right now.")
+        #expect(MealStatus.ready.text == nil)
+    }
+
+    @Test func targetChangeRule() {
+        func plan(_ kcal: Double, kept: Double? = nil, meals: Bool = true) -> PersonalPlan {
+            var base = People.planA()
+            base.numbers.kcal = kcal
+            var m = mealPlan()
+            m.dailyKcal = 2000
+            m.keptKcal = kept
+            return base.withMeals(meals ? m : nil)
+        }
+        #expect(!MealDisplay.targetChanged(plan(1850)))
+        #expect(MealDisplay.targetChanged(plan(2250)))
+        #expect(MealDisplay.targetChanged(plan(1790)))
+        #expect(!MealDisplay.targetChanged(plan(1790, kept: 1790)))
+        #expect(!MealDisplay.targetChanged(plan(1790, meals: false)))
+    }
+}

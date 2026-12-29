@@ -156,12 +156,12 @@ struct StatsTests {
     }
 
     @Test func shortMealNames() {
-        for slot in mealSlots {
+        for slot in legacyMealSlots {
             for o in slot.options {
                 #expect(!o.short.isEmpty && o.short.count <= 16, "\(slot.id) \(o.id): \(o.short)")
             }
         }
-        #expect(mealSlots[0].options[0].short == "Moong dal chilla")
+        #expect(legacyMealSlots[0].options[0].short == "Moong dal chilla")
     }
 
     // Review fix: a week without weighing in kept progress, using the average at the last weigh-in.

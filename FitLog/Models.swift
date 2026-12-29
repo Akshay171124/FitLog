@@ -36,12 +36,52 @@ extension CustomMeal {
     }
 }
 
+/// A logged meal's numbers at portion 1, kept with the day so its totals never move when the plan's meals change.
+nonisolated struct MealSnapshot: Codable, Equatable, Sendable {
+    var id: String
+    var name: String
+    var kcal: Double
+    var p: Double
+    var c: Double
+    var f: Double
+
+    var macros: Macros { Macros(kcal: kcal, p: p, c: c, f: f) }
+
+    enum CodingKeys: String, CodingKey { case id, name, kcal, p, c, f }
+}
+
+nonisolated extension MealSnapshot {
+    init(from decoder: Decoder) throws {
+        let x = try decoder.container(keyedBy: CodingKeys.self)
+        let id = clampText(try x.decode(String.self, forKey: .id), 64)
+        guard !id.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: x, debugDescription: "empty id")
+        }
+        self.init(id: id,
+                  name: x.lenientText(.name, limit: 120),
+                  kcal: x.lenientNumber(.kcal, 0...5_000, default: 0),
+                  p: x.lenientNumber(.p, 0...500, default: 0),
+                  c: x.lenientNumber(.c, 0...500, default: 0),
+                  f: x.lenientNumber(.f, 0...500, default: 0))
+    }
+}
+
+nonisolated extension PlannedMeal {
+    /// The numbers a day keeps when this meal is logged.
+    var snapshot: MealSnapshot {
+        let m = macros
+        return MealSnapshot(id: id, name: name, kcal: m.kcal, p: m.p, c: m.c, f: m.f)
+    }
+}
+
 struct MealEntry: Codable, Equatable {
     var opt: String? = nil          // "A", "B", "C", "other" or "skip"
     var portion: Double = 1
     var custom: CustomMeal? = nil
+    /// The numbers of a plan meal at portion 1. Left out of the JSON when nil.
+    var meal: MealSnapshot? = nil
 
-    enum CodingKeys: String, CodingKey { case opt, portion, custom }
+    enum CodingKeys: String, CodingKey { case opt, portion, custom, meal }
 }
 
 extension MealEntry {
@@ -50,6 +90,7 @@ extension MealEntry {
         opt = try x.decodeIfPresent(String.self, forKey: .opt)
         portion = sane(try x.decodeIfPresent(Double.self, forKey: .portion), 0...10) ?? 1
         custom = try x.decodeIfPresent(CustomMeal.self, forKey: .custom)
+        meal = x.lenient(.meal)
     }
 }
 
@@ -186,21 +227,22 @@ extension DayLog {
         notes = try x.decodeIfPresent(String.self, forKey: .notes) ?? ""
     }
 
-    func macros(for slot: MealSlot) -> Macros? {
-        let e = meal(slot.id)
+    func macros(for slotId: String) -> Macros? {
+        let e = meal(slotId)
         guard let opt = e.opt, opt != "skip" else { return nil }
         if opt == "other" {
             let c = e.custom ?? CustomMeal()
             return Macros(kcal: c.kcal ?? 0, p: c.p ?? 0, c: c.c ?? 0, f: c.f ?? 0)
         }
-        guard let option = slot.options.first(where: { $0.id == opt }) else { return nil }
+        if let snapshot = e.meal { return snapshot.macros.scaled(e.portion) }
+        guard let option = legacyMealSlots.first(where: { $0.id == slotId })?.options.first(where: { $0.id == opt }) else { return nil }
         return option.macros.scaled(e.portion)
     }
 
     var totals: Macros {
         var t = Macros()
-        for slot in mealSlots {
-            if let m = macros(for: slot) { t = t + m }
+        for id in MealSlots.ids {
+            if let m = macros(for: id) { t = t + m }
         }
         for x in extras {
             t = t + Macros(kcal: x.kcal, p: x.p, c: x.c, f: x.f)
@@ -209,8 +251,8 @@ extension DayLog {
     }
 
     var hasFood: Bool {
-        mealSlots.contains { slot in
-            if let o = meal(slot.id).opt { return o != "skip" }
+        MealSlots.ids.contains { id in
+            if let o = meal(id).opt { return o != "skip" }
             return false
         }
     }

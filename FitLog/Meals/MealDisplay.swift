@@ -1,0 +1,132 @@
+import Foundation
+
+// What the Food tab shows for meals. Pure rules: no views, no store.
+
+nonisolated struct ShownMealOption: Equatable, Sendable, Identifiable {
+    var letter: String
+    var name: String
+    var short: String
+    var macros: Macros
+    /// The numbers a log of this option keeps. Nil for a legacy preset.
+    var snapshot: MealSnapshot?
+    var meal: PlannedMeal?
+    var id: String { letter }
+}
+
+nonisolated struct ShownMealSlot: Equatable, Sendable, Identifiable {
+    var id: String
+    var label: String
+    var options: [ShownMealOption]
+    var wanted: Int
+    var replacing: Bool
+    var failed: Bool
+    var isPersonal: Bool
+}
+
+nonisolated enum MealStatus: Equatable, Sendable {
+    case writing, waitingOnline, notSetUp, failed, ready
+
+    var text: String? {
+        switch self {
+        case .writing: return "Writing your meals… This can take a minute or two."
+        case .waitingOnline: return "Your meals will be written when you’re online."
+        case .notSetUp: return "Meal writing isn’t set up in this build."
+        case .failed: return "Couldn’t write your meals right now."
+        case .ready: return nil
+        }
+    }
+}
+
+nonisolated enum MealDisplay {
+    static let letters = ["A", "B", "C"]
+
+    /// The meals written for the plan whenever there are some, else the built-in presets (legacy plan)
+    /// or empty personal slots (a personal plan whose meals are missing).
+    static func slots(_ plan: PersonalPlan) -> [ShownMealSlot] {
+        if let meals = plan.meals {
+            return meals.slots.map { slot in
+                let options = slot.options.prefix(letters.count).enumerated().map { i, meal in
+                    ShownMealOption(letter: letters[i], name: meal.name, short: meal.name,
+                                    macros: meal.macros, snapshot: meal.snapshot, meal: meal)
+                }
+                return ShownMealSlot(id: slot.id, label: MealSlots.label(slot.id), options: options, wanted: slot.wanted,
+                                     replacing: slot.replacing, failed: slot.failed, isPersonal: true)
+            }
+        }
+        if plan.isLegacy {
+            return legacyMealSlots.map { slot in
+                let options = slot.options.map {
+                    ShownMealOption(letter: $0.id, name: $0.name, short: $0.short, macros: $0.macros, snapshot: nil, meal: nil)
+                }
+                return ShownMealSlot(id: slot.id, label: slot.label, options: options, wanted: 0,
+                                     replacing: false, failed: false, isPersonal: false)
+            }
+        }
+        let n = plan.numbers
+        let snack = plan.setup?.answers.food.snack ?? false
+        return MealSlots.targets(kcal: n.kcal, protein: n.protein, snack: snack).map {
+            ShownMealSlot(id: $0.id, label: MealSlots.label($0.id), options: [], wanted: 0,
+                          replacing: false, failed: false, isPersonal: true)
+        }
+    }
+
+    /// The option the day's entry points at, if one is still on offer.
+    static func chosenIndex(_ entry: MealEntry, in slot: ShownMealSlot) -> Int? {
+        if let snapshot = entry.meal {
+            return slot.options.firstIndex { $0.snapshot?.id == snapshot.id }
+        }
+        guard !slot.isPersonal, let opt = entry.opt else { return nil }
+        guard let i = letters.firstIndex(of: opt), i < slot.options.count else { return nil }
+        return i
+    }
+
+    /// A logged meal that is no longer an option: the day's own snapshot, or the legacy preset an old day used.
+    static func loggedRow(_ entry: MealEntry, in slot: ShownMealSlot) -> MealSnapshot? {
+        if let snapshot = entry.meal {
+            return slot.options.contains { $0.snapshot?.id == snapshot.id } ? nil : snapshot
+        }
+        guard slot.isPersonal, let opt = entry.opt, letters.contains(opt),
+              let preset = legacyMealSlots.first(where: { $0.id == slot.id })?.options.first(where: { $0.id == opt })
+        else { return nil }
+        let m = preset.macros
+        return MealSnapshot(id: "legacy-\(slot.id)-\(opt)", name: preset.name, kcal: m.kcal, p: m.p, c: m.c, f: m.f)
+    }
+
+    /// Picks the option, or clears the entry when it is already the one logged.
+    static func choosing(_ option: ShownMealOption, _ entry: MealEntry) -> MealEntry {
+        var e = entry
+        if e.opt == option.letter && e.meal?.id == option.snapshot?.id {
+            e.opt = nil
+            e.meal = nil
+        } else {
+            e.opt = option.letter
+            e.meal = option.snapshot
+        }
+        return e
+    }
+
+    /// "Something else" or "skip": toggles, and never keeps a snapshot. The custom meal stays.
+    static func choosingOther(_ opt: String, _ entry: MealEntry) -> MealEntry {
+        var e = entry
+        e.opt = (e.opt == opt) ? nil : opt
+        e.meal = nil
+        return e
+    }
+
+    static func status(_ meals: MealPlan?, online: Bool, configured: Bool) -> MealStatus? {
+        guard let meals else { return nil }
+        if meals.hasPending {
+            if !configured { return .notSetUp }
+            return online ? .writing : .waitingOnline
+        }
+        if meals.slots.allSatisfy({ $0.options.isEmpty }) && meals.slots.contains(where: { $0.failed }) { return .failed }
+        return .ready
+    }
+
+    /// True when the target moved more than 10% from what the meals were written for, and it isn't the one kept.
+    static func targetChanged(_ plan: PersonalPlan) -> Bool {
+        guard let meals = plan.meals, meals.dailyKcal > 0 else { return false }
+        let kcal = plan.numbers.kcal
+        return abs(kcal - meals.dailyKcal) > 0.10 * meals.dailyKcal && meals.keptKcal != kcal
+    }
+}

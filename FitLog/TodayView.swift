@@ -108,7 +108,7 @@ struct FoodTab: View {
             Pill("Week \(week) · \(Copy.phaseName(DayKit.phase(week)))", tab: .food)
         } content: {
             SummaryCard(key: key)
-            ForEach(mealSlots) { slot in
+            ForEach(legacyMealSlots) { slot in
                 MealRow(key: key, slot: slot)
             }
             ExtrasSection(key: key)
@@ -237,7 +237,7 @@ struct MealRow: View {
     private func status(day: DayLog, entry: MealEntry) -> some View {
         if entry.opt == "skip" {
             Text("Skipped").font(.subheadline).foregroundStyle(Theme.secondaryText.color)
-        } else if let m = day.macros(for: slot) {
+        } else if let m = day.macros(for: slot.id) {
             Text("✓ \(fmt(m.kcal)) kcal")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Theme.success.color)

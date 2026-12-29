@@ -41,7 +41,7 @@ nonisolated struct Macros: Equatable, Sendable {
 
 // MARK: Food
 
-struct MealOption: Identifiable {
+nonisolated struct MealOption: Identifiable, Sendable {
     let id: String
     let name: String
     let macros: Macros
@@ -49,14 +49,14 @@ struct MealOption: Identifiable {
     let short: String
 }
 
-struct MealSlot: Identifiable {
+nonisolated struct MealSlot: Identifiable, Sendable {
     let id: String
     let label: String
     let letter: String
     let options: [MealOption]
 }
 
-let mealSlots: [MealSlot] = [
+nonisolated let legacyMealSlots: [MealSlot] = [
     MealSlot(id: "breakfast", label: "Breakfast", letter: "B", options: [
         MealOption(id: "A", name: "Moong dal paneer chilla", macros: Macros(kcal: 600, p: 38, c: 61, f: 22), short: "Moong dal chilla"),
         MealOption(id: "B", name: "Sprout chaat and hung curd", macros: Macros(kcal: 575, p: 42, c: 64, f: 16), short: "Sprout chaat"),
