@@ -12,3 +12,8 @@ PRODUCT_BUNDLE_IDENTIFIER = com.example.fitlog
 FITLOG_FIREBASE_API_KEY =
 FITLOG_FIREBASE_PROJECT_ID =
 FITLOG_GOOGLE_CLIENT_ID =
+
+// Meal writing (Firebase AI Logic). Leave empty to build without it (the app then says "Meal writing isn’t set up in this build.").
+// Where to find each value: docs/FIREBASE-SETUP.md
+FITLOG_FIREBASE_APP_ID =
+FITLOG_FIREBASE_SENDER_ID =

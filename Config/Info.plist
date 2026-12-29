@@ -6,6 +6,10 @@
 	<string>$(FITLOG_FIREBASE_API_KEY)</string>
 	<key>FitLogFirebaseProjectID</key>
 	<string>$(FITLOG_FIREBASE_PROJECT_ID)</string>
+	<key>FitLogFirebaseAppID</key>
+	<string>$(FITLOG_FIREBASE_APP_ID)</string>
+	<key>FitLogFirebaseSenderID</key>
+	<string>$(FITLOG_FIREBASE_SENDER_ID)</string>
 	<key>FitLogGoogleClientID</key>
 	<string>$(FITLOG_GOOGLE_CLIENT_ID)</string>
 </dict>

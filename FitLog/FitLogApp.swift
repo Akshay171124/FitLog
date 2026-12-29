@@ -7,6 +7,10 @@ struct FitLogApp: App {
     private let connectivity = Connectivity.shared
     private let background = BackgroundWork()
 
+    init() {
+        if !AppEnvironment.isTestHost { FirebaseSetup.configure(AIConfig.current()) }
+    }
+
     var body: some Scene {
         WindowGroup {
             ScreenForPhase(session: session)

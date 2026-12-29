@@ -7,6 +7,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
 targets:
   FitLog:
     type: application
@@ -16,6 +20,9 @@ targets:
     scheme:
       testTargets:
         - FitLogTests
+    dependencies:
+      - package: Firebase
+        product: FirebaseAILogic
     configFiles:
       Debug: Config/FitLog.xcconfig
       Release: Config/FitLog.xcconfig
