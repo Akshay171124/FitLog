@@ -248,6 +248,35 @@ struct MealDayTests {
         #expect(!MealDisplay.targetChanged(plan(1790, meals: false)))
     }
 
+    @Test func reviewRowTextMatchesTheCaption() {
+        var s = mealPlan().slots[0]
+        s.options = []
+        s.wanted = 3
+        func text(writing: Bool = false, online: Bool = true, configured: Bool = true) -> String? {
+            MealDisplay.reviewText(s, line: MealDisplay.slotLine(s, writing: writing, online: online, configured: configured))
+        }
+        #expect(text(writing: true) == "Writing…")
+        #expect(text() == "Writing…")
+        // Offline or not set up, the card's caption says so: the row says nothing rather than "Writing…".
+        #expect(text(online: false) == nil)
+        #expect(text(configured: false) == nil)
+        s.wanted = 0
+        s.failed = true
+        #expect(text() == "Couldn’t write your meals right now.")
+        s.failed = false
+        #expect(text() == nil)
+        s.options = [planned("o1", "Dal bowl"), planned("o2", "Poha")]
+        s.wanted = 1
+        #expect(text(online: false) == "Dal bowl, Poha")
+        s.wanted = 0
+        s.failed = true
+        #expect(text() == "Dal bowl, Poha")
+        s.replacing = true
+        s.wanted = 3
+        s.failed = false
+        #expect(text(writing: true) == "Dal bowl, Poha")
+    }
+
     @Test func slotLineRules() {
         func slot(options: Int = 2, wanted: Int = 0, replacing: Bool = false, failed: Bool = false) -> MealSlotPlan {
             var s = mealPlan().slots[0]

@@ -194,4 +194,16 @@ nonisolated extension MealDisplay {
         if slot.options.count == 1 || slot.options.count == 2 { return .writeMore }
         return nil
     }
+
+    /// The text of a slot's row on the review screen and Your plan's Meals card: the option names, else "Writing…"
+    /// while it's written, else the failed line. Offline or not set up it says nothing, because the card's caption
+    /// already explains.
+    static func reviewText(_ slot: MealSlotPlan, line: MealSlotLine?) -> String? {
+        if !slot.options.isEmpty { return slot.options.map(\.name).joined(separator: ", ") }
+        switch line {
+        case .writing, .writingNewIdeas: return MealSlotLine.writing.text
+        case .failed: return line?.text
+        default: return nil
+        }
+    }
 }

@@ -253,9 +253,7 @@ struct PlanSummaryCards: View {
     private func slotRow(_ slot: MealSlotPlan, generation: String) -> some View {
         let line = MealDisplay.slotLine(slot, writing: meals.isWriting(slot.id, generation: generation),
                                         online: meals.online, configured: meals.configured)
-        let names = slot.options.map(\.name).joined(separator: ", ")
-        let text: String? = !slot.options.isEmpty ? names
-            : (slot.wanted > 0 ? "Writing…" : (line == .failed ? line?.text : nil))
+        let text = MealDisplay.reviewText(slot, line: line)
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(MealSlots.label(slot.id))
                 .font(.subheadline.weight(.semibold))
