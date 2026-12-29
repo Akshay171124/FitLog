@@ -261,14 +261,15 @@ nonisolated enum BlockedWords {
     }
 
     private static let filler: Set<String> = ["i", "im", "am", "really", "very", "allergic", "allergy", "intolerant", "to", "of",
-                                              "no", "not", "avoid", "dont", "do", "like", "eat", "any", "all"]
-    private static let segmentWords: Set<String> = ["and", "or", "with", "plus"]
+                                              "no", "not", "avoid", "dont", "do", "like", "eat", "any", "all", "anything", "containing", "contains",
+                                              "with", "food", "foods", "made", "from"]
+    private static let segmentWords: Set<String> = ["and", "or", "with", "plus", "in", "into", "on", "onto", "over", "then"]
 
     /// The separate items in a free-text answer such as "kiwi, mustard or none", lowercased. Filler words, text in
-    /// brackets, "none" and anything longer than 3 words or shorter than 3 letters are dropped.
+    /// brackets count as separators, "none" and anything longer than 3 words or shorter than 3 letters are dropped.
     static func terms(_ freeText: String) -> [String] {
         var s = freeText.lowercased().replacingOccurrences(of: "n/a", with: ",")
-        s = s.replacingOccurrences(of: "\\([^)]*\\)", with: ",", options: .regularExpression)
+        s = s.replacingOccurrences(of: "(", with: ",").replacingOccurrences(of: ")", with: ",")
         for joiner in [" and ", " or ", ";", "/", "\n", "&", "+"] { s = s.replacingOccurrences(of: joiner, with: ",") }
         let nothing: Set<String> = ["none", "nothing", "nil", "-"]
         return s.split(separator: ",").compactMap { piece -> String? in
@@ -311,24 +312,49 @@ nonisolated enum BlockedWords {
         return cleaned.split(whereSeparator: { !$0.isLetter }).map(String.init)
     }
 
-    /// The text as parts split on punctuation such as commas and brackets, and on "and", "or", "with" and "plus".
-    private static func segments(_ s: String) -> [[String]] {
-        let cleaned = s.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")
-        let breaks: Set<Character> = [",", ";", "/", "(", ")", "&", "+", ".", ":"]
-        var result: [[String]] = [[]]
+    private struct Part {
+        var words: [String] = []
+        /// The bracketed groups that follow this part directly.
+        var groups: [Int] = []
+    }
+
+    private static let clearBlockers: Set<String> = ["or", "and", "with", "plus", "instead"]
+
+    /// The text as parts split on punctuation, dashes with spaces and words such as "and", "or", "with", "over" and
+    /// "then", plus the words of each bracketed group.
+    private static func parts(_ s: String) -> (parts: [Part], groups: [[String]]) {
+        var cleaned = s.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")
+        for dash in [" - ", " – ", " — "] { cleaned = cleaned.replacingOccurrences(of: dash, with: ",") }
+        let breaks: Set<Character> = [",", ";", "/", "&", "+", ".", ":", "!", "?", "\n"]
+        var result: [Part] = [Part()]
+        var groups: [[String]] = []
+        var current: Int?
         var word = ""
         func endWord() {
-            if segmentWords.contains(word) { result.append([]) } else if !word.isEmpty { result[result.count - 1].append(word) }
+            guard !word.isEmpty else { return }
+            if let g = current { groups[g].append(word) }
+            if segmentWords.contains(word) { result.append(Part()) } else { result[result.count - 1].words.append(word) }
             word = ""
         }
         for c in cleaned {
-            if c.isLetter { word.append(c) } else {
-                endWord()
-                if breaks.contains(c) { result.append([]) }
+            if c.isLetter { word.append(c); continue }
+            endWord()
+            if c == "(" {
+                if current == nil {
+                    current = groups.count
+                    groups.append([])
+                    if let i = result.lastIndex(where: { !$0.words.isEmpty }) { result[i].groups.append(current!) }
+                }
+                result.append(Part())
+            } else if c == ")" {
+                current = nil
+                result.append(Part())
+            } else if breaks.contains(c) {
+                result.append(Part())
             }
         }
         endWord()
-        return result.filter { !$0.isEmpty }
+        return (result.filter { !$0.words.isEmpty }, groups)
     }
 
     private static func sameWord(_ a: String, _ b: String) -> Bool {
@@ -342,8 +368,15 @@ nonisolated enum BlockedWords {
     /// Whether some part of the text has this blocked word and no safe phrase of the rule.
     private static func blockedSegment(_ text: String, word: String, rule: Rule) -> Bool {
         let w = words(word)
-        return segments(text).contains { seg in
-            matches(w, inWords: seg) && !rule.safe.contains { matches(words($0), inWords: seg) }
+        let (list, groups) = parts(text)
+        func safe(_ ws: [String]) -> Bool { rule.safe.contains { matches(words($0), inWords: ws) } }
+        func clears(_ g: Int) -> Bool {
+            let gw = groups[g]
+            return safe(gw) && !rule.words.contains { matches(words($0), inWords: gw) }
+                && !gw.contains { clearBlockers.contains($0) }
+        }
+        return list.contains { part in
+            matches(w, inWords: part.words) && !safe(part.words) && !part.groups.contains(where: clears)
         }
     }
 

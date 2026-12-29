@@ -199,7 +199,7 @@ struct MealCheckTests {
         let longDislike = food(.meat, dislikes: "the red chili peppers in curry")
         #expect(BlockedWords.reason("Red chili peppers", food: longDislike) == nil)
         #expect(BlockedWords.terms("allergic to strawberries") == ["strawberries"])
-        #expect(BlockedWords.terms("kiwi (mild)") == ["kiwi"])
+        #expect(BlockedWords.terms("kiwi (mild)") == ["kiwi", "mild"])
         #expect(BlockedWords.terms("no pork") == ["pork"])
         #expect(BlockedWords.reason("Strawberry jam", food: food(.meat, other: "allergic to strawberries")) != nil)
     }
@@ -255,6 +255,41 @@ struct MealCheckTests {
         kimchi.ingredients[2].name = "Vegan kimchi"
         kimchi.name = "Kimchi tofu scramble"
         #expect(MealCheck.problems(kimchi, MealFixtures.vegan) == [])
+    }
+
+    // MARK: fix round 2
+
+    @Test func bracketedAllergiesBecomeTerms() {
+        #expect(BlockedWords.terms("stone fruit (peach, plum)") == ["stone fruit", "peach", "plum"])
+        #expect(BlockedWords.terms("anything containing mustard") == ["mustard"])
+        #expect(BlockedWords.terms("anything made from lupin") == ["lupin"])
+    }
+
+    @Test func moreWordsSplitAName() throws {
+        var vegetarian = MealFixtures.vegan
+        vegetarian.food = food(.vegetarianEggs)
+        var meal = try one(MealFixtures.congee)
+        meal.steps[0] = "Drizzle vegan mayo over the fish"
+        #expect(MealCheck.problems(meal, vegetarian).contains(.blocked(ingredient: "step 1", because: "it isn’t vegetarian")))
+        #expect(BlockedWords.reason("Chicken in vegan butter sauce", food: food(.vegetarianEggs)) != nil)
+        #expect(BlockedWords.reason("Peanut-free granola", food: food(.meat, allergies: [.peanuts])) == nil)
+    }
+
+    @Test(arguments: [
+        ("Oats (gluten-free)", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Soy sauce (certified gluten-free)", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Mayo (vegan)", FoodAnswers.defaults.with(.vegetarianNoEggs)),
+    ])
+    func aQualifierInBracketsCoversItsItem(_ ingredient: String, _ food: FoodAnswers) {
+        #expect(BlockedWords.reason(ingredient, food: food) == nil)
+    }
+
+    @Test(arguments: [
+        ("Chicken breast (or vegan alternative)", FoodAnswers.defaults.with(.vegetarianEggs)),
+        ("Wheat flour (or gluten-free flour)", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+    ])
+    func anOrInBracketsCoversNothing(_ ingredient: String, _ food: FoodAnswers) {
+        #expect(BlockedWords.reason(ingredient, food: food) != nil)
     }
 
     // MARK: decoding
