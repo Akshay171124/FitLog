@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Setup’s last screen: the plan built from the answers, the start date, Adjust numbers and Start.
 struct PlanReviewView: View {
+    @EnvironmentObject private var meals: MealWriting
     let answers: SetupAnswers
     let startChoices: [String]
     let mode: SetupMode
@@ -33,11 +34,19 @@ struct PlanReviewView: View {
         SetupFlowRules.reviewPlan(answers, startKey: startKey, adjusted: adjustedFor == answers ? adjusted : nil)
     }
 
+    /// What starts the meal writing again: the food answers, or the targets the meals are written for.
+    private struct MealsKey: Equatable {
+        let food: FoodAnswers
+        let kcal: Double
+        let protein: Double
+    }
+
     var body: some View {
-        let plan = self.plan
+        let numbersPlan = self.plan
+        let plan = numbersPlan.withMeals(meals.setupMeals)
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                PlanSummaryCards(plan: plan)
+                PlanSummaryCards(plan: plan, onWriteMore: { meals.writeMoreSetup($0) })
 
                 HStack {
                     Text("Start date")
@@ -75,6 +84,9 @@ struct PlanReviewView: View {
             .disabled(starting)
         }
         .navigationBarBackButtonHidden(starting)
+        .task(id: MealsKey(food: answers.food, kcal: numbersPlan.numbers.kcal, protein: numbersPlan.numbers.protein)) {
+            meals.prepareSetup(food: answers.food, kcal: numbersPlan.numbers.kcal, protein: numbersPlan.numbers.protein)
+        }
         .onChange(of: startKey) { _, key in
             onStartKey(key)
         }
@@ -89,7 +101,7 @@ struct PlanReviewView: View {
                 adjusting = false
             }
         }
-        .alert("Start a new plan? Your targets and timeline start over from the weight you entered. Your log stays.",
+        .alert("Start a new plan? Your targets, timeline and meals start over from the weight you entered. Your log stays.",
                isPresented: $confirmNew) {
             Button("Start new plan") { start() }
             Button("Cancel", role: .cancel) {}
@@ -98,10 +110,11 @@ struct PlanReviewView: View {
 
     private func start() {
         guard !starting else { return }
-        let plan = self.plan
+        let plan = self.plan.withMeals(meals.setupMeals)
         starting = true
         Task {
             await onStart(plan)
+            await meals.finishSetup()
             starting = false
         }
     }
@@ -109,16 +122,27 @@ struct PlanReviewView: View {
 
 /// The plan at a glance: goal and timeline, daily targets, the training week and the meals.
 /// The review screen shows it, and so does the Account plan sheet. A legacy plan keeps today’s
-/// meal presets, so it shows no Meals card.
+/// meal presets, so it shows no Meals card until it has meals.
 struct PlanSummaryCards: View {
+    @EnvironmentObject private var meals: MealWriting
     let plan: PersonalPlan
+    /// Write more or Try again on a slot. Nil hides the buttons.
+    let onWriteMore: ((String) -> Void)?
+    /// Writes the first meals of a personal plan that has none. Nil hides the button.
+    let onWriteMeals: (() -> Void)?
+
+    init(plan: PersonalPlan, onWriteMore: ((String) -> Void)?, onWriteMeals: (() -> Void)? = nil) {
+        self.plan = plan
+        self.onWriteMore = onWriteMore
+        self.onWriteMeals = onWriteMeals
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             goalCard
             targetsCard
             weekCard
-            if !plan.isLegacy {
+            if !plan.isLegacy || plan.meals != nil {
                 mealsCard
             }
         }
@@ -207,8 +231,50 @@ struct PlanSummaryCards: View {
     private var mealsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuestionTitle("Meals")
-            QuestionCaption("Coming soon: meal ideas with recipes, written for your answers.")
+            if let meals = plan.meals {
+                if let text = MealDisplay.status(meals, online: self.meals.online, configured: self.meals.configured)?.text {
+                    QuestionCaption(text)
+                }
+                ForEach(meals.slots) { slot in
+                    slotRow(slot, generation: meals.generation)
+                }
+            } else {
+                QuestionCaption("No meals yet.")
+                if let onWriteMeals {
+                    Button("Write my meals", action: onWriteMeals)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TabTheme.progress.accentText.color)
+                }
+            }
         }
         .card()
+    }
+
+    private func slotRow(_ slot: MealSlotPlan, generation: String) -> some View {
+        let line = MealDisplay.slotLine(slot, writing: meals.isWriting(slot.id, generation: generation),
+                                        online: meals.online, configured: meals.configured)
+        let names = slot.options.map(\.name).joined(separator: ", ")
+        let text: String? = !slot.options.isEmpty ? names
+            : (slot.wanted > 0 ? "Writing…" : (line == .failed ? line?.text : nil))
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(MealSlots.label(slot.id))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text.color)
+                .frame(minWidth: 96, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                if let text {
+                    Text(text)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText.color)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let title = line?.button, let onWriteMore {
+                    Button(title) { onWriteMore(slot.id) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TabTheme.progress.accentText.color)
+                }
+            }
+            Spacer(minLength: 0)
+        }
     }
 }

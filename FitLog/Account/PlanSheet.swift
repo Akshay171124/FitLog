@@ -7,14 +7,18 @@ nonisolated struct NewPlanRun: Identifiable, Sendable {
     let start: SetupStart
 }
 
-/// Account, then Your plan: the plan at a glance, Adjust numbers, Change training and Start a new plan.
+/// Account, then Your plan: the plan at a glance, Adjust numbers, Change training, Change food, New meal ideas and Start a new plan.
 struct PlanSheet: View {
     @EnvironmentObject private var session: Session
     /// Watched so the sheet redraws after a plan change: `Session.savePlan` ends with `Store.refreshAll`.
     @EnvironmentObject private var store: Store
+    /// Watched so the sheet redraws as meals are written and saved.
+    @EnvironmentObject private var meals: MealWriting
     @Environment(\.dismiss) private var dismiss
     @State private var adjusting = false
     @State private var changingTraining = false
+    @State private var changingFood = false
+    @State private var confirmIdeas = false
     /// Start a new plan while its questions are open. The cover shows exactly while this is set.
     @State private var newPlan: NewPlanRun?
     /// True while a new plan saves, so Cancel can’t close the questions under it.
@@ -22,13 +26,26 @@ struct PlanSheet: View {
 
     init() {}
 
+    private var plan: PersonalPlan { session.currentPlan }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PlanSummaryCards(plan: session.currentPlan)
+                    if MealDisplay.targetChanged(plan) {
+                        MealTargetCard(theme: .progress,
+                                       onRewrite: { await session.rewriteMealsForTarget() },
+                                       onKeep: { await session.keepMealsForTarget() })
+                    }
+                    PlanSummaryCards(plan: plan,
+                                     onWriteMore: { slot in Task { await session.writeMore(slotId: slot) } },
+                                     onWriteMeals: { Task { await session.newMealIdeas() } })
                     actionButton("Adjust numbers") { adjusting = true }
                     actionButton("Change training") { changingTraining = true }
+                    actionButton("Change food") { changingFood = true }
+                    if plan.meals != nil {
+                        actionButton("New meal ideas") { confirmIdeas = true }
+                    }
                     actionButton("Start a new plan") {
                         newPlan = NewPlanRun(start: session.newPlanStart())
                     }
@@ -52,6 +69,19 @@ struct PlanSheet: View {
                 adjusting = false
             }
         }
+        .alert("Write new meal ideas? Your meals stay until the new ones are ready.", isPresented: $confirmIdeas) {
+            Button("Write new ideas") { Task { await session.newMealIdeas() } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .fullScreenCover(isPresented: $changingFood) {
+            let plan = session.currentPlan
+            ChangeFoodView(food: plan.meals?.food ?? plan.setup?.answers.food ?? SetupFlowRules.newFood,
+                           hasReasons: !(plan.meals?.reasons.isEmpty ?? true),
+                           onCancel: { changingFood = false }) { food, forget in
+                await session.changeFood(food, clearReasons: forget)
+                changingFood = false
+            }
+        }
         .fullScreenCover(isPresented: $changingTraining) {
             ChangeTrainingView(training: session.currentPlan.trainingAnswers,
                                onCancel: { changingTraining = false }) { answers in
@@ -71,6 +101,7 @@ struct PlanSheet: View {
                           },
                           onCancel: {
                               guard !savingNew else { return }
+                              meals.discardSetup()
                               newPlan = nil
                           })
         }

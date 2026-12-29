@@ -3,14 +3,22 @@ import SwiftUI
 /// Setup’s food questions. They’re saved for the meal writer that comes later; the targets don’t use them.
 struct FoodQuestionsView: View {
     let onContinue: (FoodAnswers) -> Void
+    let buttonTitle: String
+    let caption: String?
+    /// Change food only: shows "Forget the meals I turned down" above the button.
+    let forgetReasons: Binding<Bool>?
     @State private var food: FoodAnswers
 
     static let cuisines = ["Indian", "Chinese", "Italian", "Mexican", "Middle Eastern", "Thai", "Japanese", "Korean",
                            "Mediterranean", "American"]
 
     /// A new draft starts at comfortable, 30 minutes, a moderate budget and 3 meals, with no diet picked.
-    init(food: FoodAnswers?, onContinue: @escaping (FoodAnswers) -> Void) {
+    init(food: FoodAnswers?, buttonTitle: String = "Continue", caption: String? = nil,
+         forgetReasons: Binding<Bool>? = nil, onContinue: @escaping (FoodAnswers) -> Void) {
         self.onContinue = onContinue
+        self.buttonTitle = buttonTitle
+        self.caption = caption
+        self.forgetReasons = forgetReasons
         _food = State(initialValue: food ?? SetupFlowRules.newFood)
     }
 
@@ -112,7 +120,17 @@ struct FoodQuestionsView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText.color)
                 }
-                SetupButton("Continue", enabled: food.diet != nil) {
+                if let caption {
+                    QuestionCaption(caption)
+                        .padding(.horizontal, 2)
+                }
+                if let forgetReasons {
+                    Toggle("Forget the meals I turned down", isOn: forgetReasons)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text.color)
+                        .tint(TabTheme.progress.accent.color)
+                }
+                SetupButton(buttonTitle, enabled: food.diet != nil) {
                     if food.diet != nil { onContinue(food.cleaned()) }
                 }
             }
