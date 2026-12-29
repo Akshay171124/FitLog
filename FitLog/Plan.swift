@@ -192,6 +192,15 @@ enum DayKit {
         return startKey
     }
 
+    /// What a day before Day 1 is called instead of a day number: a countdown from today on ("5 days to go"),
+    /// "Before Day 1" for a day already past (an old plan’s days after Start a new plan), nil from Day 1.
+    nonisolated static func countdown(_ key: String, today: String, startKey: String) -> String? {
+        guard key < startKey else { return nil }
+        guard key >= today else { return "Before Day 1" }
+        let days = diff(key, startKey)
+        return days == 1 ? "1 day to go" : "\(days) days to go"
+    }
+
     nonisolated static func canGoBack(from key: String, startKey: String, earliestLogged: String?) -> Bool {
         key > firstDay(startKey: startKey, earliestLogged: earliestLogged)
     }
@@ -290,6 +299,17 @@ enum Copy {
         case .onTrack: return "You’re on track 🚀"
         case .ahead: return "Ahead of plan. Make sure you eat enough."
         }
+    }
+
+    /// The Food tab’s headline: the countdown before Day 1, else the day number.
+    nonisolated static func foodHeadline(_ key: String, today: String, startKey: String) -> String {
+        let day = DayKit.countdown(key, today: today, startKey: startKey) ?? "Day \(DayKit.diff(startKey, key) + 1)"
+        return "\(day). Fuel up!"
+    }
+
+    /// Progress’s bar title: today’s countdown before Day 1, else the plan week.
+    nonisolated static func progressTitle(today: String, startKey: String, week: Int, weeks: Int) -> String {
+        DayKit.countdown(today, today: today, startKey: startKey) ?? "Week \(week) of \(weeks)"
     }
 
     static func phaseName(_ phase: Phase) -> String {

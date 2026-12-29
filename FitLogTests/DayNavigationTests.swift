@@ -45,4 +45,35 @@ struct DayNavigationTests {
         #expect(!DayKit.canGoForward(from: today, today: today, startKey: start))
         #expect(DayKit.canGoForward(from: "2027-03-09", today: today, startKey: start))
     }
+
+    // Before Day 1 the screens count down instead of showing "Day -5" or "Week 0".
+
+    @Test func beforeDayOneTheDaysFromTodayCountDown() {
+        let start = "2027-03-15"
+        #expect(DayKit.countdown(today, today: today, startKey: start) == "5 days to go")
+        #expect(DayKit.countdown("2027-03-12", today: today, startKey: start) == "3 days to go")
+        #expect(DayKit.countdown("2027-03-14", today: today, startKey: start) == "1 day to go")
+    }
+
+    @Test func aPreStartDayAlreadyPastReadsBeforeDayOne() {
+        let start = "2027-03-15"
+        #expect(DayKit.countdown("2027-03-09", today: today, startKey: start) == "Before Day 1")
+        // An old plan’s day after Start a new plan.
+        #expect(DayKit.countdown("2027-01-04", today: today, startKey: start) == "Before Day 1")
+    }
+
+    @Test func fromDayOneThereIsNoCountdown() {
+        #expect(DayKit.countdown("2027-03-15", today: today, startKey: "2027-03-15") == nil)
+        #expect(DayKit.countdown(today, today: today, startKey: "2027-03-08") == nil)
+        #expect(DayKit.countdown("2027-03-09", today: today, startKey: "2027-03-08") == nil)
+    }
+
+    @Test func theFoodHeadlineAndProgressTitleUseTheCountdown() {
+        #expect(Copy.foodHeadline(today, today: today, startKey: "2027-03-15") == "5 days to go. Fuel up!")
+        #expect(Copy.foodHeadline("2027-03-09", today: today, startKey: "2027-03-15") == "Before Day 1. Fuel up!")
+        #expect(Copy.foodHeadline("2027-03-15", today: today, startKey: "2027-03-15") == "Day 1. Fuel up!")
+        #expect(Copy.foodHeadline(today, today: today, startKey: "2027-03-08") == "Day 3. Fuel up!")
+        #expect(Copy.progressTitle(today: today, startKey: "2027-03-15", week: 1, weeks: 26) == "5 days to go")
+        #expect(Copy.progressTitle(today: today, startKey: "2027-03-08", week: 1, weeks: 26) == "Week 1 of 26")
+    }
 }
