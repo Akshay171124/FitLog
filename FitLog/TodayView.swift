@@ -263,8 +263,10 @@ struct MealRow: View {
     private func personalOptions(entry: MealEntry) -> some View {
         let chosen = MealDisplay.chosenIndex(entry, in: slot)
         if let logged = MealDisplay.loggedRow(entry, in: slot) {
+            let m = logged.macros
             PersonalOptionRow(letter: "✓", name: logged.name, caption: "Logged", selected: true,
-                              label: "\(logged.name), logged", onChoose: clearLogged, onRecipe: nil)
+                              label: "Logged: \(logged.name), \(fmt(m.kcal * entry.portion)) calories, \(fmt(m.p * entry.portion)) grams protein",
+                              onChoose: nil, onRecipe: nil)
         }
         ForEach(Array(slot.options.enumerated()), id: \.element.id) { i, o in
             let scale = chosen == i ? entry.portion : 1
@@ -297,15 +299,6 @@ struct MealRow: View {
     private func chooseOption(_ o: ShownMealOption) {
         store.update(key) { d in
             d.meals[slot.id] = MealDisplay.choosing(o, d.meal(slot.id))
-        }
-    }
-
-    private func clearLogged() {
-        store.update(key) { d in
-            var e = d.meal(slot.id)
-            e.opt = nil
-            e.meal = nil
-            d.meals[slot.id] = e
         }
     }
 
@@ -351,36 +344,46 @@ struct PersonalOptionRow: View {
     let caption: String
     let selected: Bool
     let label: String
-    let onChoose: () -> Void
+    /// Nil for the Logged row, which is only shown and can’t be tapped.
+    let onChoose: (() -> Void)?
     let onRecipe: (() -> Void)?
+
+    private var rowContent: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(letter)
+                .font(.subheadline.weight(.heavy))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(selected ? Theme.background.color.opacity(0.35) : TabTheme.food.accent.color.opacity(0.18)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(selected ? TabTheme.food.onHeader.color : Theme.secondaryText.color)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 8)
+        .padding(.leading, 10)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: onChoose) {
-                HStack(alignment: .center, spacing: 10) {
-                    Text(letter)
-                        .font(.subheadline.weight(.heavy))
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(selected ? Theme.background.color.opacity(0.35) : TabTheme.food.accent.color.opacity(0.18)))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name)
-                            .font(.subheadline.weight(.semibold))
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(caption)
-                            .font(.caption)
-                            .foregroundStyle(selected ? TabTheme.food.onHeader.color : Theme.secondaryText.color)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 8)
-                .padding(.leading, 10)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+            if let onChoose {
+                Button(action: onChoose) { rowContent }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+            } else {
+                rowContent
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(.isSelected)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(label)
-            .accessibilityAddTraits(selected ? .isSelected : [])
             if let onRecipe {
                 Button(action: onRecipe) {
                     HStack(spacing: 4) {
