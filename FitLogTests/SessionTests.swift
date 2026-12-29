@@ -702,6 +702,26 @@ struct SessionTests {
         #expect(env.files("u1").readProfile()?.training == training)
     }
 
+    @Test func aSwapBeforeThePlansStartRestampsToday() async throws {
+        // The plan starts on Monday 2027-03-29; today is Wednesday 2027-03-10, before it.
+        let env = Env()
+        var numbers = accountPlan
+        numbers.startKey = "2027-03-29"
+        env.remote("u1").profile = RemoteProfile(plan: numbers, updatedAt: t0)
+        let session = makeSession(env)
+        await signIn(session, env)
+        let store = try #require(session.store)
+        #expect(session.currentPlan.numbers.startKey == "2027-03-29")
+        // Today the person picked Lower A and logged a set, so today has a record.
+        store.update("2027-03-10") { $0.workout.session = "lowerA" }
+        store.setReps("2027-03-10", exercise: "gsq", index: 0, value: 8)
+        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "gsq")
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        #expect(session.currentPlan.numbers.startKey == "2027-03-29")
+        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "legpress")
+        #expect(store.day("2027-03-10").workout.sets["gsq"] != nil)
+    }
+
     @Test func useTheSuggestedExerciseClearsTheSwap() async throws {
         let (_, session, _) = try await legacySessionWithAnUnrecordedDay()
         await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")

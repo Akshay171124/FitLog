@@ -482,9 +482,11 @@ final class Session: ObservableObject {
 
     /// Puts a changed plan in use, saved here or downloaded from another device, without moving history: when
     /// what logged days show could change, days without a record are first stamped with the plan they were shown
-    /// under. Then recorded days from today on, or from the new start if it's later, take the new plan's exercises:
-    /// today belongs to the old plan until the new one starts. Not for the first plan of a sign-in or a launch,
-    /// which replace the signed-out placeholder rather than an earlier plan of this account.
+    /// under. Then recorded days from today on take the new plan's exercises. When the start date moves, they do
+    /// from the new start if it's later: today belongs to the old plan only while a different, later plan waits to
+    /// start. A Swap or Change training keeps the start, so today takes it even before the plan starts.
+    /// Not for the first plan of a sign-in or a launch, which replace the signed-out placeholder rather than an
+    /// earlier plan of this account.
     private func usePlan(_ plan: PersonalPlan) {
         let old = currentPlan
         if Self.changesWhatDaysShow(from: old, to: plan.sanitized()) {
@@ -492,7 +494,9 @@ final class Session: ObservableObject {
         }
         deps.planBox.set(plan)
         let new = deps.planBox.current
-        store?.restamp(from: max(deps.today(), new.numbers.startKey), plan: new)
+        let today = deps.today()
+        let from = new.numbers.startKey == old.numbers.startKey ? today : max(today, new.numbers.startKey)
+        store?.restamp(from: from, plan: new)
     }
 
     /// True when a day without a record would show something else under `new`: other training, a new start
