@@ -146,6 +146,21 @@ private func run(_ request: MealRequest, _ writer: FakeMealWriter, sleeps: Sleep
         #expect(result == MealJobResult(meals: [], error: .cancelled))
     }
 
+    @Test func aFailureAfterCancellationOnTheLastModelIsCancelled() async throws {
+        let writer = FakeMealWriter()
+        writer.queue(.failure(.failed))        // the first model gives up
+        writer.holdNext(skipping: 1)           // the last model's request is out when the task is cancelled
+        writer.keepWaitingWhenCancelled = true
+        let request = veganBreakfast(count: 3)
+        let task = Task { await run(request, writer) }
+        for _ in 0..<400 where writer.calls.count < 2 { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(writer.calls.map(\.model) == MealModels.chain)
+        task.cancel()
+        writer.releaseHeld()                   // the queue is empty: the cancelled request fails
+        let result = await task.value
+        #expect(result == MealJobResult(meals: [], error: .cancelled))
+    }
+
     @Test func aReleaseBeforeTheWriteLetsItPass() async throws {
         let writer = FakeMealWriter()
         writer.queue(.success(try answer(of: [congee("A"), congee("B"), congee("C")])))

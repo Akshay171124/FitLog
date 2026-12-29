@@ -28,6 +28,15 @@ struct FirebaseMealWriterTests {
         #expect(MealWriteError.from(MealWriteError.busy) == .busy)
     }
 
+    @Test func aCancelledRequestIsCancelledAndAFlakyLinkIsOffline() {
+        // URLSession ends a cancelled task with URLError.cancelled (the SDK wraps it, and `from` unwraps it).
+        #expect(MealWriteError.from(URLError(.cancelled)) == .cancelled)
+        // No retry loop: a flaky link or a captive portal waits for the next reconnect or return to the app.
+        for code: URLError.Code in [.cannotConnectToHost, .internationalRoamingOff, .secureConnectionFailed] {
+            #expect(MealWriteError.from(URLError(code)) == .offline, "\(code.rawValue)")
+        }
+    }
+
     @Test func theSchemaNamesTheDecodersFields() throws {
         let json = try MealSchema.json()
         for key in MealResponse.Key.allCases { #expect(json.contains("\"\(key.rawValue)\"")) }

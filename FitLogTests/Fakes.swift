@@ -341,7 +341,10 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
     private var recorded: [(model: String, prompt: String)] = []
     private var configured = true
     private var holdArmed = false
+    private var holdSkips = 0
     private var releasedEarly = false
+    private var outlastsCancel = false
+    private var cancelledHolds = 0
     private var waiting: CheckedContinuation<Void, Error>?
 
     var isConfigured: Bool {
@@ -359,14 +362,28 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
         set { lock.withLock { answerer = newValue } }
     }
 
+    /// When true, a held write outlasts its task's cancellation, as a request already sent can: it waits for
+    /// `releaseHeld()`, then answers from the queue. Otherwise cancelling the task ends the hold with
+    /// `CancellationError`.
+    var keepWaitingWhenCancelled: Bool {
+        get { lock.withLock { outlastsCancel } }
+        set { lock.withLock { outlastsCancel = newValue } }
+    }
+
+    /// How many held writes ended because their task was cancelled.
+    var cancellations: Int {
+        lock.withLock { cancelledHolds }
+    }
+
     func queue(_ answer: Result<String, MealWriteError>) {
         lock.withLock { answers.append(answer) }
     }
 
-    /// The next `write` waits until `releaseHeld()` or until its task is cancelled.
-    func holdNext() {
+    /// A write after the next `skipping` ones waits until `releaseHeld()` or until its task is cancelled.
+    func holdNext(skipping: Int = 0) {
         lock.withLock {
             holdArmed = true
+            holdSkips = skipping
             releasedEarly = false
         }
     }
@@ -389,6 +406,10 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
         let mustWait: Bool = lock.withLock {
             recorded.append((model: model, prompt: prompt))
             guard holdArmed else { return false }
+            if holdSkips > 0 {
+                holdSkips -= 1
+                return false
+            }
             holdArmed = false
             if releasedEarly {
                 releasedEarly = false
@@ -401,7 +422,10 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
                 try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
                     // The release check and storing the waiter share one lock, so a release can't fall between them.
                     let hold: Hold = lock.withLock {
-                        if Task.isCancelled { return .cancel }
+                        if Task.isCancelled && !outlastsCancel {
+                            cancelledHolds += 1
+                            return .cancel
+                        }
                         if releasedEarly {
                             releasedEarly = false
                             return .pass
@@ -417,8 +441,9 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
                 }
             } onCancel: {
                 let c: CheckedContinuation<Void, Error>? = lock.withLock {
-                    let c = waiting
+                    guard !outlastsCancel, let c = waiting else { return nil }
                     waiting = nil
+                    cancelledHolds += 1
                     return c
                 }
                 c?.resume(throwing: CancellationError())

@@ -355,6 +355,84 @@ struct MealWritingTests {
         #expect(t.planMeals?.slot("lunch")?.wanted == 0)
     }
 
+    @Test func aRequestThatFailsAfterPauseKeepsTheSlotPending() async throws {
+        let t = TestBed()
+        let planned = MealSamples.full(generation: "p1").emptied("lunch")
+        t.planMeals = planned
+        t.writer.queue(.failure(.failed))           // the first model gives up
+        t.writer.holdNext(skipping: 1)              // the last model's request is out when the app leaves the screen
+        t.writer.keepWaitingWhenCancelled = true
+        t.writing.kick()
+        await t.waitUntil("the last model's write") { t.writer.calls.count == 2 }
+        t.writing.pause()
+        t.writer.releaseHeld()                      // the cancelled request fails: the queue is empty
+        await t.waitUntilIdle()
+        #expect(t.planMeals == planned)
+        #expect(t.planMeals?.slot("lunch")?.failed == false)
+        #expect(t.planMeals?.slot("lunch")?.wanted == 3)
+        #expect(t.mergeCalls == 0)
+
+        t.writer.answerWith = { _ in .success(t.threeAllRounders()) }
+        t.writing.resume()
+        await t.waitUntilIdle()
+        #expect(t.writer.calls.count == 3)
+        #expect(t.planMeals?.slot("lunch")?.options.count == 3)
+        #expect(t.planMeals?.slot("lunch")?.failed == false)
+    }
+
+    @Test func aLateAnswerForOldSetupMealsLandsNowhere() async throws {
+        let t = TestBed()
+        // Answers to the 2,000 kcal prompts (600 and 700 kcal a meal) are named "Old". The new meals' requests fail
+        // offline, so their slots still have room when the old answer arrives.
+        t.writer.answerWith = { prompt in
+            let old = prompt.contains("about 600 kcal") || prompt.contains("about 700 kcal")
+            return old ? MealSamples.matching(prompt, tag: "Old") : .failure(.offline)
+        }
+        t.writer.holdNext()
+        t.writer.keepWaitingWhenCancelled = true    // the old request answers after its job was cancelled
+        t.writing.prepareSetup(food: People.food, kcal: 2000, protein: 150)
+        await t.waitUntil("two slots written and one held") { t.writer.calls.count == 3 && t.writing.inFlight.count == 1 }
+
+        t.writing.prepareSetup(food: People.food, kcal: 1800, protein: 150)
+        let rewritten = try #require(t.writing.setupMeals)
+        await t.waitUntil("the new requests offline") { t.writer.calls.count == 6 && t.writing.inFlight.count == 1 }
+        t.writer.releaseHeld()
+        await t.waitUntilIdle()
+        let waiting = try #require(t.writing.setupMeals)
+        #expect(waiting.generation == rewritten.generation)
+        #expect(waiting.slots.allSatisfy { $0.options.isEmpty && $0.wanted == 3 && !$0.failed })
+
+        t.writer.answerWith = { MealSamples.matching($0, tag: "New") }
+        t.writing.resume()
+        await t.waitUntilIdle()
+        let meals = try #require(t.writing.setupMeals)
+        #expect(meals.generation == rewritten.generation)
+        #expect(meals.slots.allSatisfy { slot in
+            slot.options.count == 3 && slot.wanted == 0 && !slot.failed && slot.options.allSatisfy { $0.name.hasPrefix("New") }
+        })
+        #expect(t.files.readSetupMeals() == meals)
+    }
+
+    @Test func anOfflineAnswerAfterPauseAndResumeTriesOnceMore() async throws {
+        let t = TestBed()
+        t.planMeals = MealSamples.full(generation: "p1").emptied("lunch")
+        t.writer.queue(.failure(.offline))          // the held request fails offline
+        t.writer.queue(.success(t.threeAllRounders()))
+        t.writer.holdNext()
+        t.writer.keepWaitingWhenCancelled = true
+        t.writing.kick()
+        await t.waitUntil("the held write") { t.writer.calls.count == 1 }
+        // Off the screen and back before the request ends: resume passes the running job by.
+        t.writing.pause()
+        t.writing.resume()
+        #expect(t.writing.inFlight == ["p1/lunch"])
+        t.writer.releaseHeld()
+        await t.waitUntil("lunch written") { t.planMeals?.slot("lunch")?.options.count == 3 }
+        await t.waitUntilIdle()
+        #expect(t.writer.calls.count == 2)
+        #expect(t.writing.online)
+    }
+
     @Test func notSetUpWritesNothing() async throws {
         let t = TestBed()
         t.writer.isConfigured = false

@@ -114,7 +114,11 @@ extension MealWriteError {
         if error is CancellationError { return .cancelled }
         if let url = error as? URLError {
             switch url.code {
-            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost: return .offline
+            // A cancelled task (the app left the screen) keeps its slot pending.
+            case .cancelled: return .cancelled
+            // A flaky link or a captive portal waits for the next reconnect or return to the app, like no connection.
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost,
+                 .cannotConnectToHost, .internationalRoamingOff, .secureConnectionFailed: return .offline
             case .timedOut: return .timedOut
             default: return .failed
             }

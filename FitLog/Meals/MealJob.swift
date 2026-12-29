@@ -42,6 +42,8 @@ nonisolated enum MealJob {
                         try? await sleep(busyWait)
                         continue attempts
                     case .timedOut, .blocked, .failed:
+                        // A cancelled request can end in any error: it's still a cancellation, never a failure.
+                        if Task.isCancelled { return MealJobResult(meals: passing, error: .cancelled) }
                         break attempts
                     }
                 } catch {
@@ -68,7 +70,7 @@ nonisolated enum MealJob {
                 if passing.count == request.count { return MealJobResult(meals: passing, error: nil) }
             }
         }
-        return MealJobResult(meals: passing, error: .failed)
+        return MealJobResult(meals: passing, error: Task.isCancelled ? .cancelled : .failed)
     }
 
     private static func planned(_ meal: WrittenMeal, id: String) -> PlannedMeal {
