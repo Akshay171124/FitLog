@@ -451,12 +451,19 @@ final class Session: ObservableObject {
     /// Makes `plan` the account's plan: in use now, cached and uploaded. Ends setup.
     /// Anything that changes the training goes through here (see `usePlan`).
     func savePlan(_ plan: PersonalPlan) async {
-        switch phase {
-        case .ready, .setup: break
-        default: return
-        }
-        guard let sync, let files else { return }
-        usePlan(plan)
+        await savePlan { _ in plan }
+    }
+
+    /// `make` builds the plan from the one in use once the sync is done, so a plan downloaded during the sync is
+    /// built on rather than reverted.
+    private func savePlan(_ make: (PersonalPlan) -> PersonalPlan) async {
+        guard canSavePlan, let sync, let files else { return }
+        // A freeze writes days as edits made now, and the later edit wins a conflict, so the copies here are
+        // brought up to date first: a stale one would overwrite a newer edit from another device. Offline, the
+        // save carries on with the copies here, the best there is.
+        await sync.syncNow()
+        guard canSavePlan, self.sync === sync else { return }
+        usePlan(make(currentPlan))
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
         // A sign-out or rejected session during the upload closed this account: leave the new state alone.
         guard self.sync === sync else { return }
@@ -466,17 +473,26 @@ final class Session: ObservableObject {
         if case .setup = phase { phase = .ready }
     }
 
+    private var canSavePlan: Bool {
+        switch phase {
+        case .ready, .setup: return true
+        default: return false
+        }
+    }
+
     /// Puts a changed plan in use, saved here or downloaded from another device, without moving history: when
     /// what logged days show could change, days without a record are first stamped with the plan they were shown
-    /// under. Then recorded days from today on take the new plan's exercises. Not for the first plan of a sign-in
-    /// or a launch, which replace the signed-out placeholder rather than an earlier plan of this account.
+    /// under. Then recorded days from today on, or from the new start if it's later, take the new plan's exercises:
+    /// today belongs to the old plan until the new one starts. Not for the first plan of a sign-in or a launch,
+    /// which replace the signed-out placeholder rather than an earlier plan of this account.
     private func usePlan(_ plan: PersonalPlan) {
         let old = currentPlan
         if Self.changesWhatDaysShow(from: old, to: plan.sanitized()) {
             store?.freezeTraining(with: old)
         }
         deps.planBox.set(plan)
-        store?.restamp(from: deps.today(), plan: deps.planBox.current)
+        let new = deps.planBox.current
+        store?.restamp(from: max(deps.today(), new.numbers.startKey), plan: new)
     }
 
     /// True when a day without a record would show something else under `new`: other training, a new start
@@ -487,9 +503,9 @@ final class Session: ObservableObject {
     }
 
     /// Adjust numbers: the numbers go into the plan in use at the time of the Save, keeping its setup and
-    /// training, so a plan downloaded while the sheet was open is never reverted.
+    /// training, so a plan downloaded while the sheet was open, or during the save's sync, is never reverted.
     func saveNumbers(_ numbers: PlanNumbers) async {
-        await savePlan(currentPlan.withNumbers(numbers))
+        await savePlan { $0.withNumbers(numbers) }
     }
 
     /// Start a new plan from the Account screen: the questions prefilled with this plan's answers (none for a

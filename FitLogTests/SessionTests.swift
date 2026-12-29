@@ -632,6 +632,61 @@ struct SessionTests {
         #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
     }
 
+    @Test func aPlanStartingLaterLeavesTodaysRecord() async throws {
+        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
+        // Today, Wednesday 2027-03-10, the person picked Lower A and logged a set.
+        store.update("2027-03-10") { $0.workout.session = "lowerA" }
+        store.setReps("2027-03-10", exercise: "gsq", index: 0, value: 8)
+        let today = store.day("2027-03-10")
+        #expect(today.workout.exercises?.first?.id == "gsq")
+        // A new plan from next Monday, with Lower A's first slot swapped.
+        var later = People.planA(start: "2027-03-15")
+        later.training = TrainingBuilder.swapped(later.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        await session.savePlan(later)
+        #expect(session.currentPlan.numbers.startKey == "2027-03-15")
+        #expect(store.day("2027-03-10") == today)
+    }
+
+    @Test func savingSyncsBeforeFreezingSoANewerRemoteDayIsKept() async throws {
+        let (env, session, store) = try await legacySessionWithAnUnrecordedDay()
+        // The other phone edited the past day later; this phone hasn't downloaded it yet.
+        var newer = store.day("2027-01-04")
+        newer.notes = "Logged on the other phone"
+        newer.workout.sets["drdl"] = [SetEntry(w: 30, r: 10)]
+        env.remote("u1").served = [DayRecord(key: "2027-01-04", json: try DayCodec.json(newer),
+                                             editedAt: t0.addingTimeInterval(60), savedAt: nil)]
+        await session.savePlan(People.planB())
+        let day = store.day("2027-01-04")
+        #expect(day.notes == "Logged on the other phone")
+        #expect(day.workout.sets["drdl"] == [SetEntry(w: 30, r: 10)])
+        #expect(day.workout.exercises?.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        let uploaded = try #require(env.remote("u1").saved["2027-01-04"])
+        #expect(try JSONDecoder().decode(DayLog.self, from: Data(uploaded.json.utf8)) == day)
+    }
+
+    @Test func savingOfflineStillSavesAndFreezes() async throws {
+        let (env, session, store) = try await legacySessionWithAnUnrecordedDay()
+        env.remote("u1").offline = true
+        await session.savePlan(People.planB())
+        #expect(session.currentPlan.training == People.planB().training)
+        #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
+        #expect(session.sync?.hasPendingChanges == true)
+    }
+
+    @Test func saveNumbersKeepsAPlanAppliedDuringItsSync() async throws {
+        let (env, session, _) = try await legacySessionWithAnUnrecordedDay()
+        // A plan downloaded by a return to the app lands while the save's own sync runs.
+        let downloaded = People.planB()
+        let box = env.planBox
+        env.remote("u1").onFetchDays = { box.set(downloaded) }
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 1600
+        await session.saveNumbers(numbers)
+        #expect(env.planBox.current.numbers == numbers)
+        #expect(env.planBox.current.training == downloaded.training)
+        #expect(env.planBox.current.setup == downloaded.setup)
+    }
+
     /// A ready session on the cached legacy plan (`accountPlan`), its launch sync done offline, with a past Monday
     /// from the server that has a set and no record. Then the remote comes online serving `served`, saved later.
     private func legacySessionThenDownload(_ served: PersonalPlan) async throws -> (Env, Session, Store) {
