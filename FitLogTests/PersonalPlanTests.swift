@@ -9,14 +9,14 @@ struct PersonalPlanTests {
     }
 
     @Test func phasesForABeginnerWithDeloadsEvery13Weeks() {
-        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29), training: nil).phases
+        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29), training: nil, meals: nil).phases
         let expected: [Int: Phase] = [1: .learn, 2: .learn, 3: .build, 12: .build, 13: .deload,
                                       14: .push, 25: .push, 26: .deload, 27: .push, 29: .push]
         for (w, p) in expected { #expect(r.phase(w) == p, "week \(w)") }
     }
 
     @Test func experiencedSkipsLearn() {
-        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, experience: .experienced), training: nil).phases
+        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, experience: .experienced), training: nil, meals: nil).phases
         #expect(r.phase(1) == .build)
         #expect(r.phase(2) == .build)
     }
@@ -47,7 +47,7 @@ struct PersonalPlanTests {
     @Test func legacyAndPersonalPlanValues() {
         let legacy = PersonalPlan.legacy(.placeholders)
         #expect(legacy.isLegacy && legacy.weeks == 26 && legacy.trendBand == 0.35...0.5)
-        let personal = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, pace: 0.5), training: nil)
+        let personal = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, pace: 0.5), training: nil, meals: nil)
         #expect(!personal.isLegacy && personal.weeks == 29)
         #expect(abs(personal.trendBand.lowerBound - 0.4) < 1e-9 && abs(personal.trendBand.upperBound - 0.6) < 1e-9)
         #expect(PersonalPlan.signedOut == .legacy(.placeholders))
@@ -186,5 +186,61 @@ struct PersonalPlanTests {
         d.food?.diet = nil
         #expect(d.answers == nil)
         #expect(SetupDraft().answers == nil)
+    }
+
+    // MARK: Meals
+
+    private func oldMeals(for plan: PersonalPlan) -> MealPlan {
+        MealPlan.fresh(food: People.food, kcal: plan.numbers.kcal, protein: plan.numbers.protein,
+                       reasons: ["X: too long"], generation: "g1")
+    }
+
+    @Test func withNumbersAndWithTrainingKeepTheMeals() {
+        let plan = People.planA()
+        let meals = oldMeals(for: plan)
+        let withMeals = plan.withMeals(meals)
+        #expect(withMeals.withNumbers(plan.numbers).meals == meals)
+        #expect(withMeals.withTraining(.legacy).meals == meals)
+        #expect(withMeals.sanitized().meals == meals)
+    }
+
+    @Test func withFoodRewritesTheMeals() {
+        let plan = People.planA()
+        let withOld = plan.withMeals(oldMeals(for: plan))
+        var newFood = People.food
+        newFood.snack = !newFood.snack
+        let kept = withOld.withFood(newFood, clearReasons: false, generation: "g9")
+        #expect(kept.setup?.answers.food == newFood.cleaned())
+        #expect(kept.meals?.food == newFood.cleaned())
+        #expect(kept.meals?.generation == "g9")
+        #expect(kept.meals?.dailyKcal == plan.numbers.kcal)
+        let slots = kept.meals?.slots ?? []
+        #expect(!slots.isEmpty)
+        #expect(slots.allSatisfy { $0.wanted == 3 && $0.options.isEmpty })
+        #expect(kept.meals?.reasons == ["X: too long"])
+        let cleared = withOld.withFood(newFood, clearReasons: true, generation: "g9")
+        #expect(cleared.meals?.reasons == [])
+    }
+
+    @Test func changeFoodKeepsALegacyPlanLegacy() {
+        let plan = People.legacy().withFood(People.food, clearReasons: false, generation: "g1")
+        #expect(plan.setup == nil)
+        #expect(plan.isLegacy)
+        #expect(plan.meals?.dailyKcal == plan.numbers.kcal)
+        #expect(plan.meals?.dailyProtein == plan.numbers.protein)
+    }
+
+    @Test func mealsRoundTripThroughTheProfile() throws {
+        let plan = People.planA()
+        let profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training,
+                                    meals: oldMeals(for: plan), updatedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let back = try JSONDecoder().decode(RemoteProfile.self, from: JSONEncoder().encode(profile))
+        #expect(back == profile)
+        #expect(back.personalPlan.meals == profile.meals)
+
+        let json = #"{"plan":{"startKey":"2027-01-04","kcal":1800,"protein":120,"carbs":200,"fat":60,"goalWeight":70,"dietBreakKcal":2400,"reducedKcal":1700,"reducedKcalWeight":75},"meals":"oops","updatedAt":0}"#
+        let damaged = try JSONDecoder().decode(RemoteProfile.self, from: Data(json.utf8))
+        #expect(damaged.meals == nil)
+        #expect(damaged.plan.kcal == 1800 && damaged.plan.startKey == "2027-01-04")
     }
 }

@@ -473,6 +473,17 @@ struct SyncEngineTests {
         #expect(remote.profile?.training == training)
     }
 
+    @Test func savePlanUploadsTheMeals() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        let base = People.planA()
+        let meals = MealPlan.fresh(food: People.food, kcal: base.numbers.kcal, protein: base.numbers.protein,
+                                   reasons: [], generation: "g1")
+        await engine.savePlan(base.withMeals(meals), cacheURL: cacheURL)
+        #expect(remote.profile?.meals == meals)
+        let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
+        #expect(cached.meals == meals)
+    }
+
     @Test func aWrongTypedCachedTrainingReadsAsNil() throws {
         let json = #"{"plan":{"startKey":"2027-01-04","kcal":1800,"protein":120,"carbs":200,"fat":60,"goalWeight":70,"dietBreakKcal":2400,"reducedKcal":1700,"reducedKcalWeight":75},"training":7,"updatedAt":0}"#
         let p = try JSONDecoder().decode(RemoteProfile.self, from: Data(json.utf8))

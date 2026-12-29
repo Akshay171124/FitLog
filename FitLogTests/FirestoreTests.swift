@@ -260,6 +260,38 @@ struct FirestoreTests {
         #expect(p.plan.startKey == "2027-01-04")
     }
 
+    @Test func saveProfileWritesMealsJson() async throws {
+        let t = FakeTransport()
+        t.queue(200, "{}")
+        t.queue(200, "{}")
+        let meals = MealPlan.fresh(food: People.food, kcal: 1850, protein: 140, reasons: ["X: too long"], generation: "g1")
+        try await client(t).saveProfile(RemoteProfile(plan: .placeholders, meals: meals, updatedAt: Date()))
+        try await client(t).saveProfile(RemoteProfile(plan: .placeholders, updatedAt: Date()))
+        let requests = t.requests
+        try #require(requests.count == 2)
+        let with = try #require((writes(requests[0]).first?["update"] as? [String: Any])?["fields"] as? [String: Any])
+        let without = try #require((writes(requests[1]).first?["update"] as? [String: Any])?["fields"] as? [String: Any])
+        let text = try #require((with["mealsJson"] as? [String: Any])?["stringValue"] as? String)
+        #expect(try JSONDecoder().decode(MealPlan.self, from: Data(text.utf8)) == meals)
+        #expect(without["mealsJson"] == nil)
+    }
+
+    @Test func damagedMealsJsonKeepsThePlan() async throws {
+        let setup = try #require(People.planA().setup)
+        let setupText = String(decoding: try JSONEncoder().encode(setup), as: UTF8.self)
+        let training = People.planA().trainingPlan
+        let trainingText = String(decoding: try JSONEncoder().encode(training), as: UTF8.self)
+        let doc = profileDoc(setupJson: setupText, trainingJson: trainingText)
+            .replacingOccurrences(of: #""updatedAt":"#, with: #""mealsJson":{"stringValue":"not json"},"updatedAt":"#)
+        let t = FakeTransport()
+        t.queue(200, doc)
+        let p = try #require(try await client(t).fetchProfile())
+        #expect(p.meals == nil)
+        #expect(p.setup == setup)
+        #expect(p.training == training)
+        #expect(p.plan.kcal == 1850)
+    }
+
     @Test func fetchProfileReadsSetupJson() async throws {
         let setup = try #require(People.planA().setup)
         let text = String(decoding: try JSONEncoder().encode(setup), as: UTF8.self)

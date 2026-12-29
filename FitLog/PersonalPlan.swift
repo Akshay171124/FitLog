@@ -26,16 +26,19 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     var setup: PlanSetup?
     /// nil: built from the answers when read (a legacy plan uses TrainingAnswers.legacy).
     var training: TrainingPlan?
+    /// nil until meals are written.
+    var meals: MealPlan?
 
-    /// Explicit, so no argument has a default: every call site chooses its setup and training.
-    init(numbers: PlanNumbers, setup: PlanSetup?, training: TrainingPlan?) {
+    /// Explicit, so no argument has a default: every call site chooses its setup, training and meals.
+    init(numbers: PlanNumbers, setup: PlanSetup?, training: TrainingPlan?, meals: MealPlan?) {
         self.numbers = numbers
         self.setup = setup
         self.training = training
+        self.meals = meals
     }
 
     static func legacy(_ numbers: PlanNumbers) -> PersonalPlan {
-        PersonalPlan(numbers: numbers, setup: nil, training: nil)
+        PersonalPlan(numbers: numbers, setup: nil, training: nil, meals: nil)
     }
 
     static let signedOut = PersonalPlan.legacy(.placeholders)
@@ -62,7 +65,7 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     }
 
     func sanitized() -> PersonalPlan {
-        PersonalPlan(numbers: numbers.sanitized(), setup: setup, training: training)
+        PersonalPlan(numbers: numbers.sanitized(), setup: setup, training: training, meals: meals)
     }
 
     // MARK: Training
@@ -92,7 +95,7 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
 
     /// New numbers; the setup and training stay as they are.
     func withNumbers(_ numbers: PlanNumbers) -> PersonalPlan {
-        PersonalPlan(numbers: numbers, setup: setup, training: training)
+        PersonalPlan(numbers: numbers, setup: setup, training: training, meals: meals)
     }
 
     /// Training built fresh from the answers, never carrying swaps over: slot ids depend on the minutes, so a
@@ -100,6 +103,20 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     func withTraining(_ answers: TrainingAnswers) -> PersonalPlan {
         var newSetup = setup
         newSetup?.answers.training = answers
-        return PersonalPlan(numbers: numbers, setup: newSetup, training: TrainingBuilder.build(answers))
+        return PersonalPlan(numbers: numbers, setup: newSetup, training: TrainingBuilder.build(answers), meals: meals)
+    }
+
+    func withMeals(_ meals: MealPlan?) -> PersonalPlan {
+        PersonalPlan(numbers: numbers, setup: setup, training: training, meals: meals)
+    }
+
+    /// New food answers, and fresh empty meals for the plan's numbers. A legacy plan stays legacy.
+    func withFood(_ food: FoodAnswers, clearReasons: Bool, generation: String) -> PersonalPlan {
+        let cleaned = food.cleaned()
+        var newSetup = setup
+        newSetup?.answers.food = cleaned
+        let fresh = MealPlan.fresh(food: cleaned, kcal: numbers.kcal, protein: numbers.protein,
+                                   reasons: clearReasons ? [] : (meals?.reasons ?? []), generation: generation)
+        return PersonalPlan(numbers: numbers, setup: newSetup, training: training, meals: fresh)
     }
 }

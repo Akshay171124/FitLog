@@ -183,7 +183,7 @@ nonisolated enum PlanRules {
             dietBreakKcal: dietBreakKcal(setup, weightKg: week13),
             reducedKcal: clamp(targetKcal(maintenance: reducedMaint, sex: about.sex), .reducedKcal),
             reducedKcalWeight: reducedWeight)
-        return PersonalPlan(numbers: numbers, setup: setup, training: TrainingBuilder.build(answers.training))
+        return PersonalPlan(numbers: numbers, setup: setup, training: TrainingBuilder.build(answers.training), meals: nil)
     }
 
     static func nextMilestone(_ plan: PersonalPlan, asOf key: String) -> Milestone? {

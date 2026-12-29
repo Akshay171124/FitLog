@@ -291,7 +291,7 @@ final class SyncEngine: ObservableObject {
     }
 
     func savePlan(_ plan: PersonalPlan, cacheURL: URL) async {
-        let profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training, updatedAt: now())
+        let profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training, meals: plan.meals, updatedAt: now())
         do {
             try JSONEncoder().encode(profile).write(to: cacheURL, options: .atomic)
             if storageFailure == "plan cache not saved" { storageFailure = nil }
