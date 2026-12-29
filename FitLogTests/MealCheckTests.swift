@@ -56,7 +56,8 @@ struct MealCheckTests {
             if case .blocked(let n, _) = p { return n }
             return nil
         }
-        #expect(celiacNames == ["Whole wheat flour"])
+        // The meal name also says "Thepla", which has no ingredient line of its own.
+        #expect(celiacNames == ["Whole wheat flour", meal.name])
     }
 
     // MARK: one test per rule
@@ -187,6 +188,73 @@ struct MealCheckTests {
         #expect(BlockedWords.reason("Mushrooms", food: food(.meat, dislikes: "none")) == nil)
         #expect(BlockedWords.reason("Chili", food: food(.meat, dislikes: "I really don’t enjoy very spicy food")) == nil)
         #expect(BlockedWords.terms("kiwi; mustard / okra or none") == ["kiwi", "mustard", "okra"])
+    }
+
+    // MARK: fix round 1
+
+    @Test func freeTextTermsKeepOnlyShortRealTerms() throws {
+        #expect(BlockedWords.terms("I really don’t enjoy very spicy food") == [])
+        #expect(BlockedWords.terms("ok, n/a") == [])
+        #expect(BlockedWords.terms("kiwi, ox") == ["kiwi"])
+        let longDislike = food(.meat, dislikes: "the red chili peppers in curry")
+        #expect(BlockedWords.reason("Red chili peppers", food: longDislike) == nil)
+        #expect(BlockedWords.terms("allergic to strawberries") == ["strawberries"])
+        #expect(BlockedWords.terms("kiwi (mild)") == ["kiwi"])
+        #expect(BlockedWords.terms("no pork") == ["pork"])
+        #expect(BlockedWords.reason("Strawberry jam", food: food(.meat, other: "allergic to strawberries")) != nil)
+    }
+
+    @Test(arguments: [
+        ("Soy sauce or tamari", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Rice flour and wheat flour", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Almond milk with whey", FoodAnswers.defaults.with(.meat, allergies: [.milk])),
+        ("Chicken with vegan mayo", FoodAnswers.defaults.with(.vegetarianEggs)),
+        ("Mixed seafood", FoodAnswers.defaults.with(.meat, allergies: [.shellfish])),
+        ("Mixed seafood", FoodAnswers.defaults.with(.meat, allergies: [.fish])),
+        ("Shellfish stock", FoodAnswers.defaults.with(.vegetarianEggs)),
+    ])
+    func eachPartOfANameIsJudged(_ ingredient: String, _ food: FoodAnswers) {
+        #expect(BlockedWords.reason(ingredient, food: food) != nil)
+    }
+
+    @Test func hugeNumbersAreBadNotACrash() throws {
+        let huge = MealFixtures.congee.replacingOccurrences(of: "\"prepMinutes\": 25", with: "\"prepMinutes\": 1e300")
+        #expect(huge != MealFixtures.congee)
+        let meal = try one(huge)
+        let problems = MealCheck.problems(meal, MealFixtures.vegan)
+        #expect(problems.contains(.badNumber("prep time")))
+        #expect(!problems.contains { if case .tooLong = $0 { return true }; return false })
+        var ingredient = try one(MealFixtures.congee)
+        ingredient.ingredients[0].kcal = 1e300
+        #expect(MealCheck.problems(ingredient, MealFixtures.vegan).contains(.badNumber(ingredient.ingredients[0].name)))
+        let json = #"{"options":[{"name":"A","prepMinutes":5,"ingredients":[{"name":"X","grams":5,"kcal":1e300,"protein":1,"carbs":1,"fat":1},{"name":"Y","grams":5,"kcal":1,"protein":1,"carbs":1,"fat":1}],"steps":["a"]}]}"#
+        let decoded = try #require(MealResponse.decode(json))
+        #expect(decoded[0].ingredients[0].kcal == nil)
+    }
+
+    @Test func allergensInStepsNameAndNoteAreChecked() throws {
+        var sesame = MealFixtures.vegan
+        sesame.food.allergies = [.sesame]
+        var meal = try one(MealFixtures.congee)
+        // congee has sesame oil as an ingredient; swap it out so only the step names sesame.
+        meal.ingredients.removeAll { $0.name == "Sesame oil" }
+        meal.steps[0] = "Garnish with sesame seeds"
+        let problems = MealCheck.problems(meal, sesame)
+        #expect(problems.contains(.blocked(ingredient: "step 1", because: "you’re allergic to sesame")))
+
+        var peanut = MealFixtures.vegan
+        peanut.food.allergies = [.peanuts]
+        var noodles = try one(MealFixtures.congee)
+        noodles.name = "Peanut noodles"
+        #expect(MealCheck.problems(noodles, peanut).contains(.blocked(ingredient: "Peanut noodles", because: "you’re allergic to peanuts")))
+        noodles.name = "Fine"
+        noodles.planAhead = "Soak the peanuts"
+        #expect(MealCheck.problems(noodles, peanut).contains(.blocked(ingredient: "plan ahead", because: "you’re allergic to peanuts")))
+
+        var kimchi = try one(MealFixtures.kimchiScramble)
+        kimchi.ingredients[2].name = "Vegan kimchi"
+        kimchi.name = "Kimchi tofu scramble"
+        #expect(MealCheck.problems(kimchi, MealFixtures.vegan) == [])
     }
 
     // MARK: decoding

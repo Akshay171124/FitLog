@@ -71,7 +71,7 @@ nonisolated enum MealResponse {
     private static func number(_ value: Any?) -> Double? {
         guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
         let d = n.doubleValue
-        return d.isFinite ? d : nil
+        return d.isFinite && abs(d) <= 1_000_000 ? d : nil
     }
 }
 
@@ -123,11 +123,11 @@ nonisolated enum MealCheck {
         let kcal = meal.kcal
         let low = context.kcal * 0.9, high = context.kcal * 1.1
         if kcal < low || kcal > high {
-            found.append(.calories(Int(kcal.rounded()), low: Int(low.rounded()), high: Int(high.rounded())))
+            found.append(.calories(whole(kcal), low: whole(low), high: whole(high)))
         }
         let minimumProtein = context.protein - 5
         if meal.protein + 0.001 < minimumProtein {
-            found.append(.protein(Int(meal.protein.rounded()), minimum: Int(minimumProtein.rounded())))
+            found.append(.protein(whole(meal.protein), minimum: whole(minimumProtein)))
         }
         if abs(4 * meal.protein + 4 * meal.carbs + 9 * meal.fat - kcal) > 0.15 * kcal {
             found.append(.macrosDontAddUp)
@@ -145,7 +145,7 @@ nonisolated enum MealCheck {
             found.append(.badNumber("prep time"))
         }
         if let limit = context.food.cookMinutes, let p = meal.prepMinutes, p >= 0, p <= 1440, p > Double(limit) {
-            found.append(.tooLong(minutes: Int(p.rounded()), limit: limit))
+            found.append(.tooLong(minutes: whole(p), limit: limit))
         }
         if context.takenNames.contains(where: { normal($0) == normal(meal.name) }) { found.append(.sameName) }
         if !meal.steps.contains(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
@@ -156,7 +156,21 @@ nonisolated enum MealCheck {
                 found.append(.blocked(ingredient: i.name, because: why))
             }
         }
+        let lines = meal.ingredients.map(\.name)
+        var texts: [(label: String, text: String)] = [(meal.name, meal.name)]
+        if let note = meal.planAhead { texts.append(("plan ahead", note)) }
+        for (n, step) in meal.steps.enumerated() { texts.append(("step \(n + 1)", step)) }
+        for t in texts {
+            for why in BlockedWords.reasons(inText: t.text, beyond: lines, food: context.food) {
+                found.append(.blocked(ingredient: t.label, because: why))
+            }
+        }
         return found
+    }
+
+    /// A rounded Int, bounded first so a huge value can't trap.
+    private static func whole(_ x: Double) -> Int {
+        Int(min(max(x, -1e9), 1e9).rounded())
     }
 
     private static func normal(_ s: String) -> String {
@@ -205,7 +219,7 @@ nonisolated enum BlockedWords {
     static let seafood = ["fish", "salmon", "tuna", "cod", "tilapia", "sardine", "anchovy", "anchovies", "mackerel", "trout",
                           "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "prawn",
                           "shrimp", "crab", "lobster", "mussel", "clam", "oyster", "scallop", "squid", "calamari", "octopus",
-                          "crayfish", "seafood", "bonito", "dashi", "worcestershire", "surimi", "caviar", "roe"]
+                          "crayfish", "seafood", "shellfish", "bonito", "dashi", "worcestershire", "surimi", "caviar", "roe"]
     static let seafoodSafe = ["vegan", "vegetarian", "plant based", "oyster mushroom"]
 
     static let egg = ["egg", "mayonnaise", "mayo", "meringue"]
@@ -235,10 +249,10 @@ nonisolated enum BlockedWords {
     static let soy = ["soy", "soya", "tofu", "tempeh", "edamame", "miso", "tamari", "natto", "bean curd", "tvp",
                       "textured vegetable protein", "yuba"]
     static let fish = ["fish", "salmon", "tuna", "cod", "tilapia", "sardine", "anchovy", "anchovies", "mackerel", "trout",
-                       "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "bonito", "dashi",
+                       "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "seafood", "bonito", "dashi",
                        "worcestershire", "surimi", "caviar", "roe"]
     static let shellfish = ["prawn", "shrimp", "crab", "lobster", "mussel", "clam", "oyster", "scallop", "squid", "calamari",
-                            "octopus", "crayfish", "crawfish", "langoustine"]
+                            "octopus", "crayfish", "crawfish", "langoustine", "seafood", "shellfish"]
     static let sesame = ["sesame", "tahini", "tahina", "gomasio", "zaatar", "halvah"]
 
     /// Why the person can’t eat this ingredient, or nil when it’s fine. The first rule that applies wins.
@@ -246,19 +260,45 @@ nonisolated enum BlockedWords {
         rules(for: food).first { flags(ingredient, $0) }?.reason
     }
 
-    /// The separate items in a free-text answer such as "kiwi, mustard or none", lowercased, without "none".
+    private static let filler: Set<String> = ["i", "im", "am", "really", "very", "allergic", "allergy", "intolerant", "to", "of",
+                                              "no", "not", "avoid", "dont", "do", "like", "eat", "any", "all"]
+    private static let segmentWords: Set<String> = ["and", "or", "with", "plus"]
+
+    /// The separate items in a free-text answer such as "kiwi, mustard or none", lowercased. Filler words, text in
+    /// brackets, "none" and anything longer than 3 words or shorter than 3 letters are dropped.
     static func terms(_ freeText: String) -> [String] {
-        var s = freeText.lowercased()
+        var s = freeText.lowercased().replacingOccurrences(of: "n/a", with: ",")
+        s = s.replacingOccurrences(of: "\\([^)]*\\)", with: ",", options: .regularExpression)
         for joiner in [" and ", " or ", ";", "/", "\n", "&", "+"] { s = s.replacingOccurrences(of: joiner, with: ",") }
-        let nothing: Set<String> = ["none", "no", "nothing", "n/a", "na", "nil", "-"]
-        return s.split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
-            .filter { !$0.isEmpty && !nothing.contains($0) }
+        let nothing: Set<String> = ["none", "nothing", "nil", "-"]
+        return s.split(separator: ",").compactMap { piece -> String? in
+            var tokens = piece.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+            while let first = tokens.first, filler.contains(words(first).joined()) || words(first).isEmpty { tokens.removeFirst() }
+            let term = tokens.joined(separator: " ").trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
+            let w = words(term)
+            guard !nothing.contains(term), (1...3).contains(w.count), w.joined().count >= 3 else { return nil }
+            return term
+        }
     }
 
     /// True when the phrase’s words appear one after another in the name. A word matches its own plural.
     static func matches(_ phrase: String, in name: String) -> Bool {
-        let p = words(phrase), n = words(name)
+        matches(words(phrase), inWords: words(name))
+    }
+
+    /// The reasons that apply to words in this text (a meal name, note or step) that no ingredient line names.
+    static func reasons(inText text: String, beyond ingredients: [String], food: FoodAnswers) -> [String] {
+        var out: [String] = []
+        for rule in rules(for: food) {
+            let hit = rule.words.contains { word in
+                blockedSegment(text, word: word, rule: rule) && !ingredients.contains { matches(word, in: $0) }
+            }
+            if hit && !out.contains(rule.reason) { out.append(rule.reason) }
+        }
+        return out
+    }
+
+    private static func matches(_ p: [String], inWords n: [String]) -> Bool {
         guard !p.isEmpty, n.count >= p.count else { return false }
         for start in 0...(n.count - p.count) where (0..<p.count).allSatisfy({ sameWord(p[$0], n[start + $0]) }) {
             return true
@@ -271,12 +311,44 @@ nonisolated enum BlockedWords {
         return cleaned.split(whereSeparator: { !$0.isLetter }).map(String.init)
     }
 
+    /// The text as parts split on punctuation such as commas and brackets, and on "and", "or", "with" and "plus".
+    private static func segments(_ s: String) -> [[String]] {
+        let cleaned = s.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")
+        let breaks: Set<Character> = [",", ";", "/", "(", ")", "&", "+", ".", ":"]
+        var result: [[String]] = [[]]
+        var word = ""
+        func endWord() {
+            if segmentWords.contains(word) { result.append([]) } else if !word.isEmpty { result[result.count - 1].append(word) }
+            word = ""
+        }
+        for c in cleaned {
+            if c.isLetter { word.append(c) } else {
+                endWord()
+                if breaks.contains(c) { result.append([]) }
+            }
+        }
+        endWord()
+        return result.filter { !$0.isEmpty }
+    }
+
     private static func sameWord(_ a: String, _ b: String) -> Bool {
-        a == b || a + "s" == b || b + "s" == a || a + "es" == b || b + "es" == a
+        if a == b || a + "s" == b || b + "s" == a || a + "es" == b || b + "es" == a { return true }
+        func ies(_ x: String, _ y: String) -> Bool {
+            x.hasSuffix("ies") && y.hasSuffix("y") && x.dropLast(3) == y.dropLast(1) && x.count > 3
+        }
+        return ies(a, b) || ies(b, a)
+    }
+
+    /// Whether some part of the text has this blocked word and no safe phrase of the rule.
+    private static func blockedSegment(_ text: String, word: String, rule: Rule) -> Bool {
+        let w = words(word)
+        return segments(text).contains { seg in
+            matches(w, inWords: seg) && !rule.safe.contains { matches(words($0), inWords: seg) }
+        }
     }
 
     private static func flags(_ ingredient: String, _ rule: Rule) -> Bool {
-        rule.words.contains { matches($0, in: ingredient) } && !rule.safe.contains { matches($0, in: ingredient) }
+        rule.words.contains { blockedSegment(ingredient, word: $0, rule: rule) }
     }
 
     private static func rules(for food: FoodAnswers) -> [Rule] {
