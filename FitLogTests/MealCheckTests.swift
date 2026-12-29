@@ -292,6 +292,33 @@ struct MealCheckTests {
         #expect(BlockedWords.reason(ingredient, food: food) != nil)
     }
 
+    // MARK: fix round 3
+
+    @Test(arguments: [
+        ("Honey (non-vegan)", FoodAnswers.defaults.with(.vegan)),
+        ("Chicken (not vegetarian)", FoodAnswers.defaults.with(.vegetarianEggs)),
+        ("Butter (use vegan butter if needed)", FoodAnswers.defaults.with(.vegan)),
+        ("Chicken with (vegan) mayo", FoodAnswers.defaults.with(.vegetarianEggs)),
+        ("Wheat flour and (gluten-free) oats", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+    ])
+    func bracketsThatAreNotPlainlySafeClearNothing(_ ingredient: String, _ food: FoodAnswers) {
+        #expect(BlockedWords.reason(ingredient, food: food) != nil)
+    }
+
+    @Test func aStepWithAVeganNoteStillBlocksChicken() throws {
+        var vegan = MealFixtures.vegan
+        vegan.food = food(.vegan)
+        var meal = try one(MealFixtures.congee)
+        meal.steps[0] = "Fry the chicken. (Vegan: use tofu)"
+        #expect(MealCheck.problems(meal, vegan).contains(.blocked(ingredient: "step 1", because: "it isn’t vegan")))
+    }
+
+    @Test func aTermWithASplitWordStillMatches() {
+        let f = food(.meat, other: "beans in sauce")
+        #expect(BlockedWords.reason("Beans in sauce", food: f) != nil)
+        #expect(BlockedWords.terms("beans in sauce") == ["beans in sauce"])
+    }
+
     // MARK: decoding
 
     @Test func decodingToleratesMissingAndExtraFields() throws {

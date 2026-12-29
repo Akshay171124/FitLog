@@ -318,7 +318,8 @@ nonisolated enum BlockedWords {
         var groups: [Int] = []
     }
 
-    private static let clearBlockers: Set<String> = ["or", "and", "with", "plus", "instead"]
+    private static let harmless: Set<String> = ["certified", "labelled", "labeled", "brand", "organic", "unsweetened", "plain",
+                                                 "homemade", "store", "bought", "low", "reduced", "fat", "sodium", "light"]
 
     /// The text as parts split on punctuation, dashes with spaces and words such as "and", "or", "with", "over" and
     /// "then", plus the words of each bracketed group.
@@ -343,7 +344,7 @@ nonisolated enum BlockedWords {
                 if current == nil {
                     current = groups.count
                     groups.append([])
-                    if let i = result.lastIndex(where: { !$0.words.isEmpty }) { result[i].groups.append(current!) }
+                    if !result[result.count - 1].words.isEmpty { result[result.count - 1].groups.append(current!) }
                 }
                 result.append(Part())
             } else if c == ")" {
@@ -368,12 +369,16 @@ nonisolated enum BlockedWords {
     /// Whether some part of the text has this blocked word and no safe phrase of the rule.
     private static func blockedSegment(_ text: String, word: String, rule: Rule) -> Bool {
         let w = words(word)
+        // A rule with no safe phrases has nothing to split for: its words match across the whole text.
+        if rule.safe.isEmpty { return matches(w, inWords: words(text)) }
         let (list, groups) = parts(text)
         func safe(_ ws: [String]) -> Bool { rule.safe.contains { matches(words($0), inWords: ws) } }
         func clears(_ g: Int) -> Bool {
             let gw = groups[g]
-            return safe(gw) && !rule.words.contains { matches(words($0), inWords: gw) }
-                && !gw.contains { clearBlockers.contains($0) }
+            let covering = rule.safe.map(words).filter { matches($0, inWords: gw) }
+            guard !covering.isEmpty, !rule.words.contains(where: { matches(words($0), inWords: gw) }) else { return false }
+            let allowed = Set(covering.flatMap { $0 }).union(harmless)
+            return gw.allSatisfy { w in allowed.contains { sameWord($0, w) } }
         }
         return list.contains { part in
             matches(w, inWords: part.words) && !safe(part.words) && !part.groups.contains(where: clears)
