@@ -208,6 +208,7 @@ final class Session: ObservableObject {
         if let profile = files.readProfile() {
             deps.planBox.set(profile.personalPlan)
             phase = .ready
+            discardStraySetupMeals()
         } else {
             // An adopted log keeps its original start date, as it did when the sign-in finished.
             phase = .setup(newSetupStart(adopted: hasPreSignInCopy, files: files))
@@ -321,10 +322,19 @@ final class Session: ObservableObject {
         if let profile = flow.profile {
             deps.planBox.set(profile.personalPlan)
             phase = .ready
+            discardStraySetupMeals()
         } else {
             phase = .setup(newSetupStart(adopted: flow.adopted, files: files))
         }
         meals?.kick()
+    }
+
+    /// Opening ready, setup's meals are either the plan's (Start saved them, and the next kick hands them over) or
+    /// left by a Start a new plan flow that was killed. That flow keeps no draft, so its meals go nowhere and their
+    /// requests would only spend the free tier's limit. During setup (a first plan) they're always kept.
+    private func discardStraySetupMeals() {
+        guard let meals, let setup = meals.setupMeals, setup.generation != currentPlan.meals?.generation else { return }
+        meals.discardSetup()
     }
 
     /// Undoes what a failed sign-in saved: the vault entry, the open account and a folder it created.

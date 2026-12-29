@@ -1356,6 +1356,71 @@ struct SessionTests {
         #expect(setup.meals == nil)
     }
 
+    @Test func aStraySetupMealsFileIsDiscardedWhenTheAccountOpensReady() async throws {
+        // Start a new plan was killed on its review screen: the flow keeps no draft, so its meals go nowhere.
+        for meals in [MealSamples.full(generation: "p1"), nil] {
+            let env = Env()
+            env.mealWriter.isConfigured = false
+            try env.storeSession("u1", plan: Self.mealPlan(meals))
+            try env.files("u1").writeSetupMeals(MealSamples.full(generation: "s-old").emptied("lunch"))
+            env.remote("u1").offline = true
+            let session = makeSession(env)
+            #expect(session.phase == .ready)
+            #expect(session.meals?.setupMeals == nil)
+            #expect(!exists(env.files("u1").setupMeals))
+            #expect(session.currentPlan.meals == meals)
+            await waitForLaunchSync(session)
+        }
+    }
+
+    @Test func aStraySetupMealsFileIsDiscardedWhenSignInFinishesReady() async throws {
+        let env = Env()
+        env.mealWriter.isConfigured = false
+        let plan = Self.mealPlan(MealSamples.full(generation: "p1"))
+        env.remote("u1").profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training,
+                                                 meals: plan.meals, updatedAt: t0)
+        // A folder left on the phone (a rejected session keeps it) still holds a new plan's setup meals.
+        try FileManager.default.createDirectory(at: env.files("u1").folder, withIntermediateDirectories: true)
+        try env.files("u1").writeSetupMeals(MealSamples.full(generation: "s-old").emptied("lunch"))
+        let session = makeSession(env)
+        await signIn(session, env)
+        #expect(session.phase == .ready)
+        #expect(session.meals?.setupMeals == nil)
+        #expect(!exists(env.files("u1").setupMeals))
+        #expect(session.currentPlan.meals == plan.meals)
+    }
+
+    @Test func setupMealsOfThePlansGenerationAreHandedOverAtLaunch() async throws {
+        // Start saved the plan with setup's meals, then the app was killed before the hand-over.
+        let env = Env()
+        env.mealWriter.isConfigured = false
+        let setup = MealSamples.full(generation: "p1").emptied("dinner")
+        try env.storeSession("u1", plan: Self.mealPlan(setup.emptied("lunch")))
+        try env.files("u1").writeSetupMeals(setup)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        #expect(session.phase == .ready)
+        await waitUntil("the hand-over") { session.meals?.setupMeals == nil }
+        #expect(session.currentPlan.meals == setup)
+        #expect(!exists(env.files("u1").setupMeals))
+        await waitForLaunchSync(session)
+    }
+
+    @Test func setupMealsAreKeptWhenTheAccountOpensIntoSetup() async throws {
+        let env = Env()
+        env.mealWriter.isConfigured = false
+        try env.storeSession("u1")
+        let setup = MealSamples.full(generation: "s1").emptied("lunch")
+        try env.files("u1").writeSetupMeals(setup)
+        let session = makeSession(env)
+        guard case .setup = session.phase else {
+            Issue.record("Expected setup, got \(session.phase)")
+            return
+        }
+        #expect(session.meals?.setupMeals == setup)
+        #expect(env.files("u1").readSetupMeals() == setup)
+    }
+
     @Test func notForMeReplacesAnOptionAndSavesTheReason() async throws {
         let (env, session) = try await mealSession(MealSamples.full())
         env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
