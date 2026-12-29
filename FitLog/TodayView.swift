@@ -320,13 +320,7 @@ struct MealRow: View {
         if id == "other", store.day(key).meal(slot.id).opt != "other" { editingOther = true }
         store.update(key) { d in
             let e = d.meal(slot.id)
-            if slot.isPersonal {
-                d.meals[slot.id] = MealDisplay.choosingOther(id, e)
-            } else {
-                var e = e
-                e.opt = (e.opt == id) ? nil : id
-                d.meals[slot.id] = e
-            }
+            d.meals[slot.id] = slot.isPersonal ? MealDisplay.choosingOther(id, e) : MealDisplay.choosingPreset(id, e)
         }
     }
 }

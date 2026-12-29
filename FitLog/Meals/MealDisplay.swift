@@ -129,6 +129,15 @@ nonisolated enum MealDisplay {
         return e
     }
 
+    /// A legacy preset chip, or Something else or Skipped on a legacy slot: toggles, and never keeps a snapshot, or
+    /// a written meal logged on the day would count instead of the preset. The owner's legacy picks never had one.
+    static func choosingPreset(_ opt: String, _ entry: MealEntry) -> MealEntry {
+        var e = entry
+        e.opt = (e.opt == opt) ? nil : opt
+        e.meal = nil
+        return e
+    }
+
     static func status(_ meals: MealPlan?, online: Bool, configured: Bool) -> MealStatus? {
         guard let meals else { return nil }
         if meals.hasPending {

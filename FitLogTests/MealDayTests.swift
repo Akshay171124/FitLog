@@ -161,6 +161,25 @@ struct MealDayTests {
         #expect(other.custom == custom)
     }
 
+    @Test func choosingALegacyChipClearsTheSnapshot() {
+        // A day logged with a written meal, now shown on a legacy plan's chips: the chip's preset is what counts.
+        let written = MealSnapshot(id: "m1", name: "Dal bowl", kcal: 500, p: 30, c: 60, f: 12)
+        let logged = MealEntry(opt: "B", portion: 1.5, custom: nil, meal: written)
+        let picked = MealDisplay.choosingPreset("A", logged)
+        #expect(picked.opt == "A")
+        #expect(picked.meal == nil)
+        #expect(picked.portion == 1.5)
+        var day = DayLog(date: "2027-01-05")
+        day.meals["breakfast"] = picked
+        #expect(day.macros(for: "breakfast") == legacyMealSlots[0].options[0].macros.scaled(1.5))
+        let cleared = MealDisplay.choosingPreset("B", logged)
+        #expect(cleared.opt == nil && cleared.meal == nil)
+        // The owner's legacy picks never had a snapshot: the same toggle as before.
+        #expect(MealDisplay.choosingPreset("A", MealEntry(opt: "A", portion: 1)) == MealEntry(opt: nil, portion: 1))
+        #expect(MealDisplay.choosingPreset("C", MealEntry(opt: "A", portion: 1)) == MealEntry(opt: "C", portion: 1))
+        #expect(MealDisplay.choosingPreset("skip", MealEntry(opt: "A", portion: 1)) == MealEntry(opt: "skip", portion: 1))
+    }
+
     @Test func slotsForEachKindOfPlan() throws {
         let legacy = MealDisplay.slots(People.legacy())
         #expect(legacy.map(\.id) == ["breakfast", "lunch", "dinner"])
