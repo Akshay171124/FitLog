@@ -11,18 +11,20 @@ struct ExportFile: Identifiable {
 nonisolated enum AdjustmentCard {
     static func message(_ a: Adjustment) -> String {
         switch a {
-        case .eatLess: return "Your weight has moved slowly for 3 weeks. Try eating 100 kcal less a day."
-        case .eatMore: return "You’ve lost more than 1 kg a week for 2 weeks. Try eating 100 kcal more a day."
+        case .eatLess(let target):
+            return "Your weight has moved slowly for 3 weeks. Try eating 100 kcal less a day, a daily target of \(fmt(target)) kcal."
+        case .eatMore(let target):
+            return "You’ve lost more than 1 kg a week for 2 weeks. Try eating 100 kcal more a day, a daily target of \(fmt(target)) kcal."
         case .moreSteps: return "Your weight has moved slowly for 3 weeks. Your calories are already at the floor, so try adding 2,000 steps a day."
         }
     }
 
-    /// The calorie target the suggestion proposes; nil when it isn’t a calorie change.
-    static func suggestedKcal(_ a: Adjustment) -> Double? {
-        switch a {
-        case .eatLess(let kcal), .eatMore(let kcal): return kcal
-        case .moreSteps: return nil
-        }
+    /// What Adjust your plan opens with: the daily target (with its macros) and the reduced target both moved
+    /// by the suggestion’s 100 kcal, never cut below the calorie floor. nil when it isn’t a calorie change.
+    static func proposedNumbers(_ a: Adjustment, plan: PersonalPlan) -> PlanNumbers? {
+        guard let delta = a.delta else { return nil }
+        let floor = plan.setup.map { PlanRules.floor($0.answers.about.sex) }
+        return PlanRules.shiftedKcal(plan.numbers, by: delta, floor: floor)
     }
 
     static func dismissalKey(startKey: String, week: Int) -> String { "\(startKey)-\(week)" }
@@ -188,8 +190,8 @@ struct ProgressScreen: View {
                 .foregroundStyle(Theme.text.color)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
-                if let kcal = AdjustmentCard.suggestedKcal(a) {
-                    Button { openAdjust(kcal: kcal) } label: {
+                if a.delta != nil {
+                    Button { openAdjust(a) } label: {
                         Text("Adjust your plan")
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(TabTheme.progress.onHeader.color)
@@ -211,9 +213,10 @@ struct ProgressScreen: View {
         .card()
     }
 
-    private func openAdjust(kcal: Double) {
+    private func openAdjust(_ a: Adjustment) {
         let plan = Plan.current
-        adjustSheet = AdjustSheet(numbers: PlanRules.withKcal(plan.numbers, kcal: kcal),
+        guard let numbers = AdjustmentCard.proposedNumbers(a, plan: plan) else { return }
+        adjustSheet = AdjustSheet(numbers: numbers,
                                   fields: SetupFlowRules.adjustFields(plan),
                                   setup: plan.setup,
                                   week: plan.week(DayKit.today))

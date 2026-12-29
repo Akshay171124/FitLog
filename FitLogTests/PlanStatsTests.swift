@@ -60,8 +60,31 @@ struct PlanStatsTests {
 
     @Test func slowWeeksSuggestEatingLess() {
         let slow = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-20", 91.8), ("2027-01-27", 91.7)])
-        #expect(Stats.adjustment(slow, asOf: "2027-02-01", plan: People.planA()) == .eatLess(kcal: 2010))
+        #expect(Stats.adjustment(slow, asOf: "2027-02-01", plan: People.planA()) == .eatLess(target: 2010))
         #expect(Stats.adjustment(slow, asOf: "2027-01-31", plan: People.planA()) == nil)   // week 4
+    }
+
+    /// Slow weeks 1 to 4 ending on a 7-day average of 86.4 kg on 2027-02-01, at or below planA’s 86.5 kg.
+    var slowAtTheReducedWeight: [String: DayLog] {
+        weighIns([("2027-01-06", 86.7), ("2027-01-13", 86.6), ("2027-01-20", 86.5), ("2027-01-27", 86.4)])
+    }
+
+    @Test func theSuggestionStartsFromTheReducedTargetWhenItIsInUse() {
+        let plan = People.planA()   // kcal 2110, reduced 2020
+        #expect(Stats.rollingAvg(slowAtTheReducedWeight, "2027-02-01") == 86.4)
+        #expect(Stats.kcalTarget(slowAtTheReducedWeight, "2027-02-01", plan: plan).value == 2020)
+        #expect(Stats.adjustment(slowAtTheReducedWeight, asOf: "2027-02-01", plan: plan) == .eatLess(target: 1920))
+    }
+
+    @Test func theFloorIsCheckedAgainstTheTargetInUse() {
+        var plan = People.planA()   // a man: the floor is 1,500
+        plan.numbers.kcal = 1700
+        plan.numbers.reducedKcal = 1550
+        // Reduced target in use: 1,550 − 100 is under the floor.
+        #expect(Stats.adjustment(slowAtTheReducedWeight, asOf: "2027-02-01", plan: plan) == .moreSteps)
+        // Above the reduced weight the daily target is in use: 1,700 − 100 is fine.
+        let heavier = weighIns([("2027-01-06", 88.7), ("2027-01-13", 88.6), ("2027-01-20", 88.5), ("2027-01-27", 88.4)])
+        #expect(Stats.adjustment(heavier, asOf: "2027-02-01", plan: plan) == .eatLess(target: 1600))
     }
 
     @Test func atTheFloorItSuggestsSteps() {
@@ -71,7 +94,7 @@ struct PlanStatsTests {
 
     @Test func fastWeeksSuggestEatingMore() {
         let fast = weighIns([("2027-01-13", 92.0), ("2027-01-20", 90.8), ("2027-01-27", 89.6)])
-        #expect(Stats.adjustment(fast, asOf: "2027-02-01", plan: People.planA()) == .eatMore(kcal: 2210))
+        #expect(Stats.adjustment(fast, asOf: "2027-02-01", plan: People.planA()) == .eatMore(target: 2210))
     }
 
     func monday(ofWeek week: Int) -> String { DayKit.add("2027-01-04", days: 7 * (week - 1)) }

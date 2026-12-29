@@ -16,8 +16,21 @@ struct WeightProgress: Equatable, Sendable {
     var gained: Bool { (-lost * 10).rounded() >= 1 }
 }
 
+/// A suggestion from the weekly averages. `target` is the new daily target it proposes.
 nonisolated enum Adjustment: Equatable, Sendable {
-    case eatLess(kcal: Double), eatMore(kcal: Double), moreSteps
+    case eatLess(target: Double), eatMore(target: Double), moreSteps
+
+    /// The kcal a calorie suggestion moves the targets by.
+    static let step: Double = 100
+
+    /// The change to the daily and reduced targets; nil when it isn’t a calorie change.
+    var delta: Double? {
+        switch self {
+        case .eatLess: return -Adjustment.step
+        case .eatMore: return Adjustment.step
+        case .moreSteps: return nil
+        }
+    }
 }
 
 enum Stats {
@@ -115,14 +128,23 @@ enum Stats {
             }
             return (value, "Diet-break week: eat at maintenance, about \(fmt(value)) kcal.")
         }
-        if let a = rollingAvg(days, key), a <= n.reducedKcalWeight {
-            return (n.reducedKcal, "Target is now \(fmt(n.reducedKcal)) kcal because your 7-day average is \(fmt1(n.reducedKcalWeight)) kg or less.")
+        let plain = plainTarget(days, key, numbers: n)
+        if plain.reduced {
+            return (plain.value, "Target is now \(fmt(plain.value)) kcal because your 7-day average is \(fmt1(n.reducedKcalWeight)) kg or less.")
         }
-        return (n.kcal, nil)
+        return (plain.value, nil)
+    }
+
+    /// The target outside a diet-break week: the reduced kcal once the 7-day average is at or below
+    /// its weight, else the daily kcal.
+    static func plainTarget(_ days: [String: DayLog], _ key: String, numbers n: PlanNumbers) -> (value: Double, reduced: Bool) {
+        if let a = rollingAvg(days, key), a <= n.reducedKcalWeight { return (n.reducedKcal, true) }
+        return (n.kcal, false)
     }
 
     // A suggestion from the weekly averages, Monday to Sunday. Only from week 5, never across a diet-break week.
     // After a suggestion was accepted in `acceptedWeek`, none until the 4 weeks it reads all come after that week.
+    // It moves the target in use at `key` (the reduced or the daily kcal, never the diet-break one) by 100 kcal.
     static func adjustment(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan,
                            acceptedWeek: Int? = nil) -> Adjustment? {
         guard let setup = plan.setup else { return nil }
@@ -143,13 +165,13 @@ enum Stats {
             return xs
         }
         func drops(_ xs: [Double]) -> [Double] { zip(xs, xs.dropFirst()).map { $0 - $1 } }
-        let kcal = plan.numbers.kcal
+        let target = plainTarget(days, key, numbers: plan.numbers).value
         if let xs = avgs((c - 3)...(c - 1)), drops(xs).allSatisfy({ $0 > 1.0 }) {
-            return .eatMore(kcal: kcal + 100)
+            return .eatMore(target: target + Adjustment.step)
         }
         if let xs = avgs((c - 4)...(c - 1)), drops(xs).allSatisfy({ $0 < setup.timeline.pace / 2 }) {
-            let less = kcal - 100
-            return less < PlanRules.floor(setup.answers.about.sex) ? .moreSteps : .eatLess(kcal: less)
+            let less = target - Adjustment.step
+            return less < PlanRules.floor(setup.answers.about.sex) ? .moreSteps : .eatLess(target: less)
         }
         return nil
     }

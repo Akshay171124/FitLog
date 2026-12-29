@@ -143,6 +143,20 @@ nonisolated enum PlanRules {
         return n
     }
 
+    /// Moves the daily and the reduced targets by `delta` kcal, each clamped to its range, with the macros
+    /// worked out again for the new daily target. A cut never takes a target below `floor`; one already
+    /// below it stays where it is.
+    static func shiftedKcal(_ numbers: PlanNumbers, by delta: Double, floor: Double?) -> PlanNumbers {
+        func moved(_ value: Double, _ field: PlanField) -> Double {
+            let v = clamp(value + delta, field)
+            guard delta < 0, let floor else { return v }
+            return max(v, min(value, floor))
+        }
+        var n = withKcal(numbers, kcal: moved(numbers.kcal, .kcal))
+        n.reducedKcal = moved(numbers.reducedKcal, .reducedKcal)
+        return n
+    }
+
     static func makePlan(_ answers: SetupAnswers, startKey: String) -> PersonalPlan {
         let about = answers.about
         let days = answers.training.days

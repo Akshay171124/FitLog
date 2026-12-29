@@ -339,7 +339,7 @@ enum Copy {
 
 // MARK: Formatting
 
-func fmt(_ v: Double) -> String {
+nonisolated func fmt(_ v: Double) -> String {
     guard v.isFinite else { return "0" }
     let r = v.rounded()
     if let i = Int(exactly: r) { return i.formatted() }
