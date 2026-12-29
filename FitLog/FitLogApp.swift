@@ -19,7 +19,7 @@ struct FitLogApp: App {
                     session.start()
                     if !AppEnvironment.isTestHost {
                         let session = session
-                        connectivity.start { Task { await session.appBecameActive() } }
+                        connectivity.start { Task { await session.connectionCameBack() } }
                     }
                 }
                 .onChange(of: scenePhase) { _, phase in

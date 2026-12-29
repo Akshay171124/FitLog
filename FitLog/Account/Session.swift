@@ -669,13 +669,21 @@ final class Session: ObservableObject {
 
     // MARK: App lifecycle
 
-    /// Also runs when the connection comes back (see `FitLogApp`), so meal writing resumes then too.
+    /// The app is on screen again. Meal writing resumes in any phase with an open account, so a trip to the
+    /// background during sign-in doesn't leave it paused into setup. Only the plan in use is ever saved, and until
+    /// sign-in finishes that's the signed-out plan, which has no meals.
     func appBecameActive() async {
         guard !deleting else { return }
-        switch phase {
-        case .setup, .ready: meals?.resume()
-        default: break
-        }
+        meals?.resume()
+        guard phase == .ready, let sync else { return }
+        await syncAndRefreshPlan(sync)
+    }
+
+    /// The connection came back (the connectivity monitor, see `FitLogApp`). Meal writing only kicks, which does
+    /// nothing while paused: a reconnect in the background must not start requests that iOS is about to suspend.
+    func connectionCameBack() async {
+        guard !deleting else { return }
+        meals?.kick()
         guard phase == .ready, let sync else { return }
         await syncAndRefreshPlan(sync)
     }
@@ -707,15 +715,19 @@ final class Session: ObservableObject {
 
 // MARK: Meals
 
+/// Each action first lets a pending hand-over of setup's meals finish (`finishSetup` returns at once unless setup's
+/// meals and the plan's share a generation), so the hand-over can't later overwrite what the action saved.
 extension Session {
     /// Write more, or Try again, on a slot of the plan's meals.
     func writeMore(slotId: String) async {
+        await meals?.finishSetup()
         await saveMeals { meals, _ in meals.requestingMore(slotId) }
         meals?.kick()
     }
 
     /// Not for me: the option goes, one more is written, and the reason is kept for the next ones.
     func notForMe(slotId: String, mealId: String, reason: String) async {
+        await meals?.finishSetup()
         await saveMeals { meals, _ in meals.removing(mealId, from: slotId, reason: reason) }
         meals?.kick()
     }
@@ -723,6 +735,7 @@ extension Session {
     /// New ideas for every slot. The old options stay on screen until the new ones arrive. A plan without meals
     /// writes them from its setup's food answers, and does nothing without a diet to write for.
     func newMealIdeas() async {
+        await meals?.finishSetup()
         await savePlan(mealsOnly: true) { plan in
             let base: MealPlan
             if let existing = plan.meals {
@@ -740,18 +753,21 @@ extension Session {
 
     /// Change food: fresh meals written for the new answers. The reasons stay unless `clearReasons`.
     func changeFood(_ food: FoodAnswers, clearReasons: Bool) async {
+        await meals?.finishSetup()
         await savePlan(mealsOnly: true) { $0.withFood(food, clearReasons: clearReasons, generation: UUID().uuidString) }
         meals?.kick()
     }
 
     /// The target changed: the meals are written again for it, the old ones shown until the new ones arrive.
     func rewriteMealsForTarget() async {
+        await meals?.finishSetup()
         await saveMeals { meals, plan in Self.rewritten(meals, for: plan) }
         meals?.kick()
     }
 
     /// The target changed, and the meals stay as they are for it.
     func keepMealsForTarget() async {
+        await meals?.finishSetup()
         await saveMeals { meals, plan in meals.keeping(kcal: plan.numbers.kcal) }
         meals?.kick()
     }

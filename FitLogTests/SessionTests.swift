@@ -1327,6 +1327,13 @@ struct SessionTests {
         if session.meals?.inFlight.isEmpty == false { Issue.record("Meals still being written") }
     }
 
+    func waitUntil(_ what: String, _ condition: () -> Bool) async {
+        for _ in 0..<400 where !condition() {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        if !condition() { Issue.record("Timed out waiting for \(what)") }
+    }
+
     @Test func mealWritingIsOpenInSetupAndReady() async throws {
         let env = Env()
         try env.storeSession("u1", profile: accountPlan)
@@ -1495,6 +1502,125 @@ struct SessionTests {
         await waitForMeals(session)
         #expect(session.currentPlan.meals?.slot("breakfast")?.options.count == 3)
         #expect(store.revision == storeRevision)
+    }
+
+    @Test func comingBackDuringSignInLeavesMealWritingRunning() async throws {
+        let env = Env()
+        try env.writeLegacy([day("2027-01-04", water: 1)])
+        let session = makeSession(env)
+        await signIn(session, env)
+        guard case .adopt = session.phase else {
+            Issue.record("Expected the adopt question, got \(session.phase)")
+            return
+        }
+        // The app leaves the screen at the question and comes back before it's answered.
+        session.appWentToBackground()
+        await session.appBecameActive()
+        await session.answerAdopt(.skip)
+        guard case .setup = session.phase else {
+            Issue.record("Expected setup, got \(session.phase)")
+            return
+        }
+        let meals = try #require(session.meals)
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        meals.prepareSetup(food: People.food, kcal: 2000, protein: 150)
+        #expect(meals.inFlight.count == 3)
+        await waitForMeals(session)
+        #expect(env.mealWriter.calls.count == 3)
+        #expect(meals.setupMeals?.slots.allSatisfy { $0.options.count == 3 } == true)
+    }
+
+    @Test func aReconnectInTheBackgroundWritesNothingUntilTheAppIsBack() async throws {
+        let env = Env()
+        env.online = false
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        try env.storeSession("u1", plan: Self.mealPlan(MealSamples.full().emptied("lunch")))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        #expect(env.mealWriter.calls.isEmpty)
+
+        // The connection comes back while the app is in the background: iOS is about to suspend it.
+        session.appWentToBackground()
+        env.online = true
+        await session.connectionCameBack()
+        #expect(session.meals?.inFlight.isEmpty == true)
+        #expect(env.mealWriter.calls.isEmpty)
+
+        await session.appBecameActive()
+        #expect(session.meals?.inFlight.isEmpty == false)
+        await waitForMeals(session)
+        #expect(env.mealWriter.calls.count == 1)
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.count == 3)
+    }
+
+    @Test func aReconnectOnScreenWritesPendingSlots() async throws {
+        let env = Env()
+        env.online = false
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        try env.storeSession("u1", plan: Self.mealPlan(MealSamples.full().emptied("lunch")))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        env.online = true
+        await session.connectionCameBack()
+        await waitForMeals(session)
+        #expect(env.mealWriter.calls.count == 1)
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.count == 3)
+    }
+
+    @Test func aMealActionWaitsForSetupsMealsToReachThePlan() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        let meals = try #require(session.meals)
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        env.mealWriter.holdNext()
+        meals.prepareSetup(food: People.food, kcal: 2000, protein: 150)
+        await waitUntil("two slots written and one held") { env.mealWriter.calls.count == 3 && meals.inFlight.count == 1 }
+        let atStart = try #require(meals.setupMeals)
+        env.mealWriter.releaseHeld()
+        await waitForMeals(session)
+        // Start saved the plan with the meals as they were when it was pressed. The last slot landed in setup's
+        // meals since, and nothing has handed them over yet.
+        await session.savePlan(Self.mealPlan(atStart))
+        #expect(session.phase == .ready)
+        let latest = try #require(meals.setupMeals)
+        #expect(latest != atStart && latest.generation == session.currentPlan.meals?.generation)
+        let slot = try #require(atStart.slots.first { $0.options.count == 3 })
+        let rejected = slot.options[1]
+
+        await session.notForMe(slotId: slot.id, mealId: rejected.id, reason: "\(rejected.name): Takes too long")
+        await waitUntil("the hand-over") { meals.setupMeals == nil }
+        await waitForMeals(session)
+        func check(_ plan: MealPlan?) {
+            #expect(plan?.reasons == ["\(rejected.name): Takes too long"])
+            #expect(plan?.slot(slot.id)?.options.contains { $0.id == rejected.id } == false)
+            let kept = latest.slot(slot.id)?.options.filter { $0.id != rejected.id }.map(\.id) ?? []
+            #expect(kept.allSatisfy { id in plan?.slot(slot.id)?.options.contains { $0.id == id } == true })
+            for other in latest.slots where other.id != slot.id {
+                #expect(plan?.slot(other.id) == other)
+            }
+        }
+        check(session.currentPlan.meals)
+        check(env.remote("u1").profile?.meals)
+        // The next kick changes nothing.
+        meals.kick()
+        await waitForMeals(session)
+        check(session.currentPlan.meals)
+    }
+
+    @Test func aMealActionLeavesANewPlansSetupMealsAlone() async throws {
+        let (env, session) = try await mealSession(MealSamples.full(), writing: false)
+        let meals = try #require(session.meals)
+        // Start a new plan is on its review screen: setup's meals have their own generation.
+        meals.prepareSetup(food: People.food, kcal: 1800, protein: 150)
+        let setup = try #require(meals.setupMeals)
+        #expect(setup.generation != session.currentPlan.meals?.generation)
+        await session.notForMe(slotId: "lunch", mealId: "lunch-b", reason: "Too long")
+        #expect(meals.setupMeals == setup)
+        #expect(env.files("u1").readSetupMeals() == setup)
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.map(\.id) == ["lunch-a", "lunch-c"])
     }
 
     @Test func mealActionsWaitForThePlan() async throws {
