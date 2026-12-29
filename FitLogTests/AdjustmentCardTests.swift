@@ -21,4 +21,15 @@ struct AdjustmentCardTests {
         #expect(!AdjustmentCard.isDismissed(stored: "2027-01-11-6", startKey: "2027-01-04", week: 6))
         #expect(!AdjustmentCard.isDismissed(stored: "", startKey: "2027-01-04", week: 6))
     }
+
+    @Test func acceptedWeekIsKeptPerPlanStart() {
+        #expect(AdjustmentCard.acceptedKey(startKey: "2027-01-04", week: 6) == "2027-01-04-6")
+        #expect(AdjustmentCard.acceptedWeek(stored: "2027-01-04-6", startKey: "2027-01-04") == 6)
+        #expect(AdjustmentCard.acceptedWeek(stored: "2027-01-04-12", startKey: "2027-01-04") == 12)
+        // A different plan start ignores the stored week.
+        #expect(AdjustmentCard.acceptedWeek(stored: "2027-01-04-6", startKey: "2027-03-08") == nil)
+        #expect(AdjustmentCard.acceptedWeek(stored: "", startKey: "2027-01-04") == nil)
+        #expect(AdjustmentCard.acceptedWeek(stored: "2027-01-04-", startKey: "2027-01-04") == nil)
+        #expect(AdjustmentCard.acceptedWeek(stored: "2027-01-04-x", startKey: "2027-01-04") == nil)
+    }
 }

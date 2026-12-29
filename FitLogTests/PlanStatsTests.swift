@@ -74,6 +74,26 @@ struct PlanStatsTests {
         #expect(Stats.adjustment(fast, asOf: "2027-02-01", plan: People.planA()) == .eatMore(kcal: 2210))
     }
 
+    func monday(ofWeek week: Int) -> String { DayKit.add("2027-01-04", days: 7 * (week - 1)) }
+
+    /// Weighed each Wednesday from week 1 to week 10, 0.1 kg less each week: slow every week.
+    var tenSlowWeeks: [String: DayLog] {
+        weighIns((1...10).map { (DayKit.add("2027-01-06", days: 7 * ($0 - 1)), 92.0 - 0.1 * Double($0)) })
+    }
+
+    @Test func afterASaveTheNextSuggestionWaitsForFourWeeksAfterIt() {
+        let plan = People.planA()
+        let slow = tenSlowWeeks
+        for week in 6...11 {
+            #expect(Stats.adjustment(slow, asOf: monday(ofWeek: week), plan: plan) != nil, "week \(week)")
+        }
+        // Saved in week 6: nothing in weeks 6 to 10, and a suggestion can appear again in week 11.
+        for week in 6...10 {
+            #expect(Stats.adjustment(slow, asOf: monday(ofWeek: week), plan: plan, acceptedWeek: 6) == nil, "week \(week)")
+        }
+        #expect(Stats.adjustment(slow, asOf: monday(ofWeek: 11), plan: plan, acceptedWeek: 6) != nil)
+    }
+
     @Test func noSuggestionWhenAStreakBreaksAWeekIsMissingOrADeloadIsInside() {
         let plan = People.planA()
         let broken = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-20", 91.4), ("2027-01-27", 91.3)])

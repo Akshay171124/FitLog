@@ -122,10 +122,13 @@ enum Stats {
     }
 
     // A suggestion from the weekly averages, Monday to Sunday. Only from week 5, never across a diet-break week.
-    static func adjustment(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan) -> Adjustment? {
+    // After a suggestion was accepted in `acceptedWeek`, none until the 4 weeks it reads all come after that week.
+    static func adjustment(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan,
+                           acceptedWeek: Int? = nil) -> Adjustment? {
         guard let setup = plan.setup else { return nil }
         let c = plan.week(key)
         guard c >= 5 else { return nil }
+        if let acceptedWeek, c - 5 < acceptedWeek { return nil }   // c < acceptedWeek + 5, without overflow
         var sums: [Int: (total: Double, count: Int)] = [:]
         for d in days.values {
             guard let w = d.weight, w > 0 else { continue }

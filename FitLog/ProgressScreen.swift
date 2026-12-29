@@ -30,20 +30,32 @@ nonisolated enum AdjustmentCard {
     static func isDismissed(stored: String, startKey: String, week: Int) -> Bool {
         stored == dismissalKey(startKey: startKey, week: week)
     }
+
+    /// What a Save from the card stores: the plan start and the week it was saved in.
+    static func acceptedKey(startKey: String, week: Int) -> String { "\(startKey)-\(week)" }
+
+    /// The week a suggestion was accepted in, for this plan start only; nil for another start or nothing stored.
+    static func acceptedWeek(stored: String, startKey: String) -> Int? {
+        let prefix = "\(startKey)-"
+        guard stored.hasPrefix(prefix), let week = Int(stored.dropFirst(prefix.count)), week >= 1 else { return nil }
+        return week
+    }
 }
 
-/// What the adjust sheet opens with, read when the button is tapped.
+/// What the adjust sheet opens with, read when the button is tapped, and the plan week it was opened in.
 struct AdjustSheet: Identifiable {
     let id = UUID()
     let numbers: PlanNumbers
     let fields: [PlanField]
     let setup: PlanSetup?
+    let week: Int
 }
 
 struct ProgressScreen: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var session: Session
     @AppStorage("fitlog.adjustmentDismissed") private var dismissed = ""
+    @AppStorage("fitlog.adjustmentAccepted") private var accepted = ""
     @State private var adjustSheet: AdjustSheet? = nil
     @State private var exportFile: ExportFile? = nil
     @State private var importing = false
@@ -57,7 +69,8 @@ struct ProgressScreen: View {
         let weeks = Plan.weeks
         let week = min(weeks, max(1, DayKit.week(today)))
         let milestone = store.nextMilestone(asOf: today)
-        let adjustment = store.adjustment(asOf: today)
+        let adjustment = store.adjustment(
+            asOf: today, acceptedWeek: AdjustmentCard.acceptedWeek(stored: accepted, startKey: Plan.startKey))
         let logged = store.daysLogged(through: today)
         let workouts = store.workoutsDone(through: today)
         NavigationStack {
@@ -146,6 +159,8 @@ struct ProgressScreen: View {
         .sheet(item: $adjustSheet) { sheet in
             PlanNumbersView(numbers: sheet.numbers, fields: sheet.fields,
                             onCancel: { adjustSheet = nil }) { n in
+                // Stored first, so the card doesn't come back with a new suggestion while the plan saves.
+                accepted = AdjustmentCard.acceptedKey(startKey: sheet.numbers.startKey, week: sheet.week)
                 await session.savePlan(PersonalPlan(numbers: n, setup: sheet.setup))
                 adjustSheet = nil
             }
@@ -200,7 +215,8 @@ struct ProgressScreen: View {
         let plan = Plan.current
         adjustSheet = AdjustSheet(numbers: PlanRules.withKcal(plan.numbers, kcal: kcal),
                                   fields: SetupFlowRules.adjustFields(plan),
-                                  setup: plan.setup)
+                                  setup: plan.setup,
+                                  week: plan.week(DayKit.today))
     }
 
     private func export() {

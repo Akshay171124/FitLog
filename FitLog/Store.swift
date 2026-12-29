@@ -182,7 +182,9 @@ final class Store: ObservableObject {
     func weightProgress(asOf key: String) -> WeightProgress? { Stats.weightProgress(days, asOf: key, plan: Plan.current) }
     func latestAvg(asOf key: String) -> Double? { Stats.latestAvg(days, asOf: key) }
     func firstWeighIn() -> (date: String, weight: Double)? { Stats.firstWeighIn(days, from: Plan.startKey) }
-    func adjustment(asOf key: String) -> Adjustment? { Stats.adjustment(days, asOf: key, plan: Plan.current) }
+    func adjustment(asOf key: String, acceptedWeek: Int?) -> Adjustment? {
+        Stats.adjustment(days, asOf: key, plan: Plan.current, acceptedWeek: acceptedWeek)
+    }
     func nextMilestone(asOf key: String) -> Milestone? { PlanRules.nextMilestone(Plan.current, asOf: key) }
 
     func kcalTarget(_ key: String) -> (value: Double, note: String?) {
