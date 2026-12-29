@@ -16,6 +16,10 @@ struct WeightProgress: Equatable, Sendable {
     var gained: Bool { (-lost * 10).rounded() >= 1 }
 }
 
+nonisolated enum Adjustment: Equatable, Sendable {
+    case eatLess(kcal: Double), eatMore(kcal: Double), moreSteps
+}
+
 enum Stats {
     static func rollingAvg(_ days: [String: DayLog], _ key: String) -> Double? {
         let from = DayKit.add(key, days: -6)
@@ -35,9 +39,10 @@ enum Stats {
         return last.flatMap { rollingAvg(days, $0.date) }
     }
 
-    static func firstWeighIn(_ days: [String: DayLog]) -> (date: String, weight: Double)? {
+    // The earliest weigh-in on or after the plan’s start.
+    static func firstWeighIn(_ days: [String: DayLog], from startKey: String) -> (date: String, weight: Double)? {
         days.values
-            .filter { ($0.weight ?? 0) > 0 }
+            .filter { ($0.weight ?? 0) > 0 && $0.date >= startKey }
             .min { $0.date < $1.date }
             .map { ($0.date, $0.weight ?? 0) }
     }
@@ -72,24 +77,78 @@ enum Stats {
         return sets.count >= planned && sets.prefix(planned).allSatisfy { $0.r != nil }
     }
 
-    // Compares the 7-day average with the plan’s 0.35 to 0.5 kg a week.
-    static func trend(_ days: [String: DayLog], asOf key: String) -> Trend {
-        guard let first = firstWeighIn(days), first.date <= key, let avg = rollingAvg(days, key) else { return .early }
+    // Compares the 7-day average with the person’s pace band.
+    static func trend(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan) -> Trend {
+        guard let first = firstWeighIn(days, from: plan.numbers.startKey), first.date <= key,
+              let avg = rollingAvg(days, key) else { return .early }
         let span = DayKit.diff(first.date, key)
         if span < 14 { return .early }
         let weeks = Double(span) / 7
         let lost = first.weight - avg
         let eps = 1e-9
-        if lost < 0.35 * weeks - eps { return .behind }
-        if lost > 0.5 * weeks + eps { return .ahead }
+        let band = plan.trendBand
+        if lost < band.lowerBound * weeks - eps { return .behind }
+        if lost > band.upperBound * weeks + eps { return .ahead }
         return .onTrack
     }
 
-    static func weightProgress(_ days: [String: DayLog], asOf key: String) -> WeightProgress? {
-        guard let first = firstWeighIn(days), first.date <= key, let avg = latestAvg(days, asOf: key) else { return nil }
-        let total = first.weight - Plan.goalWeight
+    static func weightProgress(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan) -> WeightProgress? {
+        guard let first = firstWeighIn(days, from: plan.numbers.startKey), first.date <= key,
+              let avg = latestAvg(days, asOf: key) else { return nil }
+        let total = first.weight - plan.numbers.goalWeight
         let lost = first.weight - avg
         return WeightProgress(total: total, lost: lost, toGo: total - lost)
+    }
+
+    static func kcalTarget(_ days: [String: DayLog], _ key: String, plan: PersonalPlan) -> (value: Double, note: String?) {
+        let n = plan.numbers
+        let week = plan.week(key)
+        if plan.phases.isDeload(week) {
+            let value: Double
+            if let setup = plan.setup {
+                let weekStart = DayKit.add(n.startKey, days: (week - 1) * 7)
+                let w = rollingAvg(days, DayKit.add(weekStart, days: -1))
+                    ?? PlanRules.expectedWeight(plan, atStartOfWeek: week) ?? setup.timeline.startWeight
+                value = PlanRules.dietBreakKcal(setup, weightKg: w)
+            } else {
+                value = n.dietBreakKcal
+            }
+            return (value, "Diet-break week: eat at maintenance, about \(fmt(value)) kcal.")
+        }
+        if let a = rollingAvg(days, key), a <= n.reducedKcalWeight {
+            return (n.reducedKcal, "Target is now \(fmt(n.reducedKcal)) kcal because your 7-day average is \(fmt1(n.reducedKcalWeight)) kg or less.")
+        }
+        return (n.kcal, nil)
+    }
+
+    // A suggestion from the weekly averages, Monday to Sunday. Only from week 5, never across a diet-break week.
+    static func adjustment(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan) -> Adjustment? {
+        guard let setup = plan.setup else { return nil }
+        let c = plan.week(key)
+        guard c >= 5 else { return nil }
+        var sums: [Int: (total: Double, count: Int)] = [:]
+        for d in days.values {
+            guard let w = d.weight, w > 0 else { continue }
+            let wk = plan.week(d.date)
+            guard wk >= c - 4 && wk < c else { continue }
+            let old = sums[wk] ?? (0, 0)
+            sums[wk] = (old.total + w, old.count + 1)
+        }
+        func avgs(_ range: ClosedRange<Int>) -> [Double]? {
+            let xs = range.compactMap { wk in sums[wk].map { $0.total / Double($0.count) } }
+            guard xs.count == range.count, !range.contains(where: { plan.phases.isDeload($0) }) else { return nil }
+            return xs
+        }
+        func drops(_ xs: [Double]) -> [Double] { zip(xs, xs.dropFirst()).map { $0 - $1 } }
+        let kcal = plan.numbers.kcal
+        if let xs = avgs((c - 3)...(c - 1)), drops(xs).allSatisfy({ $0 > 1.0 }) {
+            return .eatMore(kcal: kcal + 100)
+        }
+        if let xs = avgs((c - 4)...(c - 1)), drops(xs).allSatisfy({ $0 < setup.timeline.pace / 2 }) {
+            let less = kcal - 100
+            return less < PlanRules.floor(setup.answers.about.sex) ? .moreSteps : .eatLess(kcal: less)
+        }
+        return nil
     }
 
     // Tap glass k (1 to 10). Tapping the last filled glass empties it.

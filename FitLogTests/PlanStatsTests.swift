@@ -1,0 +1,87 @@
+import Testing
+@testable import FitLog
+
+struct PlanStatsTests {
+    func weighIns(_ pairs: [(String, Double)]) -> [String: DayLog] {
+        Dictionary(uniqueKeysWithValues: pairs.map { key, w in
+            var d = DayLog(date: key)
+            d.weight = w
+            return (key, d)
+        })
+    }
+
+    @Test func trendUsesThePersonsPace() {   // band 0.7209 to 1.0814 kg over two weeks
+        func t(_ v: Double) -> Trend {
+            Stats.trend(weighIns([("2027-01-04", 93.0), ("2027-01-18", v)]), asOf: "2027-01-18", plan: People.planA())
+        }
+        #expect(t(92.2) == .onTrack)
+        #expect(t(92.3) == .behind)
+        #expect(t(91.9) == .ahead)
+    }
+
+    @Test func weighInsBeforeTheStartAreIgnored() {
+        let days = weighIns([("2027-01-02", 98.0), ("2027-01-04", 93.0), ("2027-01-18", 92.2)])
+        #expect(Stats.firstWeighIn(days, from: "2027-01-04")?.weight == 93.0)
+        #expect(Stats.trend(days, asOf: "2027-01-18", plan: People.planA()) == .onTrack)
+    }
+
+    @Test func legacyTrendKeepsTheFixedBand() {
+        var n = PlanNumbers.placeholders
+        n.startKey = "2027-01-04"
+        let days = weighIns([("2027-01-04", 90.0), ("2027-01-18", 89.3)])  // exactly 0.35 kg a week
+        #expect(Stats.trend(days, asOf: "2027-01-18", plan: .legacy(n)) == .onTrack)
+    }
+
+    @Test func dietBreakFromTheAverageGoingIntoEachDeload() {
+        let plan = People.planA()   // deloads in weeks 13 (from 2027-03-29) and 26 (from 2027-06-28)
+        #expect(Stats.kcalTarget([:], "2027-03-31", plan: plan).value == 2530)
+        let before13 = weighIns([("2027-03-24", 88.2), ("2027-03-27", 87.8)])
+        #expect(Stats.kcalTarget(before13, "2027-03-31", plan: plan).value == 2540)
+        #expect(Stats.kcalTarget(weighIns([("2027-06-25", 84.0)]), "2027-06-30", plan: plan).value == 2480)
+        let note = Stats.kcalTarget(before13, "2027-03-31", plan: plan).note
+        #expect(note == "Diet-break week: eat at maintenance, about \(fmt(2540)) kcal.")
+    }
+
+    @Test func reducedAndPlainTargets() {
+        let plan = People.planA()
+        let plain = Stats.kcalTarget([:], "2027-03-22", plan: plan)
+        #expect(plain.value == 2110 && plain.note == nil)
+        let low = Stats.kcalTarget(weighIns([("2027-03-22", 86.4)]), "2027-03-22", plan: plan)
+        #expect(low.value == 2020)
+        #expect(low.note == "Target is now \(fmt(2020)) kcal because your 7-day average is \(fmt1(86.5)) kg or less.")
+    }
+
+    @Test func legacyDietBreakUsesTheStoredNumber() {
+        var n = PlanNumbers.placeholders
+        n.startKey = "2027-01-04"
+        #expect(Stats.kcalTarget([:], "2027-03-31", plan: .legacy(n)).value == n.dietBreakKcal)
+        #expect(Stats.kcalTarget([:], "2027-06-30", plan: .legacy(n)).value == n.kcal)   // week 26: no deload
+    }
+
+    @Test func slowWeeksSuggestEatingLess() {
+        let slow = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-20", 91.8), ("2027-01-27", 91.7)])
+        #expect(Stats.adjustment(slow, asOf: "2027-02-01", plan: People.planA()) == .eatLess(kcal: 2010))
+        #expect(Stats.adjustment(slow, asOf: "2027-01-31", plan: People.planA()) == nil)   // week 4
+    }
+
+    @Test func atTheFloorItSuggestsSteps() {
+        let slow = weighIns([("2027-01-06", 62.0), ("2027-01-13", 61.9), ("2027-01-20", 61.8), ("2027-01-27", 61.7)])
+        #expect(Stats.adjustment(slow, asOf: "2027-02-01", plan: People.planB()) == .moreSteps)
+    }
+
+    @Test func fastWeeksSuggestEatingMore() {
+        let fast = weighIns([("2027-01-13", 92.0), ("2027-01-20", 90.8), ("2027-01-27", 89.6)])
+        #expect(Stats.adjustment(fast, asOf: "2027-02-01", plan: People.planA()) == .eatMore(kcal: 2210))
+    }
+
+    @Test func noSuggestionWhenAStreakBreaksAWeekIsMissingOrADeloadIsInside() {
+        let plan = People.planA()
+        let broken = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-20", 91.4), ("2027-01-27", 91.3)])
+        #expect(Stats.adjustment(broken, asOf: "2027-02-01", plan: plan) == nil)
+        let gap = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-27", 91.7)])
+        #expect(Stats.adjustment(gap, asOf: "2027-02-01", plan: plan) == nil)
+        let deload = weighIns([("2027-03-17", 88.0), ("2027-03-24", 87.9), ("2027-03-31", 87.8), ("2027-04-07", 87.7)])
+        #expect(Stats.adjustment(deload, asOf: "2027-04-12", plan: plan) == nil)
+        #expect(Stats.adjustment(broken, asOf: "2027-02-01", plan: .legacy(.placeholders)) == nil)
+    }
+}

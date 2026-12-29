@@ -59,14 +59,14 @@ struct StatsTests {
     }
 
     @Test func trendIsEarlyWithoutEnoughData() {
-        #expect(Stats.trend(log([day("2027-01-10")]), asOf: "2027-01-10") == .early)
-        let days = log([day("2026-12-27", weight: 90), day("2027-01-09", weight: 89)])
-        #expect(Stats.trend(days, asOf: "2027-01-09") == .early) // 13 days
+        #expect(Stats.trend(log([day("2027-01-11")]), asOf: "2027-01-11", plan: .signedOut) == .early)
+        let days = log([day("2026-12-28", weight: 90), day("2027-01-10", weight: 89)])
+        #expect(Stats.trend(days, asOf: "2027-01-10", plan: .signedOut) == .early) // 13 days
     }
 
     @Test func trendBoundaries() {
         func trend(_ value: Double) -> Trend {
-            Stats.trend(log([day("2026-12-27", weight: 90.0), day("2027-01-10", weight: value)]), asOf: "2027-01-10")
+            Stats.trend(log([day("2026-12-28", weight: 90.0), day("2027-01-11", weight: value)]), asOf: "2027-01-11", plan: .signedOut)
         }
         #expect(trend(89.3) == .onTrack) // exactly 0.35 kg a week
         #expect(trend(89.0) == .onTrack) // exactly 0.5 kg a week
@@ -76,15 +76,15 @@ struct StatsTests {
 
     @Test func weightProgressHandlesGainAndGoal() throws {
         func progress(_ value: Double) -> WeightProgress? {
-            Stats.weightProgress(log([day("2026-12-27", weight: 90.0), day("2027-01-10", weight: value)]), asOf: "2027-01-10")
+            Stats.weightProgress(log([day("2026-12-28", weight: 90.0), day("2027-01-11", weight: value)]), asOf: "2027-01-11", plan: .signedOut)
         }
         let p = try #require(progress(89.6))
-        #expect(abs(p.total - (90 - Plan.goalWeight)) < 1e-9)
+        #expect(abs(p.total - (90 - PersonalPlan.signedOut.numbers.goalWeight)) < 1e-9)
         #expect(abs(p.lost - 0.4) < 1e-9)
-        #expect(abs(p.toGo - (89.6 - Plan.goalWeight)) < 1e-9)
+        #expect(abs(p.toGo - (89.6 - PersonalPlan.signedOut.numbers.goalWeight)) < 1e-9)
         #expect(abs(try #require(progress(90.3)).lost + 0.3) < 1e-9)
-        #expect(try #require(progress(Plan.goalWeight - 0.2)).toGo <= 0)
-        let before = Stats.weightProgress(log([day("2027-01-10", weight: 90)]), asOf: "2027-01-05")
+        #expect(try #require(progress(PersonalPlan.signedOut.numbers.goalWeight - 0.2)).toGo <= 0)
+        let before = Stats.weightProgress(log([day("2027-01-11", weight: 90)]), asOf: "2027-01-06", plan: .signedOut)
         #expect(before == nil)
     }
 
@@ -141,10 +141,10 @@ struct StatsTests {
 
     // Review fix: a week without weighing in kept progress, using the average at the last weigh-in.
     @Test func weightProgressSurvivesAWeekWithoutWeighing() throws {
-        let days = log([day("2026-12-27", weight: 90.0), day("2027-01-10", weight: 89.0)])
-        let p = try #require(Stats.weightProgress(days, asOf: "2027-01-25"))
+        let days = log([day("2026-12-28", weight: 90.0), day("2027-01-11", weight: 89.0)])
+        let p = try #require(Stats.weightProgress(days, asOf: "2027-01-26", plan: .signedOut))
         #expect(abs(p.lost - 1.0) < 1e-9)
-        #expect(Stats.latestAvg(days, asOf: "2027-01-25") == 89.0)
+        #expect(Stats.latestAvg(days, asOf: "2027-01-26") == 89.0)
         #expect(Stats.latestAvg(days, asOf: "2026-12-26") == nil)
     }
 

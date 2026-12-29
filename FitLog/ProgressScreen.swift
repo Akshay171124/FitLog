@@ -35,7 +35,7 @@ struct ProgressScreen: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         StatTiles(
-                            start: Stats.firstWeighIn(store.days)?.weight,
+                            start: store.firstWeighIn()?.weight,
                             avg: store.latestAvg(asOf: today),
                             progress: store.weightProgress(asOf: today)
                         )

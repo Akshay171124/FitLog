@@ -166,18 +166,15 @@ final class Store: ObservableObject {
     func daysLogged(through key: String) -> Int { Stats.daysLogged(days, through: key) }
     func workoutsDone(through key: String) -> Int { Stats.workoutsDone(days, through: key) }
     func exercisesDone(_ key: String) -> (done: Int, total: Int) { Stats.exercisesDone(day(key)) }
-    func trend(asOf key: String) -> Trend { Stats.trend(days, asOf: key) }
-    func weightProgress(asOf key: String) -> WeightProgress? { Stats.weightProgress(days, asOf: key) }
+    func trend(asOf key: String) -> Trend { Stats.trend(days, asOf: key, plan: Plan.current) }
+    func weightProgress(asOf key: String) -> WeightProgress? { Stats.weightProgress(days, asOf: key, plan: Plan.current) }
     func latestAvg(asOf key: String) -> Double? { Stats.latestAvg(days, asOf: key) }
+    func firstWeighIn() -> (date: String, weight: Double)? { Stats.firstWeighIn(days, from: Plan.startKey) }
+    func adjustment(asOf key: String) -> Adjustment? { Stats.adjustment(days, asOf: key, plan: Plan.current) }
+    func nextMilestone(asOf key: String) -> Milestone? { PlanRules.nextMilestone(Plan.current, asOf: key) }
 
     func kcalTarget(_ key: String) -> (value: Double, note: String?) {
-        if DayKit.phase(DayKit.week(key)) == .deload {
-            return (Plan.dietBreakKcal, "Diet-break week: eat at maintenance, about \(fmt(Plan.dietBreakKcal)) kcal.")
-        }
-        if let a = rollingAvg(key), a <= Plan.reducedKcalWeight {
-            return (Plan.reducedKcal, "Target is now \(fmt(Plan.reducedKcal)) kcal because your 7-day average is \(fmt1(Plan.reducedKcalWeight)) kg or less.")
-        }
-        return (Plan.kcal, nil)
+        Stats.kcalTarget(days, key, plan: Plan.current)
     }
 
     func lastSets(for exercise: String, before key: String) -> (date: String, sets: [SetEntry])? {
