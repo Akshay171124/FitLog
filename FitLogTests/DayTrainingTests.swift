@@ -75,8 +75,77 @@ struct DayTrainingTests {
         var swapped = legacy
         swapped.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
         let d = DayTraining.restamped(today, plan: swapped)
-        #expect(d.workout.exercises?.first?.id == "legpress")
+        // gsq has a logged set, so it stays (without its slot) before the swapped-in exercise.
+        #expect(d.workout.exercises?.map(\.id).prefix(2) == ["gsq", "legpress"])
+        #expect(d.workout.exercises?.first { $0.id == "legpress" }?.slot == "lowerA-1")
         #expect(d.workout.sets["gsq"] != nil)
+    }
+
+    // MARK: Restamping keeps logged sets
+
+    func swappedPlan(to id: String, slot: String = "lowerA-1") -> PersonalPlan {
+        var p = legacy
+        p.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: slot, to: id)
+        return p
+    }
+
+    @Test func aSwapAfterASetKeepsTheOldExerciseWithItsSet() throws {
+        let today = DayTraining.stamped(day("2027-01-04") { $0.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)] }, plan: legacy)
+        let d = DayTraining.restamped(today, plan: swappedPlan(to: "legpress"))
+        let list = try #require(d.workout.exercises)
+        #expect(list.map(\.id) == ["gsq", "legpress"] + LegacyTraining.sessions[0].exercises.dropFirst().map(\.id))
+        #expect(list[0] == LoggedExercise(id: "gsq", sets: 2, reps: "8-10", rest: "Rest 2 min", slot: nil))
+        #expect(list[1].slot == "lowerA-1")
+        #expect(Set(list.compactMap(\.slot)).count == list.compactMap(\.slot).count)
+        #expect(d.workout.sets["gsq"] == [SetEntry(w: 20, r: 10)])
+    }
+
+    @Test func anExerciseWithNoLoggedSetsIsNotCarried() throws {
+        // An empty set row is no logged set.
+        let today = DayTraining.stamped(day("2027-01-04") {
+            $0.workout.done = true
+            $0.workout.sets["gsq"] = [SetEntry()]
+        }, plan: legacy)
+        let d = DayTraining.restamped(today, plan: swappedPlan(to: "legpress"))
+        #expect(d.workout.exercises?.map(\.id).contains("gsq") == false)
+        #expect(d.workout.exercises?.first?.id == "legpress")
+    }
+
+    @Test func changeTrainingKeepsALoggedExerciseTheNewSessionLacks() throws {
+        var answers = TrainingAnswers.legacy
+        answers.equipment = .bodyweight
+        let bodyweight = legacy.withTraining(answers)
+        let newIds = TrainingBuilder.session("lowerA", in: bodyweight.trainingPlan).exercises.map(\.id)
+        let missing = try #require(LegacyTraining.sessions[0].exercises.map(\.id).first { !newIds.contains($0) })
+        let finished = DayTraining.stamped(day("2027-01-04") {
+            $0.workout.done = true
+            $0.workout.sets[missing] = [SetEntry(w: 10, r: 8), SetEntry(w: 10, r: 8)]
+        }, plan: legacy)
+        let d = DayTraining.restamped(finished, plan: bodyweight)
+        let list = try #require(d.workout.exercises)
+        #expect(list.map(\.id).filter { newIds.contains($0) } == newIds)
+        let carried = try #require(list.first { $0.id == missing })
+        #expect(carried.slot == nil)
+        let shown = DayTraining.shown(d, plan: bodyweight)
+        #expect(shown.exercises.count == newIds.count + 1)
+        #expect(Stats.exercisesDone(d, shown: shown).done == 1)
+    }
+
+    @Test func restampingAgainGivesTheSameRecord() throws {
+        let today = DayTraining.stamped(day("2027-01-04") {
+            $0.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)]
+            $0.workout.sets["drdl"] = [SetEntry(w: 30, r: 10)]
+        }, plan: legacy)
+        var plan = swappedPlan(to: "legpress")
+        plan.training = TrainingBuilder.swapped(plan.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-3", to: "bwgm")
+        let once = DayTraining.restamped(today, plan: plan)
+        #expect(once.workout.exercises?.map(\.id).contains("gsq") == true)
+        #expect(DayTraining.restamped(once, plan: plan) == once)
+        #expect(DayTraining.recordShowsPlan(once, plan: plan, training: plan.trainingPlan))
+        // The next plan change keeps working from the carried record.
+        let back = DayTraining.restamped(once, plan: legacy)
+        #expect(back.workout.exercises?.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        #expect(DayTraining.restamped(back, plan: legacy) == back)
     }
 
     @Test func swapShowsOnTodayForAPlanSlot() {

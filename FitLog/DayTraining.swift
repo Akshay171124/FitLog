@@ -71,18 +71,54 @@ enum DayTraining {
     }
 
     /// A recorded day whose session is a lift session in the new plan's week takes the new plan's exercises
-    /// (a Swap on today, say). Logged sets stay. Any other day comes back unchanged.
+    /// (a Swap on today, say). Logged sets stay, and an old exercise that has logged sets stays on the card list
+    /// when the new session lacks it. Any other day comes back unchanged.
     static func restamped(_ day: DayLog, plan: PersonalPlan) -> DayLog {
         restamped(day, plan: plan, training: plan.trainingPlan)
     }
 
     /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
     static func restamped(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> DayLog {
-        guard day.workout.exercises != nil, isPlanned(day, training: training) else { return day }
+        guard let oldRecord = day.workout.exercises, isPlanned(day, training: training) else { return day }
         var fresh = day
         fresh.workout.session = sessionKey(day, training: training)
         fresh.workout.exercises = nil
-        return recording(fresh, shown(fresh, plan: plan, training: training))
+        var result = recording(fresh, shown(fresh, plan: plan, training: training))
+        result.workout.exercises = carryingLoggedSets(from: oldRecord, into: result.workout.exercises ?? [], day: day)
+        return result
+    }
+
+    /// The new record plus every old entry that has logged sets and isn't in it, so a swap or a new training
+    /// never hides a set. A carried entry keeps its id, sets, reps and rest and loses its slot, so slot ids stay
+    /// unique and Swap stays off it. It goes before the new entry of the first old entry (itself or a later one)
+    /// whose slot is in the new record, else at the end, in old order. Restamping the result again gives the same
+    /// record: a carried entry has no slot, so it finds the same later entry.
+    private static func carryingLoggedSets(from old: [LoggedExercise], into new: [LoggedExercise],
+                                           day: DayLog) -> [LoggedExercise] {
+        let newIds = Set(new.map(\.id))
+        let newSlots = Set(new.compactMap(\.slot))
+        var before: [String: [LoggedExercise]] = [:]   // by the slot of the new entry they go before
+        var atEnd: [LoggedExercise] = []
+        for (i, entry) in old.enumerated() where !newIds.contains(entry.id) && hasLoggedSets(day.workout.sets[entry.id]) {
+            var carried = entry
+            carried.slot = nil
+            if let anchor = old[i...].compactMap(\.slot).first(where: newSlots.contains) {
+                before[anchor, default: []].append(carried)
+            } else {
+                atEnd.append(carried)
+            }
+        }
+        guard !before.isEmpty || !atEnd.isEmpty else { return new }
+        var merged: [LoggedExercise] = []
+        for entry in new {
+            if let slot = entry.slot, let carried = before[slot] { merged += carried }
+            merged.append(entry)
+        }
+        return merged + atEnd
+    }
+
+    private static func hasLoggedSets(_ sets: [SetEntry]?) -> Bool {
+        sets?.contains { $0.w != nil || $0.r != nil } ?? false
     }
 
     /// True when the day's record is the one `plan` records for it: a lift session in the plan's week, with the
