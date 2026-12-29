@@ -178,6 +178,42 @@ struct SessionTests {
         #expect(session.phase == .ready)
     }
 
+    /// A ready session from a stored account, its launch sync done offline, then the remote online with `remote`'s plan.
+    private func readySession(remoteStamp: Date) async throws -> (Env, Session, RemoteProfile) {
+        let env = Env()
+        try env.storeSession("u1", profile: accountPlan)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        var plan = accountPlan
+        plan.kcal = 1750
+        let served = RemoteProfile(plan: plan, setup: People.planA().setup, updatedAt: remoteStamp)
+        env.remote("u1").profile = served
+        env.remote("u1").offline = false
+        return (env, session, served)
+    }
+
+    @Test func appBecameActiveAppliesANewerAccountPlan() async throws {
+        let (env, session, served) = try await readySession(remoteStamp: t0.addingTimeInterval(60))
+        let store = try #require(session.store)
+        let revision = store.revision
+        await session.appBecameActive()
+        #expect(env.planBox.current == served.personalPlan.sanitized())
+        #expect(store.revision == revision + 1)
+        let cached = try #require(env.files("u1").readProfile())
+        #expect(cached == served)
+    }
+
+    @Test func appBecameActiveKeepsTheSamePlan() async throws {
+        let (env, session, _) = try await readySession(remoteStamp: t0)
+        let store = try #require(session.store)
+        let revision = store.revision
+        let before = env.planBox.current
+        await session.appBecameActive()
+        #expect(env.planBox.current == before)
+        #expect(store.revision == revision)
+    }
+
     @Test func storedSessionWithoutProfileNeedsPlan() async throws {
         let env = Env()
         try env.storeSession("u1")

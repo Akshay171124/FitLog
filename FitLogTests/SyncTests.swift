@@ -29,6 +29,13 @@ struct SyncRulesTests {
         #expect(SyncRules.batches([Int]()).isEmpty)
     }
 
+    @Test func newerProfileIsStrictlyLater() {
+        #expect(SyncRules.newerProfile(remote: t1, local: nil))
+        #expect(SyncRules.newerProfile(remote: t2, local: t1))
+        #expect(!SyncRules.newerProfile(remote: t1, local: t1))
+        #expect(!SyncRules.newerProfile(remote: t1, local: t2))
+    }
+
     @Test func longFailureIsMoreThanADay() {
         #expect(!SyncRules.longFailure(oldestPending: nil, now: t1))
         #expect(!SyncRules.longFailure(oldestPending: t1, now: t1.addingTimeInterval(24 * 3600)))
@@ -244,6 +251,87 @@ struct SyncEngineTests {
         #expect(await engine.uploadPending())
         #expect(remote.saved.keys.sorted() == [key])
         #expect(remote.profileSaves == 0)
+    }
+
+    private func cachedProfile(at date: Date, kcal: Double = 1800) throws -> RemoteProfile {
+        var plan = PlanNumbers.placeholders
+        plan.kcal = kcal
+        let profile = RemoteProfile(plan: plan, updatedAt: date)
+        try JSONEncoder().encode(profile).write(to: cacheURL)
+        return profile
+    }
+
+    @Test func refreshAppliesANewerAccountPlan() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        _ = try cachedProfile(at: clock.now)
+        var plan = PlanNumbers.placeholders
+        plan.kcal = 1750
+        let newer = RemoteProfile(plan: plan, setup: People.planA().setup, updatedAt: clock.now.addingTimeInterval(60))
+        remote.profile = newer
+        #expect(await engine.refreshProfile() == newer)
+        let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
+        #expect(cached == newer)
+        #expect(!engine.hasPendingChanges)
+    }
+
+    @Test func refreshIgnoresAnOlderOrEqualAccountPlan() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        let local = try cachedProfile(at: clock.now)
+        var plan = PlanNumbers.placeholders
+        plan.kcal = 1700
+        remote.profile = RemoteProfile(plan: plan, updatedAt: clock.now)
+        #expect(await engine.refreshProfile() == nil)
+        remote.profile = RemoteProfile(plan: plan, updatedAt: clock.now.addingTimeInterval(-60))
+        #expect(await engine.refreshProfile() == nil)
+        let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
+        #expect(cached == local)
+    }
+
+    @Test func refreshKeepsANewerPendingLocalPlan() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        remote.offline = true
+        clock.now = clock.now.addingTimeInterval(120)
+        var mine = PlanNumbers.placeholders
+        mine.kcal = 1900
+        await engine.savePlan(.legacy(mine), cacheURL: cacheURL)
+        remote.offline = false
+        var theirs = PlanNumbers.placeholders
+        theirs.kcal = 1600
+        remote.profile = RemoteProfile(plan: theirs, updatedAt: clock.now.addingTimeInterval(-60))
+        #expect(await engine.refreshProfile() == nil)
+        #expect(engine.hasPendingChanges)
+        #expect(await engine.uploadPending())
+        #expect(remote.profile?.plan == mine)
+    }
+
+    @Test func refreshReplacesAnOlderPendingLocalPlan() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        remote.offline = true
+        clock.now = clock.now.addingTimeInterval(60)
+        var mine = PlanNumbers.placeholders
+        mine.kcal = 1900
+        await engine.savePlan(.legacy(mine), cacheURL: cacheURL)
+        remote.offline = false
+        var theirs = PlanNumbers.placeholders
+        theirs.kcal = 1600
+        let newer = RemoteProfile(plan: theirs, updatedAt: clock.now.addingTimeInterval(60))
+        remote.profile = newer
+        let saves = remote.profileSaves
+        #expect(await engine.refreshProfile() == newer)
+        #expect(!engine.hasPendingChanges)
+        #expect(remote.profile == newer)
+        #expect(remote.profileSaves == saves)
+        #expect(await engine.uploadPending())
+        #expect(remote.profileSaves == saves)
+    }
+
+    @Test func refreshOfflineReturnsNil() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        _ = try cachedProfile(at: clock.now)
+        remote.profile = RemoteProfile(plan: .placeholders, updatedAt: clock.now.addingTimeInterval(60))
+        remote.offline = true
+        #expect(await engine.refreshProfile() == nil)
+        #expect(engine.status == .saved)
     }
 
     @Test func downloadAppliesRemoteWhenNoLocalEdit() async throws {

@@ -23,6 +23,12 @@ nonisolated enum SyncRules {
         return stride(from: 0, to: items.count, by: size).map { Array(items[$0..<min($0 + size, items.count)]) }
     }
 
+    /// True when the account's plan is strictly newer than the local one, or there is no local one.
+    static func newerProfile(remote: Date, local: Date?) -> Bool {
+        guard let local else { return true }
+        return remote > local
+    }
+
     /// True when sync has been failing for more than 24 hours.
     static func longFailure(oldestPending: Date?, now: Date) -> Bool {
         guard let since = oldestPending else { return false }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// One stored day: its JSON text and the two times that order edits.
 nonisolated struct DayRecord: Equatable, Sendable {
@@ -25,6 +26,19 @@ nonisolated struct RemoteProfile: Codable, Equatable, Sendable {
     var updatedAt: Date
 
     var personalPlan: PersonalPlan { PersonalPlan(numbers: plan, setup: setup) }
+}
+
+nonisolated extension RemoteProfile {
+    private enum CodingKeys: String, CodingKey { case plan, setup, updatedAt }
+
+    /// `plan` and `updatedAt` are strict. A `setup` that isn't a readable object is dropped, never fatal,
+    /// so a damaged copy can't hide the account's plan numbers.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plan = try c.decode(PlanNumbers.self, forKey: .plan)
+        setup = c.lenient(.setup)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+    }
 }
 
 nonisolated enum RemoteError: Error, Equatable, Sendable {
@@ -141,20 +155,29 @@ nonisolated struct FirestoreClient: RemoteStore {
             reducedKcal: number(.reducedKcal), reducedKcalWeight: number(.reducedKcalWeight)).sanitized()
         guard let stamp = (fields["updatedAt"] as? [String: Any])?["timestampValue"] as? String,
               let updatedAt = RFC3339.date(stamp) else { throw RemoteError.server(0) }
-        return RemoteProfile(plan: plan, updatedAt: updatedAt)
+        var setup: PlanSetup?
+        if let text = (fields["setupJson"] as? [String: Any])?["stringValue"] as? String {
+            setup = try? JSONDecoder().decode(PlanSetup.self, from: Data(text.utf8))
+            if setup == nil {
+                // Never the content: it holds the person's answers.
+                Logger(subsystem: "FitLog", category: "Sync").error("The account's setup answers could not be read")
+            }
+        }
+        return RemoteProfile(plan: plan, setup: setup, updatedAt: updatedAt)
     }
 
     func saveProfile(_ p: RemoteProfile) async throws {
         var plan: [String: Any] = ["startKey": ["stringValue": p.plan.startKey]]
         for field in PlanField.allCases { plan[field.rawValue] = ["doubleValue": p.plan[field]] }
-        let write: [String: Any] = ["update": [
-            "name": userName,
-            "fields": [
-                "plan": ["mapValue": ["fields": plan]],
-                "updatedAt": ["timestampValue": RFC3339.string(p.updatedAt)],
-                "schema": ["integerValue": "1"],
-            ] as [String: Any],
-        ] as [String: Any]]
+        var fields: [String: Any] = [
+            "plan": ["mapValue": ["fields": plan]],
+            "updatedAt": ["timestampValue": RFC3339.string(p.updatedAt)],
+            "schema": ["integerValue": "1"],
+        ]
+        if let setup = p.setup, let data = try? JSONEncoder().encode(setup) {
+            fields["setupJson"] = ["stringValue": String(decoding: data, as: UTF8.self)]
+        }
+        let write: [String: Any] = ["update": ["name": userName, "fields": fields] as [String: Any]]
         _ = try await post(":commit", ["writes": [write]])
     }
 

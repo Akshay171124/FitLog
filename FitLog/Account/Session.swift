@@ -209,7 +209,7 @@ final class Session: ObservableObject {
             // An adopted log keeps its original start date, as it did when the sign-in finished.
             phase = .needsPlan(newDraft(adopted: hasPreSignInCopy))
         }
-        Task { await sync.syncNow() }
+        Task { await syncAndRefreshPlan(sync) }
     }
 
     // MARK: Sign-in
@@ -537,7 +537,18 @@ final class Session: ObservableObject {
 
     func appBecameActive() async {
         guard phase == .ready, !deleting, let sync else { return }
+        await syncAndRefreshPlan(sync)
+    }
+
+    /// Syncs the days, then takes a newer plan from the account. A sign-out or account switch during the
+    /// fetch leaves the new state alone: the plan is applied only if this engine is still the open one.
+    private func syncAndRefreshPlan(_ sync: SyncEngine) async {
         await sync.syncNow()
+        guard self.sync === sync, phase == .ready else { return }
+        guard let profile = await sync.refreshProfile() else { return }
+        guard self.sync === sync, phase == .ready else { return }
+        deps.planBox.set(profile.personalPlan)
+        store?.refreshAll()
     }
 
     func appWentToBackground() {

@@ -253,6 +253,30 @@ final class SyncEngine: ObservableObject {
 
     // MARK: Plan
 
+    /// Fetches the account's plan and, when it is strictly newer than the local one (cached or pending),
+    /// caches it, clears the pending flag and returns it. Otherwise returns nil and changes nothing.
+    /// A failed fetch leaves `status` alone: the days sync already reported the connection.
+    func refreshProfile() async -> RemoteProfile? {
+        guard !rejected, !stopped else { return nil }
+        guard let fetched = try? await remote.fetchProfile() else { return nil }
+        // Read after the fetch: a plan saved meanwhile is local, and wins if it is newer.
+        guard !rejected, !stopped,
+              SyncRules.newerProfile(remote: fetched.updatedAt, local: (latestProfile ?? readProfile())?.updatedAt),
+              let url = profileCacheURL ?? profileURL else { return nil }
+        do {
+            try JSONEncoder().encode(fetched).write(to: url, options: .atomic)
+        } catch {
+            Logger(subsystem: "FitLog", category: "Sync").error("Plan cache write failed: \(String(describing: type(of: error)))")
+            return nil
+        }
+        profileCacheURL = url
+        latestProfile = nil
+        state.profilePending = false
+        persist()
+        if !hasPendingChanges && status == .waiting { status = .saved }
+        return fetched
+    }
+
     func savePlan(_ plan: PersonalPlan, cacheURL: URL) async {
         let profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, updatedAt: now())
         do {

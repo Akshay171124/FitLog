@@ -187,6 +187,67 @@ struct FirestoreTests {
         #expect((fields["schema"] as? [String: Any])?["integerValue"] as? String == "1")
     }
 
+    @Test func saveProfileWritesSetupJson() async throws {
+        let t = FakeTransport()
+        t.queue(200, "{}")
+        let plan = People.planA()
+        let when = Date(timeIntervalSince1970: 1_798_452_000)
+        try await client(t).saveProfile(RemoteProfile(plan: plan.numbers, setup: plan.setup, updatedAt: when))
+        let r = try #require(t.requests.first)
+        let update = try #require(writes(r).first?["update"] as? [String: Any])
+        let fields = try #require(update["fields"] as? [String: Any])
+        let text = try #require((fields["setupJson"] as? [String: Any])?["stringValue"] as? String)
+        let decoded = try JSONDecoder().decode(PlanSetup.self, from: Data(text.utf8))
+        #expect(decoded == plan.setup)
+    }
+
+    @Test func legacySaveHasNoSetupJson() async throws {
+        let t = FakeTransport()
+        t.queue(200, "{}")
+        try await client(t).saveProfile(RemoteProfile(plan: .placeholders, setup: nil, updatedAt: Date()))
+        let r = try #require(t.requests.first)
+        let update = try #require(writes(r).first?["update"] as? [String: Any])
+        let fields = try #require(update["fields"] as? [String: Any])
+        #expect(fields["setupJson"] == nil)
+    }
+
+    private func profileDoc(setupJson: String?) -> String {
+        let setupField = setupJson.map { #","setupJson":{"stringValue":\#(quoted($0))}"# } ?? ""
+        return #"""
+        {"name":"\#(names)/users/u1","fields":{
+          "plan":{"mapValue":{"fields":{"startKey":{"stringValue":"2027-01-04"},"kcal":{"doubleValue":1850}}}},
+          "updatedAt":{"timestampValue":"2026-12-28T10:00:00Z"}\#(setupField)}}
+        """#
+    }
+
+    @Test func fetchProfileReadsSetupJson() async throws {
+        let setup = try #require(People.planA().setup)
+        let text = String(decoding: try JSONEncoder().encode(setup), as: UTF8.self)
+        let t = FakeTransport()
+        t.queue(200, profileDoc(setupJson: text))
+        let p = try #require(try await client(t).fetchProfile())
+        #expect(p.setup == setup)
+        #expect(p.plan.kcal == 1850)
+    }
+
+    @Test func unreadableSetupJsonKeepsThePlanNumbers() async throws {
+        let t = FakeTransport()
+        t.queue(200, profileDoc(setupJson: "not json"))
+        let p = try #require(try await client(t).fetchProfile())
+        #expect(p.setup == nil)
+        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.startKey == "2027-01-04")
+    }
+
+    @Test func profileWithANonObjectSetupKeepsThePlan() throws {
+        for bad in [#""garbage""#, "[1]"] {
+            let json = #"{"plan":{"startKey":"2027-01-04","kcal":1800,"protein":120,"carbs":200,"fat":60,"goalWeight":70,"dietBreakKcal":2400,"reducedKcal":1700,"reducedKcalWeight":75},"setup":\#(bad),"updatedAt":0}"#
+            let p = try JSONDecoder().decode(RemoteProfile.self, from: Data(json.utf8))
+            #expect(p.setup == nil)
+            #expect(p.plan.kcal == 1800 && p.plan.startKey == "2027-01-04")
+        }
+    }
+
     // MARK: Errors and delete
 
     @Test func unauthorizedRetriesOnceWithAFreshToken() async throws {
