@@ -58,7 +58,7 @@ struct PlanRulesTests {
         #expect(PlanRules.weeksNeeded(weightKg: 93, goal: -1e20, pace: 0.450568) > 52)
         #expect(PlanRules.planWeeks(weightKg: 93, goal: -1e20, pace: 0.450568) == 52)
         // So is any goal at a pace too small to divide by.
-        #expect(PlanRules.weeksNeeded(weightKg: 93, goal: 60, pace: 1e-310) > 52)
+        #expect(PlanRules.weeksNeeded(weightKg: 93, goal: 60, pace: Double.leastNonzeroMagnitude) > 52)
     }
 
     @Test func eligibility() {

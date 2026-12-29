@@ -7,8 +7,44 @@ struct ExportFile: Identifiable {
     let url: URL
 }
 
+/// The text and rules behind the adjustment card, kept pure so they are unit tested.
+nonisolated enum AdjustmentCard {
+    static func message(_ a: Adjustment) -> String {
+        switch a {
+        case .eatLess: return "Your weight has moved slowly for 3 weeks. Try eating 100 kcal less a day."
+        case .eatMore: return "You’ve lost more than 1 kg a week for 2 weeks. Try eating 100 kcal more a day."
+        case .moreSteps: return "Your weight has moved slowly for 3 weeks. Your calories are already at the floor, so try adding 2,000 steps a day."
+        }
+    }
+
+    /// The calorie target the suggestion proposes; nil when it isn’t a calorie change.
+    static func suggestedKcal(_ a: Adjustment) -> Double? {
+        switch a {
+        case .eatLess(let kcal), .eatMore(let kcal): return kcal
+        case .moreSteps: return nil
+        }
+    }
+
+    static func dismissalKey(startKey: String, week: Int) -> String { "\(startKey)-\(week)" }
+
+    static func isDismissed(stored: String, startKey: String, week: Int) -> Bool {
+        stored == dismissalKey(startKey: startKey, week: week)
+    }
+}
+
+/// What the adjust sheet opens with, read when the button is tapped.
+struct AdjustSheet: Identifiable {
+    let id = UUID()
+    let numbers: PlanNumbers
+    let fields: [PlanField]
+    let setup: PlanSetup?
+}
+
 struct ProgressScreen: View {
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var session: Session
+    @AppStorage("fitlog.adjustmentDismissed") private var dismissed = ""
+    @State private var adjustSheet: AdjustSheet? = nil
     @State private var exportFile: ExportFile? = nil
     @State private var importing = false
     @State private var message: String? = nil
@@ -18,7 +54,10 @@ struct ProgressScreen: View {
 
     var body: some View {
         let today = DayKit.today
-        let week = min(26, max(1, DayKit.week(today)))
+        let weeks = Plan.weeks
+        let week = min(weeks, max(1, DayKit.week(today)))
+        let milestone = store.nextMilestone(asOf: today)
+        let adjustment = store.adjustment(asOf: today)
         let logged = store.daysLogged(through: today)
         let workouts = store.workoutsDone(through: today)
         NavigationStack {
@@ -27,13 +66,20 @@ struct ProgressScreen: View {
                     TabHeader(
                         tab: .progress,
                         headline: Copy.trendHeadline(store.trend(asOf: today)),
-                        progress: Double(week) / 26
+                        progress: Double(week) / Double(weeks)
                     ) {
                         Pill(logged == 1 ? "🔥 1 day logged" : "🔥 \(logged) days logged", tab: .progress)
                         Pill(workouts == 1 ? "🏋️ 1 workout" : "🏋️ \(workouts) workouts", tab: .progress)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
+                        if let m = milestone {
+                            NoticeView(text: "Next milestone: \(fmt1(m.weight)) kg by \(DayKit.shortDate(m.dateKey))", tab: .progress)
+                        }
+                        if let a = adjustment,
+                           !AdjustmentCard.isDismissed(stored: dismissed, startKey: Plan.startKey, week: week) {
+                            adjustmentCard(a, week: week)
+                        }
                         StatTiles(
                             start: store.firstWeighIn()?.weight,
                             avg: store.latestAvg(asOf: today),
@@ -83,7 +129,7 @@ struct ProgressScreen: View {
             .tabChrome(.progress)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    BarTitle(text: "Week \(week) of 26", tab: .progress)
+                    BarTitle(text: "Week \(week) of \(weeks)", tab: .progress)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingAccount = true } label: {
@@ -96,6 +142,13 @@ struct ProgressScreen: View {
         }
         .sheet(isPresented: $showingAccount) {
             AccountView()
+        }
+        .sheet(item: $adjustSheet) { sheet in
+            PlanNumbersView(numbers: sheet.numbers, fields: sheet.fields,
+                            onCancel: { adjustSheet = nil }) { n in
+                await session.savePlan(PersonalPlan(numbers: n, setup: sheet.setup))
+                adjustSheet = nil
+            }
         }
         .sheet(item: $exportFile) { file in
             ShareSheet(items: [file.url])
@@ -111,6 +164,43 @@ struct ProgressScreen: View {
         } message: {
             Text(message ?? "")
         }
+    }
+
+    private func adjustmentCard(_ a: Adjustment, week: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(AdjustmentCard.message(a))
+                .font(.subheadline)
+                .foregroundStyle(Theme.text.color)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                if let kcal = AdjustmentCard.suggestedKcal(a) {
+                    Button { openAdjust(kcal: kcal) } label: {
+                        Text("Adjust your plan")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(TabTheme.progress.onHeader.color)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(TabTheme.progress.headerGradient))
+                    }
+                }
+                Button {
+                    dismissed = AdjustmentCard.dismissalKey(startKey: Plan.startKey, week: week)
+                } label: {
+                    Text("Not now")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(Theme.text.color)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.inset.color))
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.plain)
+        }
+        .card()
+    }
+
+    private func openAdjust(kcal: Double) {
+        let plan = Plan.current
+        adjustSheet = AdjustSheet(numbers: PlanRules.withKcal(plan.numbers, kcal: kcal),
+                                  fields: SetupFlowRules.adjustFields(plan),
+                                  setup: plan.setup)
     }
 
     private func export() {
