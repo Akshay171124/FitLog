@@ -72,16 +72,24 @@ enum FirebaseSetup {
     /// Whether App Check accepts this device’s token, so meal requests will be let through.
     nonisolated static func checkDevice() async -> MealDeviceState {
         guard FirebaseApp.app() != nil else { return .notRegistered }
-        do {
-            _ = try await AppCheck.appCheck().token(forcingRefresh: false)
-            return .registered
-        } catch {
-            return MealDeviceState.after(error)
+        return await MealDeviceState.check { refresh in
+            _ = try await AppCheck.appCheck().token(forcingRefresh: refresh)
         }
     }
 }
 
 extension MealDeviceState {
+    /// One check: `fetch` asks App Check for a token, and its outcome is the state. Always a fresh token: a cached one
+    /// would still pass after the debug token was removed in the console or a reinstall made a new one.
+    nonisolated static func check(fetch: @Sendable (_ forcingRefresh: Bool) async throws -> Void) async -> MealDeviceState {
+        do {
+            try await fetch(true)
+            return .registered
+        } catch {
+            return after(error)
+        }
+    }
+
     /// A failed check means offline only for a link problem; anything else (a refused token) means not registered.
     nonisolated static func after(_ error: Error) -> MealDeviceState {
         let ns = error as NSError

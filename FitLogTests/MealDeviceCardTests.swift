@@ -26,8 +26,27 @@ struct MealDeviceCardTests {
         #expect(MealDeviceState.after(NSError(domain: "com.firebase.appCheck", code: 2)) == .notRegistered)
     }
 
+    @Test func aCheckAsksForAFreshTokenEveryTime() async {
+        // A cached App Check token would still say "registered" after the debug token was removed in the console,
+        // or after a reinstall made a new, unregistered one.
+        let asks = RefreshAsks()
+        let state = await MealDeviceState.check { refresh in await asks.add(refresh) }
+        let refreshes = await asks.all
+        #expect(state == .registered)
+        #expect(refreshes == [true])
+        let offline = await MealDeviceState.check { _ in throw NSError(domain: "com.firebase.appCheck", code: 1) }
+        let refused = await MealDeviceState.check { _ in throw NSError(domain: "com.firebase.appCheck", code: 0) }
+        #expect(offline == .offline)
+        #expect(refused == .notRegistered)
+    }
+
     @MainActor @Test func deviceTokenIsNilWithoutFirebase() {
         // The test host never starts Firebase (AppEnvironment.isTestHost), so no token is read.
         #expect(FirebaseSetup.deviceToken() == nil)
     }
+}
+
+private actor RefreshAsks {
+    private(set) var all: [Bool] = []
+    func add(_ refresh: Bool) { all.append(refresh) }
 }

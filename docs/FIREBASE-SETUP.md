@@ -48,7 +48,7 @@ A build for a tester’s iPhone needs only the signing values and the five Fireb
 4. Choose a location near you. You can’t change it later.
 5. Choose production mode. The rules in the next step open it up only to signed-in owners of their own data.
 
-Don’t start a collection: the app creates its own data at the first sign-in. You can close the "Configure App Check" banner. FitLog doesn’t use App Check; the rules protect the data.
+Don’t start a collection: the app creates its own data at the first sign-in. You can close the "Configure App Check" banner. FitLog uses App Check only for meal writing (section 8); the rules protect the data.
 
 ## 5. Paste the security rules
 
@@ -113,7 +113,7 @@ Firebase enforces App Check for AI Logic: a request without a valid App Check to
 5. Install the build on the device (and on the simulator, if you use it).
 6. Open Account. The Meal writing card says "This phone isn’t registered for meal writing yet." Tap "Copy this phone’s token".
 7. In the Firebase console, open Security, then App Check, then the Apps tab. On your iOS app’s menu, choose "Manage debug tokens", add a token, paste it, and name it after the device. If the console asks you to register the app first, register it with App Attest: Firebase needs only your team ID for that, and the app never uses it.
-8. Back in the app, tap "Check again". The card says "This phone can write meals."
+8. Back in the app, tap "Check again". The card says "This phone can write meals." If it still says the phone isn’t registered, check step 2 (Firebase App Check API on the iOS key; without it every check is refused), wait a few minutes for the key change to reach Google, and tap "Check again".
 9. Leave App Check enforced for Firebase AI Logic (Security, App Check, APIs tab).
 
 Notes:
