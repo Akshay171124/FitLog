@@ -112,9 +112,12 @@ nonisolated extension MealPlan {
         return plan
     }
 
+    /// The plan without one option, asking for one more and saving the reason. A meal that's no longer in the
+    /// slot (a download replaced the options while Not for me was open) changes nothing.
     func removing(_ mealId: String, from slotId: String, reason: String) -> MealPlan {
         var plan = self
-        guard let i = plan.slots.firstIndex(where: { $0.id == slotId }) else { return self }
+        guard let i = plan.slots.firstIndex(where: { $0.id == slotId }),
+              plan.slots[i].options.contains(where: { $0.id == mealId }) else { return self }
         plan.slots[i].options.removeAll { $0.id == mealId }
         let room = max(0, 3 - plan.slots[i].options.count)
         plan.slots[i].wanted = min(plan.slots[i].wanted + 1, room)

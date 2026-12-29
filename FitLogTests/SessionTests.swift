@@ -30,6 +30,7 @@ struct SessionTests {
         let vault = FakeVault()
         let planBox = PlanBox(.signedOut)
         let authenticator = Authenticator()
+        let mealWriter = FakeMealWriter()
         var config: AppConfig? = testConfig
         var isTestHost = false
         var online = true
@@ -54,8 +55,9 @@ struct SessionTests {
             SessionDeps(config: config, auth: auth, google: FakeGoogle(),
                         makeRemote: { [unowned self] uid, _ in self.remote(uid) },
                         vault: vault, accountsRoot: accountsRoot, legacyFileURL: legacyURL, exportsFolder: exports, planBox: planBox,
-                        today: { "2027-03-10" }, now: { t0 }, isOnline: { [unowned self] in self.online },
-                        isTestHost: isTestHost)
+                        today: { "2027-03-10" }, now: { t0 }, isOnline: { [weak self] in self?.online ?? false },
+                        isTestHost: isTestHost, mealWriter: mealWriter, mealModels: MealModels.chain,
+                        mealSleep: { _ in })
         }
 
         func authenticate(_ url: URL, _ scheme: String) async throws -> URL {
@@ -72,6 +74,13 @@ struct SessionTests {
             if let profile {
                 try JSONEncoder().encode(RemoteProfile(plan: profile, updatedAt: t0)).write(to: files.profile)
             }
+        }
+
+        /// A session left by an earlier launch whose cached plan is `plan`, with its setup, training and meals.
+        func storeSession(_ uid: String, plan: PersonalPlan) throws {
+            try storeSession(uid)
+            try JSONEncoder().encode(RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training,
+                                                   meals: plan.meals, updatedAt: t0)).write(to: files(uid).profile)
         }
 
         func writeLegacy(_ days: [DayLog]) throws {
@@ -1285,6 +1294,226 @@ struct SessionTests {
         try vault.save(other)
         save("r3")
         #expect(vault.load() == other)
+    }
+
+    // MARK: Meals
+
+    /// Person A's plan at 2,000 kcal and 150 g protein, with `meals`.
+    static func mealPlan(_ meals: MealPlan?) -> PersonalPlan {
+        var plan = People.planA(start: "2027-03-08")
+        plan.numbers.kcal = 2000
+        plan.numbers.protein = 150
+        return plan.withMeals(meals)
+    }
+
+    /// A ready session from a stored account on `mealPlan(meals)`, its launch sync done offline, then the remote
+    /// online. With `writing` false the build can't write meals, so nothing is written behind the test's back.
+    private func mealSession(_ meals: MealPlan?, writing: Bool = true) async throws -> (Env, Session) {
+        let env = Env()
+        env.mealWriter.isConfigured = writing
+        try env.storeSession("u1", plan: Self.mealPlan(meals))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        env.remote("u1").offline = false
+        return (env, session)
+    }
+
+    /// Waits until no meal is being written: every result has landed and its save has finished.
+    func waitForMeals(_ session: Session) async {
+        for _ in 0..<400 where session.meals?.inFlight.isEmpty == false {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        if session.meals?.inFlight.isEmpty == false { Issue.record("Meals still being written") }
+    }
+
+    @Test func mealWritingIsOpenInSetupAndReady() async throws {
+        let env = Env()
+        try env.storeSession("u1", profile: accountPlan)
+        env.remote("u1").offline = true
+        let ready = makeSession(env)
+        #expect(ready.phase == .ready)
+        #expect(ready.meals != nil)
+        await waitForLaunchSync(ready)
+
+        let other = Env()
+        let setup = makeSession(other)
+        #expect(setup.meals == nil)
+        await signIn(setup, other)
+        guard case .setup = setup.phase else {
+            Issue.record("Expected setup, got \(setup.phase)")
+            return
+        }
+        #expect(setup.meals != nil)
+        #expect(await setup.signOut(force: true) == .done)
+        #expect(setup.meals == nil)
+    }
+
+    @Test func notForMeReplacesAnOptionAndSavesTheReason() async throws {
+        let (env, session) = try await mealSession(MealSamples.full())
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        let second = try #require(session.currentPlan.meals?.slot("lunch")?.options[1])
+        await session.notForMe(slotId: "lunch", mealId: second.id, reason: "Rajma bowl: Takes too long")
+        let uploaded = try #require(env.remote("u1").profile?.meals)
+        #expect(uploaded.slot("lunch")?.options.count == 2)
+        #expect(uploaded.slot("lunch")?.options.contains { $0.id == second.id } == false)
+        #expect(uploaded.reasons == ["Rajma bowl: Takes too long"])
+        await waitForMeals(session)
+        let prompt = try #require(env.mealWriter.calls.first?.prompt)
+        #expect(prompt.contains("Write 1 meal options for lunch"))
+        #expect(prompt.contains("Rajma bowl: Takes too long"))
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.count == 3)
+        #expect(env.remote("u1").profile?.meals?.slot("lunch")?.options.count == 3)
+    }
+
+    @Test func changeFoodRewritesTheMeals() async throws {
+        let old = MealSamples.full(reasons: ["Rajma bowl: Takes too long"])
+        let (env, session) = try await mealSession(old, writing: false)
+        var food = People.food
+        food.cuisines = ["Thai"]
+        food.dislikes = "  mushrooms "
+        await session.changeFood(food, clearReasons: false)
+        let uploaded = try #require(env.remote("u1").profile)
+        let meals = try #require(uploaded.meals)
+        #expect(meals.generation != old.generation)
+        #expect(!meals.generation.isEmpty)
+        #expect(meals.food == food.cleaned())
+        #expect(meals.slots.allSatisfy { $0.options.isEmpty && $0.wanted == 3 })
+        #expect(meals.reasons == old.reasons)
+        #expect(uploaded.setup?.answers.food == food.cleaned())
+        #expect(session.currentPlan.meals == meals)
+
+        await session.changeFood(food, clearReasons: true)
+        let again = try #require(env.remote("u1").profile?.meals)
+        #expect(again.reasons.isEmpty)
+        #expect(again.generation != meals.generation)
+    }
+
+    @Test func newMealIdeasKeepsOldOptionsUntilNewOnesArrive() async throws {
+        let old = MealSamples.full()
+        let (env, session) = try await mealSession(old)
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        await session.newMealIdeas()
+        let now = try #require(session.currentPlan.meals)
+        #expect(now.generation != old.generation)
+        #expect(now.slots.allSatisfy { $0.replacing && $0.options == old.slot($0.id)?.options })
+        await waitForMeals(session)
+        let after = try #require(session.currentPlan.meals)
+        #expect(after.generation == now.generation)
+        #expect(after.slots.allSatisfy { slot in
+            !slot.replacing && slot.options.count == 3 && slot.options.allSatisfy { $0.name.hasPrefix("New") }
+        })
+    }
+
+    @Test func newMealIdeasWithoutMealsWritesFromTheSetupFood() async throws {
+        let (_, session) = try await mealSession(nil, writing: false)
+        await session.newMealIdeas()
+        let meals = try #require(session.currentPlan.meals)
+        #expect(meals.food == session.currentPlan.setup?.answers.food)
+        #expect(meals.dailyKcal == 2000)
+        #expect(meals.slots.allSatisfy { $0.options.isEmpty && $0.wanted == 3 && !$0.replacing })
+
+        // A legacy plan without meals has no food answers to write from.
+        let env = Env()
+        try env.storeSession("u1", profile: accountPlan)
+        env.remote("u1").offline = true
+        let legacy = makeSession(env)
+        await waitForLaunchSync(legacy)
+        await legacy.newMealIdeas()
+        #expect(legacy.currentPlan.meals == nil)
+    }
+
+    @Test func targetRewriteAndKeep() async throws {
+        let old = MealSamples.full()
+        let (env, session) = try await mealSession(old, writing: false)
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 2400
+        await session.saveNumbers(numbers)
+        #expect(MealDisplay.targetChanged(session.currentPlan))
+
+        await session.keepMealsForTarget()
+        #expect(!MealDisplay.targetChanged(session.currentPlan))
+        #expect(session.currentPlan.meals?.slots == old.slots)
+        #expect(env.remote("u1").profile?.meals?.keptKcal == 2400)
+
+        await session.rewriteMealsForTarget()
+        let meals = try #require(session.currentPlan.meals)
+        #expect(meals.dailyKcal == 2400)
+        #expect(meals.generation != old.generation)
+        #expect(meals.slots.allSatisfy { $0.replacing && $0.wanted == 3 && $0.options == old.slot($0.id)?.options })
+        #expect(!MealDisplay.targetChanged(session.currentPlan))
+        #expect(env.remote("u1").profile?.meals == meals)
+    }
+
+    @Test func launchResumesPendingPlanSlots() async throws {
+        let env = Env()
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        try env.storeSession("u1", plan: Self.mealPlan(MealSamples.full().emptied("lunch")))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForMeals(session)
+        await waitForLaunchSync(session)
+        #expect(env.mealWriter.calls.count == 1)
+        #expect(env.mealWriter.calls.first?.prompt.contains("for lunch") == true)
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.count == 3)
+    }
+
+    @Test func comingBackOnlineResumesPendingPlanSlots() async throws {
+        let env = Env()
+        env.online = false
+        try env.storeSession("u1", plan: Self.mealPlan(MealSamples.full().emptied("lunch")))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        #expect(env.mealWriter.calls.isEmpty)
+        #expect(session.meals?.online == false)
+
+        env.online = true
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "New") }
+        await session.appBecameActive()
+        await waitForMeals(session)
+        #expect(env.mealWriter.calls.count == 1)
+        #expect(env.mealWriter.calls.first?.prompt.contains("for lunch") == true)
+        #expect(session.currentPlan.meals?.slot("lunch")?.options.count == 3)
+    }
+
+    @Test func mealSavesDontResetTheTabsFields() async throws {
+        var meals = MealSamples.full()
+        let b = try #require(meals.slots.firstIndex { $0.id == "breakfast" })
+        meals.slots[b].options.removeLast(2)
+        meals.slots[b].failed = true
+        let (env, session) = try await mealSession(meals)
+        env.mealWriter.answerWith = { MealSamples.matching($0, tag: "More") }
+        let store = try #require(session.store)
+        let writing = try #require(session.meals)
+        let storeRevision = store.revision
+        let mealsRevision = writing.revision
+        await session.writeMore(slotId: "breakfast")
+        #expect(session.currentPlan.meals?.slot("breakfast")?.wanted == 2)
+        #expect(store.revision == storeRevision)
+        #expect(writing.revision > mealsRevision)
+        await waitForMeals(session)
+        #expect(session.currentPlan.meals?.slot("breakfast")?.options.count == 3)
+        #expect(store.revision == storeRevision)
+    }
+
+    @Test func mealActionsWaitForThePlan() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        guard case .setup = session.phase else {
+            Issue.record("Expected setup, got \(session.phase)")
+            return
+        }
+        await session.writeMore(slotId: "lunch")
+        await session.newMealIdeas()
+        await session.changeFood(People.food, clearReasons: false)
+        #expect(env.remote("u1").profileSaves == 0)
+        #expect(env.planBox.current.meals == nil)
+        guard case .setup = session.phase else {
+            Issue.record("Expected setup, got \(session.phase)")
+            return
+        }
     }
 
     // MARK: Account files

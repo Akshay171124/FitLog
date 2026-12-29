@@ -71,15 +71,20 @@ struct ScreenForPhase: View {
         case .signedOut, .signingIn, .confirmDiscard, .adopt:
             SignInView(phase: session.phase)
         case .setup(let start):
-            SetupFlowView(start: start, mode: .firstPlan,
-                          onDraft: { session.saveSetupDraft($0) },
-                          onStart: { await session.savePlan($0) },
-                          onSignOut: { await session.signOut(force: $0) })
+            // The session opens meal writing with the account, before this phase.
+            if let meals = session.meals {
+                SetupFlowView(start: start, mode: .firstPlan,
+                              onDraft: { session.saveSetupDraft($0) },
+                              onStart: { await session.savePlan($0) },
+                              onSignOut: { await session.signOut(force: $0) })
+                    .environmentObject(meals)
+            }
         case .ready:
-            if let store = session.store, let sync = session.sync {
+            if let store = session.store, let sync = session.sync, let meals = session.meals {
                 RootView(openingDay: store.openingDay(today: DayKit.today))
                     .environmentObject(store)
                     .environmentObject(sync)
+                    .environmentObject(meals)
                     .id(session.user?.uid)
             }
         }

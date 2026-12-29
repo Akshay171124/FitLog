@@ -333,8 +333,11 @@ final class EventLog: @unchecked Sendable {
 
 /// A meal writer that replays queued answers in order and records every call. An empty queue answers `.failed`.
 final class FakeMealWriter: MealWriter, @unchecked Sendable {
+    private enum Hold { case wait, pass, cancel }
+
     private let lock = NSLock()
     private var answers: [Result<String, MealWriteError>] = []
+    private var answerer: (@Sendable (String) -> Result<String, MealWriteError>)?
     private var recorded: [(model: String, prompt: String)] = []
     private var configured = true
     private var holdArmed = false
@@ -350,6 +353,12 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
         lock.withLock { recorded }
     }
 
+    /// When set, answers every call from its prompt, ahead of the queue.
+    var answerWith: (@Sendable (String) -> Result<String, MealWriteError>)? {
+        get { lock.withLock { answerer } }
+        set { lock.withLock { answerer = newValue } }
+    }
+
     func queue(_ answer: Result<String, MealWriteError>) {
         lock.withLock { answers.append(answer) }
     }
@@ -362,14 +371,15 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
         }
     }
 
-    /// Lets the held write go. A release that comes before the held write starts lets it pass straight through.
+    /// Lets the held write go, whether it comes before the write starts, while it is starting to wait, or after.
+    /// With no waiter stored yet, the release is kept, and the held write passes straight through when it gets there.
     func releaseHeld() {
         let cont: CheckedContinuation<Void, Error>? = lock.withLock {
             if let c = waiting {
                 waiting = nil
                 return c
             }
-            if holdArmed { releasedEarly = true }
+            releasedEarly = true
             return nil
         }
         cont?.resume()
@@ -389,12 +399,21 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
         if mustWait {
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-                    let cancelled: Bool = lock.withLock {
-                        if Task.isCancelled { return true }
+                    // The release check and storing the waiter share one lock, so a release can't fall between them.
+                    let hold: Hold = lock.withLock {
+                        if Task.isCancelled { return .cancel }
+                        if releasedEarly {
+                            releasedEarly = false
+                            return .pass
+                        }
                         waiting = c
-                        return false
+                        return .wait
                     }
-                    if cancelled { c.resume(throwing: CancellationError()) }
+                    switch hold {
+                    case .cancel: c.resume(throwing: CancellationError())
+                    case .pass: c.resume()
+                    case .wait: break
+                    }
                 }
             } onCancel: {
                 let c: CheckedContinuation<Void, Error>? = lock.withLock {
@@ -405,9 +424,12 @@ final class FakeMealWriter: MealWriter, @unchecked Sendable {
                 c?.resume(throwing: CancellationError())
             }
         }
-        let next: Result<String, MealWriteError> = lock.withLock {
-            answers.isEmpty ? .failure(.failed) : answers.removeFirst()
-        }
-        return try next.get()
+        let (answerer, next): ((@Sendable (String) -> Result<String, MealWriteError>)?, Result<String, MealWriteError>?) =
+            lock.withLock {
+                if let answerer { return (answerer, nil) }
+                return (nil, answers.isEmpty ? .failure(.failed) : answers.removeFirst())
+            }
+        if let answerer { return try answerer(prompt).get() }
+        return try (next ?? .failure(.failed)).get()
     }
 }

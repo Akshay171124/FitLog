@@ -17,6 +17,8 @@ nonisolated struct AccountFiles: Sendable {
     var account: URL { folder.appendingPathComponent("account.json") }
     /// Setup's answers so far, a `SetupDraft`, until the plan is saved. Stays on this phone.
     var setupDraft: URL { folder.appendingPathComponent("setup-draft.json") }
+    /// Setup's meals, a `MealPlan`, written before Start and handed to the plan after it. Stays on this phone.
+    var setupMeals: URL { folder.appendingPathComponent("setup-meals.json") }
 
     var exists: Bool { FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
 
@@ -76,5 +78,19 @@ nonisolated struct AccountFiles: Sendable {
     /// A draft that is already gone is not an error. One left behind only matters if setup runs again.
     func removeSetupDraft() {
         try? FileManager.default.removeItem(at: setupDraft)
+    }
+
+    /// nil when the file is missing or unreadable, so setup writes its meals afresh.
+    func readSetupMeals() -> MealPlan? {
+        (try? Data(contentsOf: setupMeals)).flatMap { try? JSONDecoder().decode(MealPlan.self, from: $0) }
+    }
+
+    func writeSetupMeals(_ meals: MealPlan) throws {
+        try JSONEncoder().encode(meals).write(to: setupMeals, options: .atomic)
+    }
+
+    /// Meals that are already gone are not an error.
+    func removeSetupMeals() {
+        try? FileManager.default.removeItem(at: setupMeals)
     }
 }

@@ -84,6 +84,9 @@ struct SessionDeps {
     /// False when the phone has no connection, so sign-in says so instead of opening Google's sheet.
     var isOnline: () -> Bool
     var isTestHost: Bool
+    var mealWriter: any MealWriter
+    var mealModels: [String]
+    var mealSleep: @Sendable (Duration) async throws -> Void
 
     /// The real services. Builds them only: nothing reaches the network or the Keychain until `start()`.
     @MainActor
@@ -107,7 +110,10 @@ struct SessionDeps {
             today: { DayKit.today },
             now: { Date() },
             isOnline: { Connectivity.shared.isSatisfied },
-            isTestHost: AppEnvironment.isTestHost)
+            isTestHost: AppEnvironment.isTestHost,
+            mealWriter: FirebaseMealWriter(),
+            mealModels: MealModels.chain,
+            mealSleep: { try await Task.sleep(for: $0) })
     }
 }
 
@@ -133,6 +139,8 @@ final class Session: ObservableObject {
     @Published private(set) var user: FirebaseUser?
     private(set) var store: Store?
     private(set) var sync: SyncEngine?
+    /// Writes meals in the background while an account is open. Exists whenever the phase is setup or ready.
+    private(set) var meals: MealWriting?
 
     private let deps: SessionDeps
     private var files: AccountFiles?
@@ -204,6 +212,7 @@ final class Session: ObservableObject {
             // An adopted log keeps its original start date, as it did when the sign-in finished.
             phase = .setup(newSetupStart(adopted: hasPreSignInCopy, files: files))
         }
+        meals?.kick()
         Task { await syncAndRefreshPlan(sync) }
     }
 
@@ -315,6 +324,7 @@ final class Session: ObservableObject {
         } else {
             phase = .setup(newSetupStart(adopted: flow.adopted, files: files))
         }
+        meals?.kick()
     }
 
     /// Undoes what a failed sign-in saved: the vault entry, the open account and a folder it created.
@@ -396,6 +406,15 @@ final class Session: ObservableObject {
         let sync = SyncEngine(store: store, remote: remote, stateURL: files.syncState, now: deps.now,
                               profileURL: files.profile)
         sync.onSessionRejected = { [weak self] in self?.handleSessionRejected() }
+        // Created with the account, before the phase can become setup or ready, whose screens read it.
+        let meals = MealWriting(
+            writer: deps.mealWriter, models: deps.mealModels, setupURL: files.setupMeals, isOnline: deps.isOnline,
+            sleep: deps.mealSleep, newID: { UUID().uuidString },
+            planMeals: { [box = deps.planBox] in box.current.meals },
+            mergeIntoPlan: { [weak self] in await self?.mergeMeals(generation: $0, slotId: $1, result: $2) },
+            replacePlanMeals: { [weak self] in await self?.replaceMeals($0) })
+        self.meals?.pause()
+        self.meals = meals
         self.files = files
         self.tokens = tokens
         self.remote = remote
@@ -418,6 +437,8 @@ final class Session: ObservableObject {
     private func closeAccount() {
         // The store's debounced save holds it weakly, so the last edit is saved here.
         store?.saveNow()
+        meals?.pause()
+        meals = nil
         store = nil
         sync = nil
         remote = nil
@@ -456,26 +477,30 @@ final class Session: ObservableObject {
 
     /// `make` builds the plan from the one in use once the sync is done, so a plan downloaded during the sync is
     /// built on rather than reverted.
-    private func savePlan(_ make: (PersonalPlan) -> PersonalPlan) async {
-        guard canSavePlan, let sync, let files else { return }
+    /// A meal-only save (`mealsOnly`) changes nothing a logged day shows. It needs a plan in use (ready), and it
+    /// redraws the meals through `MealWriting.revision` instead of resetting the tabs' fields with `refreshAll`.
+    private func savePlan(mealsOnly: Bool = false, _ make: (PersonalPlan) -> PersonalPlan) async {
+        guard canSavePlan(mealsOnly: mealsOnly), let sync, let files else { return }
         // A freeze writes days as edits made now, and the later edit wins a conflict, so the copies here are
         // brought up to date first: a stale one would overwrite a newer edit from another device. Offline, the
         // save carries on with the copies here, the best there is.
         await sync.syncNow()
-        guard canSavePlan, self.sync === sync else { return }
+        guard canSavePlan(mealsOnly: mealsOnly), self.sync === sync else { return }
         usePlan(make(currentPlan))
+        if mealsOnly { meals?.planChanged() }
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
         // A sign-out or rejected session during the upload closed this account: leave the new state alone.
-        guard self.sync === sync else { return }
+        guard self.sync === sync, !mealsOnly else { return }
         // Only now: a kill before the plan was saved still resumes setup with its answers.
         files.removeSetupDraft()
         store?.refreshAll()
         if case .setup = phase { phase = .ready }
     }
 
-    private var canSavePlan: Bool {
+    private func canSavePlan(mealsOnly: Bool) -> Bool {
         switch phase {
-        case .ready, .setup: return true
+        case .ready: return true
+        case .setup: return !mealsOnly
         default: return false
         }
     }
@@ -644,8 +669,14 @@ final class Session: ObservableObject {
 
     // MARK: App lifecycle
 
+    /// Also runs when the connection comes back (see `FitLogApp`), so meal writing resumes then too.
     func appBecameActive() async {
-        guard phase == .ready, !deleting, let sync else { return }
+        guard !deleting else { return }
+        switch phase {
+        case .setup, .ready: meals?.resume()
+        default: break
+        }
+        guard phase == .ready, let sync else { return }
         await syncAndRefreshPlan(sync)
     }
 
@@ -660,12 +691,95 @@ final class Session: ObservableObject {
         guard self.sync === sync, phase == .ready else { return }
         usePlan(profile.personalPlan)
         store?.refreshAll()
+        // A plan from the other phone can bring meals with slots still to write.
+        meals?.kick()
     }
 
     func appWentToBackground() {
+        // iOS suspends the network in the background: a request failing then would mark its slot failed.
+        meals?.pause()
         guard flow == nil, let store, let sync else { return }
         store.saveNow()
         guard !deleting else { return }
         Task { _ = await sync.uploadPending() }
+    }
+}
+
+// MARK: Meals
+
+extension Session {
+    /// Write more, or Try again, on a slot of the plan's meals.
+    func writeMore(slotId: String) async {
+        await saveMeals { meals, _ in meals.requestingMore(slotId) }
+        meals?.kick()
+    }
+
+    /// Not for me: the option goes, one more is written, and the reason is kept for the next ones.
+    func notForMe(slotId: String, mealId: String, reason: String) async {
+        await saveMeals { meals, _ in meals.removing(mealId, from: slotId, reason: reason) }
+        meals?.kick()
+    }
+
+    /// New ideas for every slot. The old options stay on screen until the new ones arrive. A plan without meals
+    /// writes them from its setup's food answers, and does nothing without a diet to write for.
+    func newMealIdeas() async {
+        await savePlan(mealsOnly: true) { plan in
+            let base: MealPlan
+            if let existing = plan.meals {
+                base = existing
+            } else if let food = plan.setup?.answers.food, food.diet != nil {
+                base = MealPlan.fresh(food: food.cleaned(), kcal: plan.numbers.kcal, protein: plan.numbers.protein,
+                                      reasons: [], generation: "")
+            } else {
+                return plan
+            }
+            return plan.withMeals(Self.rewritten(base, for: plan))
+        }
+        meals?.kick()
+    }
+
+    /// Change food: fresh meals written for the new answers. The reasons stay unless `clearReasons`.
+    func changeFood(_ food: FoodAnswers, clearReasons: Bool) async {
+        await savePlan(mealsOnly: true) { $0.withFood(food, clearReasons: clearReasons, generation: UUID().uuidString) }
+        meals?.kick()
+    }
+
+    /// The target changed: the meals are written again for it, the old ones shown until the new ones arrive.
+    func rewriteMealsForTarget() async {
+        await saveMeals { meals, plan in Self.rewritten(meals, for: plan) }
+        meals?.kick()
+    }
+
+    /// The target changed, and the meals stay as they are for it.
+    func keepMealsForTarget() async {
+        await saveMeals { meals, plan in meals.keeping(kcal: plan.numbers.kcal) }
+        meals?.kick()
+    }
+
+    /// A finished job's result, into the plan's meals while they still have its generation. A plan downloaded
+    /// during the save's sync may have replaced them, so the save checks again.
+    private func mergeMeals(generation: String, slotId: String, result: MealJobResult) async {
+        guard currentPlan.meals?.generation == generation else { return }
+        await saveMeals { meals, _ in meals.generation == generation ? meals.merging(result, into: slotId) : meals }
+    }
+
+    /// Setup's meals, with the results that landed after Start, as the plan's while it still has their generation.
+    private func replaceMeals(_ latest: MealPlan) async {
+        guard currentPlan.meals?.generation == latest.generation else { return }
+        await saveMeals { meals, _ in meals.generation == latest.generation ? latest : meals }
+    }
+
+    /// A meal-only save of `change`, applied to the meals of the plan in use once the save's sync is done.
+    /// A plan without meals stays as it is.
+    private func saveMeals(_ change: (MealPlan, PersonalPlan) -> MealPlan) async {
+        await savePlan(mealsOnly: true) { plan in
+            guard let existing = plan.meals else { return plan }
+            return plan.withMeals(change(existing, plan))
+        }
+    }
+
+    private static func rewritten(_ meals: MealPlan, for plan: PersonalPlan) -> MealPlan {
+        meals.rewritten(kcal: plan.numbers.kcal, protein: plan.numbers.protein, keepingOld: true,
+                        generation: UUID().uuidString)
     }
 }

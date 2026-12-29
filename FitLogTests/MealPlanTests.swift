@@ -97,6 +97,13 @@ struct MealPlanTests {
         #expect(long.reasons.last?.count == 200)
     }
 
+    @Test func removingAnUnknownMealChangesNothing() {
+        // A Not for me sheet left open while a download replaced the options names a meal that's gone.
+        let plan = fullPlan()
+        #expect(plan.removing("lunch-z", from: "lunch", reason: "Too long") == plan)
+        #expect(plan.removing("breakfast-a", from: "lunch", reason: "Too long") == plan)
+    }
+
     @Test func keepingRecordsTheKcal() {
         #expect(fullPlan().keeping(kcal: 1500).keptKcal == 1500)
     }
