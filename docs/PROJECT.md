@@ -16,7 +16,7 @@ Design goals, in order:
 
 ## 2. The user and the plan
 
-A person’s plan is a `PersonalPlan`: the eight plan numbers plus, for a personal plan, the setup answers and the timeline (`PlanSetup`). An account with no setup answers has a legacy plan (the owner’s, described under "The legacy plan"). Training sessions and meal presets below are still the legacy plan’s, built into `Plan.swift`; a training builder and meals written for each person are the next two plans (see "What is built").
+A person’s plan is a `PersonalPlan`: the eight plan numbers plus, for a personal plan, the setup answers and the timeline (`PlanSetup`). An account with no setup answers has a legacy plan (the owner’s, described under "The legacy plan"). Training is built for each person from their answers (see "Training plan"); meal presets below are still the legacy plan’s, built into `Plan.swift`, and meals written for each person are the next plan (see "What is built").
 
 ### Who it’s for
 
@@ -25,9 +25,9 @@ A person’s plan is a `PersonalPlan`: the eight plan numbers plus, for a person
 
 ### Setup
 
-After sign-in, an account with no plan goes through: About you, Your goal, Training, Food, then the review screen, "Your plan", which shows the goal and timeline, the targets, the training week and "Coming soon" cards for the training and meals. The start date is picked there from the Mondays within 4 weeks either side of today (this week’s Monday is the default; a phone that adopted an old log can also pick 2026-12-28, which is then the default). Start saves the plan to the account and opens the tabs. Answers are kept locally in `setup-draft.json` after each screen, so a kill resumes on the same screen, with the answers as typed; the draft is removed when the plan starts. Until a weight is typed, About you prefills it from the log’s 7-day average, rounded to 0.1 kg.
+After sign-in, an account with no plan goes through: About you, Your goal, Training, Food, then the review screen, "Your plan", which shows the goal and timeline, the targets, the training week (each session with its exercises) and a "Coming soon" card for the meals. The start date is picked there from the Mondays within 4 weeks either side of today (this week’s Monday is the default; a phone that adopted an old log can also pick 2026-12-28, which is then the default). Start saves the plan to the account and opens the tabs. Answers are kept locally in `setup-draft.json` after each screen, so a kill resumes on the same screen, with the answers as typed; the draft is removed when the plan starts. Until a weight is typed, About you prefills it from the log’s 7-day average, rounded to 0.1 kg.
 
-Account, Your plan (`PlanSheet`) shows the same summary cards and two actions. Adjust numbers edits the plan numbers and leaves the timeline alone: all eight for a legacy plan, seven for a personal plan (its diet-break target is computed for each deload week, so it isn’t typed in). Start a new plan runs the questions again, prefilled (About you with the log’s latest 7-day average as the weight), with a new start Monday; earlier days stay in the log and stay reachable with Previous day. Both can be cancelled without writing anything.
+Account, Your plan (`PlanSheet`) shows the same summary cards and three actions. Adjust numbers edits the plan numbers and leaves the timeline alone: all eight for a legacy plan, seven for a personal plan (its diet-break target is computed for each deload week, so it isn’t typed in). Start a new plan runs the questions again, prefilled (About you with the log’s latest 7-day average as the weight), with a new start Monday; earlier days stay in the log and stay reachable with Previous day. Change training asks setup’s training questions again, prefilled with the plan’s answers, and Save training builds the week again from them: swaps don’t carry over, and the numbers and timeline stay. Days before today keep their workouts (see "Frozen days"). All three can be cancelled without writing anything.
 
 ### Targets (`PlanRules`)
 
@@ -50,7 +50,7 @@ Learn (weeks 1 and 2, beginners only; experienced people start at Build), Build,
 
 ### The legacy plan
 
-An account with a plan but no setup answers (the owner’s, from before setup existed) skips setup and keeps what it has: its stored numbers, 26 weeks, one deload in week 13 (also its diet-break week, at the stored diet-break kcal), the 0.35 to 0.5 kg a week trend band, the four sessions on their weekdays and the nine meal presets. Learn is weeks 1 and 2. It has no timeline, so Progress shows no milestone line and no adjustment card.
+An account with a plan but no setup answers (the owner’s, from before setup existed) skips setup and keeps what it has: its stored numbers, 26 weeks, one deload in week 13 (also its diet-break week, at the stored diet-break kcal), the 0.35 to 0.5 kg a week trend band, the four sessions on their weekdays (the training builder’s `TrainingAnswers.legacy` reproduces them exactly, so the plan holds no stored training until the owner swaps an exercise, changes training or starts a new plan) and the nine meal presets. Learn is weeks 1 and 2. It has no timeline, so Progress shows no milestone line and no adjustment card.
 
 ### Daily nutrition targets
 
@@ -81,7 +81,7 @@ Protein, carbs and fat targets do not change.
 
 ### What is built
 
-Plan 1 of part 2 (the plan foundation) is built: the setup questions, the targets, timeline, phases, the legacy plan, `setupJson` and the foreground plan download. Not built yet, and shown as "Coming soon" on a personal plan’s review screen: the training builder (plan 2: a weekly split with exercises chosen from the people’s equipment, days and sore spots) and the meals (plan 3: options written by Gemini through Firebase AI Logic, checked by the app). Until then a personal plan trains and eats from the same sessions and presets as the legacy plan.
+Plan 1 of part 2 (the plan foundation) is built: the setup questions, the targets, timeline, phases, the legacy plan, `setupJson` and the foreground plan download. Plan 2 (the training builder) is built: the exercise library, the templates and the rules, frozen days, Swap, Change training and `trainingJson`. Not built yet, and shown as a "Coming soon" Meals card on a personal plan’s review screen: the meals (plan 3: options written by Gemini through Firebase AI Logic, checked by the app). Until then a personal plan eats from the same presets as the legacy plan.
 
 Monthly focus of the legacy plan (not shown in the app):
 
@@ -138,7 +138,27 @@ Custom extras take a name (up to 80 characters), calories (required), and option
 
 ### Training plan
 
-Weekly schedule by weekday (`weekdayPlan`, index 0 is Sunday). Plan weeks run Monday to Sunday:
+Each personal plan holds its own training (`TrainingPlan`, built by `TrainingBuilder` from the training answers, stored in the profile as `trainingJson`). Everything is plan text: it is never saved in the log except as a day’s record (see "Frozen days").
+
+**The library.** `ExerciseLibrary.all` holds 59 exercises. Each is tagged with a movement (squat, hinge, lunge, horizontal push, horizontal pull, vertical push, vertical pull, hamstring, quad, glute, calf, rear delt, lateral raise, biceps, triceps, core), the gear it needs (barbell, machine, cable, dumbbell, bench, bodyweight), the sore spots it loads (knees, lower back, shoulders, wrists) and a short noun used in the superset line ("Superset with the curl"). Timed exercises (side plank, wall sit, plank) show their own hold time instead of reps and have no weight. Some carry per-side text ("each leg", "each side", "each"). Every exercise needs a guide and a RepDB picture.
+
+**Equipment levels.** Each level holds everything the one below it has: bodyweight (bodyweight only), home (adds dumbbells and a bench), basic gym (adds machines and cables), full gym (adds barbells). An exercise fits when all its gear is in the person’s level, none of its joints is a sore spot, and barbell exercises only for experienced people.
+
+**Splits.** The days a week give the split: 1 or 2 days, Full body A and B (`fullA`, `fullB`); 3 days, Full body A, B and C (`fullC` added); 4 days, Lower A, Upper A, Lower B, Upper B; 5 days, those four plus Full body A. The training days take the sessions in order on the weekdays picked.
+
+**Templates.** `TrainingTemplates` holds the seven session templates, one per session key (`lowerA`, `upperA`, `lowerB`, `upperB`, `fullA`, `fullB`, `fullC`). A template is a list of slots (a movement, preferred exercises in order, sets, reps, rest), with a main lift first, then second lifts, smaller lifts, a core slot last, and sometimes a superset slot (two exercises, the first one’s rest line says "Superset with the …", the second’s "… after both"). Each template also has one extra slot for 75-minute plans.
+
+**Filling.** For each slot the builder takes the first preferred exercise that fits and isn’t already in the session; if none does, the first library exercise with the slot’s movement that fits and isn’t used, in library order. A superset with one half missing keeps the other as a plain slot. A slot nothing fits is dropped.
+
+**Minutes.** 60 minutes is the template as written. 45 drops the last slot (the core slot) and has no cardio finisher. 75 adds the template’s extra slot just before the last slot. A lift day’s cardio finisher is 10 minutes of zone 2 on 60 and 75 minute plans; in the Push phase, the 2nd and 4th training days of the week default to bike intervals instead.
+
+**The week and free days.** The week lists Monday to Sunday. Of the free days, the one nearest before the first training day (wrapping from Monday to Sunday) is a full rest day (`rest`), the latest of the others is zone 2 cardio (`cardio`) and the remaining ones are walk and mobility days (`walk`).
+
+**Swap.** An exercise card on today or a later day has a Swap button when the plan’s session still has that exercise’s slot. The sheet lists the exercises with the slot’s movement that fit the person and aren’t already in the session, each with the reps the card would show and a how-to button, plus "Use the suggested exercise" when the slot has a swap. A row saves the choice into the plan (`Session.swapExercise`), so it applies to every later week of that session. Swaps are cleared by Change training.
+
+**Frozen days.** A day records what it showed (`workout.session` and `workout.exercises`) the first time it gets training data (a set, done, cardio minutes or mobility), only through `Store.update`; downloads, adopt and restore never stamp. A day with a record shows the record; a day without one shows the plan (`DayTraining.shown`). Before a plan change that changes what logged days show (the training, the start date or the phases), the days with training data and no record are recorded with the plan in use. That runs on a save (`Session.savePlan`, which syncs first so a stale copy can’t overwrite a newer edit) and when a plan downloaded from another device is applied. After the change, records are rewritten with the new plan’s exercises from today when the start date is unchanged (Swap, Change training), or from the later of today and the new start when it changes. Only days whose record still shows the plan in use before the change are rewritten, and logged sets stay. Adjust numbers changes none of these, so it freezes and rewrites nothing; its numbers go onto the plan in use after the sync.
+
+**The legacy plan’s sessions** (what `TrainingAnswers.legacy` builds: 4 days, Monday, Tuesday, Thursday and Friday, 60 minutes, basic gym, new to lifting). Plan weeks run Monday to Sunday:
 
 | Day | Session key | Session |
 |---|---|---|
@@ -150,9 +170,9 @@ Weekly schedule by weekday (`weekdayPlan`, index 0 is Sunday). Plan weeks run Mo
 | Sat | `cardio` | Zone 2 cardio, 30 to 40 min |
 | Sun | `rest` | Full rest |
 
-The user can switch the session for any day; the choice is saved in `workout.session`.
+The user can switch the session for any day; the choice is saved in `workout.session`. The picker offers the plan’s lift sessions, walk, cardio and rest.
 
-Exercises (id, name, base sets, reps, rest). Lifts are logged as weight in lb and reps unless noted.
+The legacy sessions’ exercises (id, name, base sets, reps, rest). Lifts are logged as weight in lb and reps unless noted.
 
 | Session | Id | Exercise | Sets | Reps | Rest |
 |---|---|---|---|---|---|
@@ -196,8 +216,8 @@ Progression (double progression): the user picks a weight that allows the bottom
 
 Cardio:
 
-- Lifting days: 10 min zone 2 finisher. From week 14, Tuesday and Friday (upperA and upperB) default to bike intervals: 30 sec hard, 90 sec easy, 5 rounds. Types: Zone 2, Intervals.
-- Wednesday walk: minutes plus a "Mobility done" toggle (hip flexor and hamstring stretches, thoracic rotations, child’s pose).
+- Lifting days: 10 min zone 2 finisher (none on 45-minute plans). From week 14, the 2nd and 4th training days of the week default to bike intervals: 30 sec hard, 90 sec easy, 5 rounds (for the legacy plan, Tuesday and Friday). Types: Zone 2, Intervals.
+- Walk day (Wednesday on the legacy plan): minutes plus a "Mobility done" toggle (hip flexor and hamstring stretches, thoracic rotations, child’s pose).
 - Saturday: 30 to 40 min zone 2. Types: Brisk walk, Incline walk, Bike, Elliptical.
 - Daily steps goal: 8,000 to 10,000.
 
@@ -225,10 +245,11 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 **Training tab**
 
+- The tab shows `DayTraining.shown`: the day’s record on a recorded day, the plan’s session otherwise.
 - Header: "<session>. <tagline>" (for example "Lower A. Squat day!"), pills "X of Y done" (lift days only; an exercise is done when every planned set has reps) and steps, with a progress bar on lift days.
 - Week line: "Week N." plus the phase description, then the steps card (goal 8,000 to 10,000).
 - Workout: session picker card and a planned-session note, then per session type:
-  - Lift: a card per exercise with target sets × reps, rest, the last-time hint, and one row per set (weight in lb and reps, or seconds for the side plank) with a check when the set is filled. The first unfinished exercise has a coloured stripe. Then the cardio finisher.
+  - Lift: a card per exercise with target sets × reps, rest, the last-time hint, and one row per set (weight in lb and reps, or seconds for a timed exercise), a Swap button on today and later days with a check when the set is filled. The first unfinished exercise has a coloured stripe. Then the cardio finisher.
   - Walk: the four mobility stretches, a "Mobility done" toggle and walk minutes. Cardio and rest show their own cards.
   - A full-width "Mark session done" button that turns into the gradient when done (hidden on rest days).
 - How-to guides: an ⓘ button beside every exercise and stretch opens a sheet (medium and large detents) with 3 to 5 numbered steps, the muscles worked, an optional common mistake, and a "Watch a demo" button that opens a YouTube search for "<name> proper form". Guides live in `ExerciseGuides.swift`, keyed by exercise id; stretch ids (`hipflexor`, `hamstring`, `tspine`, `childpose`) exist only for guides and are never saved.
@@ -272,6 +293,7 @@ Defined in `Models.swift`. JSON field names match the web tracker on purpose.
   ],
   "workout": {
     "session": "lowerA",
+    "exercises": [ { "id": "gsq", "sets": 3, "reps": "8-10", "rest": "Rest 2 min", "slot": "lowerA-1" } ],
     "sets": { "gsq": [ { "w": 25, "r": 10 }, { "w": 25, "r": 9 } ] },
     "cardioMin": 10,
     "cardioType": "Zone 2",
@@ -286,7 +308,9 @@ Field rules:
 
 - `date` is required. Every other field is optional when decoding and falls back to a default, so web tracker JSON (which has no extra `id` and adds an `updatedAt` field) decodes cleanly.
 - `meals` keys are `breakfast`, `lunch`, `dinner`. A missing meal means not logged. `opt` is `A`, `B`, `C`, `other` or `skip`; `portion` applies only to presets.
-- `workout.session` is null when the planned session was used. `sets` maps exercise id to an array indexed by set number; entries may have only `w` or only `r`.
+- `workout.session` is null until the day is recorded or a session is picked. Session keys: `lowerA`, `upperA`, `lowerB`, `upperB`, `fullA`, `fullB`, `fullC`, `walk`, `cardio`, `rest`.
+- `workout.exercises` is a list of `LoggedExercise`: `id`, `sets` (0 to 10), `reps`, `rest` (text up to 40 characters) and an optional `slot` (the plan slot it came from, so Swap still finds it). It is the workout the day showed, recorded the first time the day got training data. It is not in the web tracker’s format, which ignores it; the field is absent on older days, and a damaged entry is dropped when a day is read.
+- `sets` maps exercise id to an array indexed by set number; entries may have only `w` or only `r`.
 - `steps` is stored as a number (Double). `water` is an integer.
 
 ## 5. Storage, sync, backups and import
@@ -306,7 +330,7 @@ Field rules:
 
 ### In the account (Cloud Firestore)
 
-- `users/{uid}`: the profile. `plan` is a map with `startKey` and the eight numbers (`kcal`, `protein`, `carbs`, `fat`, `goalWeight`, `dietBreakKcal`, `reducedKcal`, `reducedKcalWeight`), plus `schema` and `updatedAt`. `setupJson` is a string holding a JSON `PlanSetup`: `{ version, answers: { about, goalWeight, training, food }, timeline: { startWeight, pace, weeks } }`. It is absent for a legacy plan. Decoding is lenient: a missing or wrong-typed value takes its default. The day documents are unchanged.
+- `users/{uid}`: the profile. `plan` is a map with `startKey` and the eight numbers (`kcal`, `protein`, `carbs`, `fat`, `goalWeight`, `dietBreakKcal`, `reducedKcal`, `reducedKcalWeight`), plus `schema` and `updatedAt`. `setupJson` is a string holding a JSON `PlanSetup`: `{ version, answers: { about, goalWeight, training, food }, timeline: { startWeight, pace, weeks } }`. It is absent for a legacy plan. `trainingJson` is a string holding a JSON `TrainingPlan`: `{ version, answers, week, sessions: [{ key, slots: [{ id, movement, sets, reps, rest, suggested, swap, pairedWithNext }] }] }`. It is absent for a legacy plan that has not swapped or changed its training (it is then built from `TrainingAnswers.legacy`), and a stored copy that is unusable is replaced by training built from the answers. Both are written with the rest of the profile in one whole-document write, so a build without `trainingJson` that saves the profile drops it: both devices must run the same build. Decoding is lenient: a missing or wrong-typed value takes its default. The day documents are unchanged.
 - `users/{uid}/days/{yyyy-MM-dd}`: one document per day with `log` (the day JSON from section 4, as one string), `editedAt` (when the day last changed on a phone), `savedAt` (set by the server) and `schema`.
 - Rules (`firebase/firestore.rules`): only the signed-in owner of `users/{uid}` can read or write it and everything below. A day’s ID must look like `yyyy-MM-dd` and `log` must be a string under 100 KB. Everything else is denied.
 - Setup: `docs/FIREBASE-SETUP.md`.
@@ -340,7 +364,7 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 - Day keys: local `yyyy-MM-dd` via a Gregorian calendar in the current time zone. Dates are built at noon so day differences ignore DST.
 - Day number: days since the plan’s start date (Day 1, always a Monday), plus 1. The start date comes from the account’s plan (picked on the setup review screen, or by Start a new plan); it is 2026-12-28 for the log adopted from before sign-in.
 - Plan week: floor(days since start / 7) + 1 (`plan.week(_:)`; code that takes a plan never uses `DayKit.week`). Week 1 runs from the start Monday to the next Sunday (for the adopted log, Monday, December 28 to Sunday, January 3).
-- Planned session: from the weekday of the date.
+- Planned session: the plan’s week entry for the weekday of the date (`plan.plannedSession`; `DayKit.plannedSession` forwards to it).
 - 7-day average weight for a date: the mean of logged weights from 6 days before through that date.
 - Weight progress (Body and Progress): first weigh-in minus the 7-day average, or minus the average at the last weigh-in when there is none in the past 7 days.
 - Last time for an exercise: the most recent earlier date with at least one set that has a weight or reps.
@@ -357,6 +381,7 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 - Network layer: `Net/HTTP.swift` is the one `URLSession` wrapper. `Account/` holds the Google sign-in request (PKCE) and the Firebase auth client (REST); `Sync/Firestore.swift` is the Firestore REST client. They sit behind protocols so the session and sync logic are unit tested against fakes. This layer is `nonisolated` and `Sendable` and never touches `DayLog`, `Plan` or `Store`.
 - `SyncEngine` watches the store’s edit hook, keeps the pending days, uploads and downloads, and applies remote days through `Store.applyRemote`. `SyncRules` holds the pure parts. `Session` owns sign-in, the adopt question, plan creation, sign out and Delete account.
 - Plan numbers: `PlanNumbers` holds the start date and the eight numbers; `PlanBox` holds the current `PersonalPlan` (numbers plus optional setup) behind a lock so `Plan`, `Stats` and `DayKit` can read it from any thread. It comes from the signed-in account’s profile, never from the build. `PlanRules` (pure, in `PlanRules.swift`) builds a plan from `SetupAnswers`; `SetupAnswers.swift` and `PersonalPlan.swift` hold the types and the phases; `Setup/` holds the screens. Adjust your plan clamps each number to its range and shows "Saving…" while it saves.
+- Training: `ExerciseLibrary`, `TrainingTemplates`, `TrainingPlan` and `TrainingBuilder` are pure, `nonisolated` and `Sendable`. `PersonalPlan.trainingPlan` is the stored training when usable, else built from the answers. `DayTraining` decides what a day shows and stamps or restamps records; `Store` applies it (`update` stamps with its `planProvider`, `freezeTraining` and `restamp` run around a plan change); `Session.usePlan` calls them, from `savePlan` and from a downloaded plan.
 - Views read and write by day key; they hold no copies of day data except text being typed.
 - `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of the key plus that day’s revision, `store.revision(for: key)`: the store-wide `revision` (bumped by a restore, an adopt or a plan change) plus the day’s own count (bumped by `applyRemote` when a download changes that day). Fields reload on day change, restore, plan change or a remote change to the day shown; a download that changes another day leaves them alone.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
@@ -398,7 +423,7 @@ Roughly in order of value:
 3. Exercise demos: done as written steps, a YouTube search and RepDB illustrations (December 2026).
 4. A rest timer between sets, possibly with a Live Activity.
 5. Monthly milestones on the Progress tab, with the targets from section 2.
-6. Plans 2 and 3 of part 2: the training builder, and meals written by Gemini through Firebase AI Logic. Done so far: the setup questions, the formula targets and Adjust numbers (December 2026).
+6. Plan 3 of part 2: meals written by Gemini through Firebase AI Logic. Done so far: the setup questions, the formula targets and Adjust numbers, and the training builder (December 2026).
 7. HealthKit for steps and body weight, if the free Personal Team allows it.
 8. An automatic weekly backup reminder.
 9. An app icon: done as the day ring in default, dark and tinted looks (December 2026).
