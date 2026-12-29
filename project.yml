@@ -26,6 +26,8 @@ targets:
     dependencies:
       - package: Firebase
         product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAppCheck
     configFiles:
       Debug: Config/FitLog.xcconfig
       Release: Config/FitLog.xcconfig

@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import FirebaseAILogic
+import FirebaseAppCheck
 import FirebaseCore
 
 /// The Firebase values meal writing needs, from the build (`Config/Personal.xcconfig` through Info.plist).
@@ -51,7 +52,37 @@ enum FirebaseSetup {
         options.apiKey = config.apiKey
         options.projectID = config.projectID
         options.bundleID = config.bundleID
+        // App Check is enforced for AI Logic. The debug provider is the one a free Personal Team can use: each
+        // device makes its own token, which the owner adds in the Firebase console (see the Account screen).
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         FirebaseApp.configure(options: options)
+    }
+
+    /// This device’s App Check debug token, or nil when meal writing isn’t set up in this build. Never logged.
+    @MainActor
+    static func deviceToken() -> String? {
+        guard let app = FirebaseApp.app() else { return nil }
+        return AppCheckDebugProvider(app: app)?.localDebugToken()
+    }
+
+    /// Whether App Check accepts this device’s token, so meal requests will be let through.
+    nonisolated static func checkDevice() async -> MealDeviceState {
+        guard FirebaseApp.app() != nil else { return .notRegistered }
+        do {
+            _ = try await AppCheck.appCheck().token(forcingRefresh: false)
+            return .registered
+        } catch {
+            return MealDeviceState.after(error)
+        }
+    }
+}
+
+extension MealDeviceState {
+    /// A failed check means offline only for a link problem; anything else (a refused token) means not registered.
+    nonisolated static func after(_ error: Error) -> MealDeviceState {
+        let ns = error as NSError
+        if ns.domain == AppCheckErrorDomain && ns.code == AppCheckErrorCode.serverUnreachable.rawValue { return .offline }
+        return MealWriteError.from(error) == .offline ? .offline : .notRegistered
     }
 }
 
