@@ -25,9 +25,9 @@ A person’s plan is a `PersonalPlan`: the eight plan numbers plus, for a person
 
 ### Setup
 
-After sign-in, an account with no plan goes through: About you, Your goal, Training, Food, then the review screen, "Your plan", which shows the goal and timeline, the targets, the training week and "Coming soon" cards for the training and meals. The start date is picked there (this week’s Monday to 4 weeks ahead). Start saves the plan to the account and opens the tabs. Answers are kept locally in `setup-draft.json` after each screen, so a kill resumes on the same screen; the draft is removed when the plan starts.
+After sign-in, an account with no plan goes through: About you, Your goal, Training, Food, then the review screen, "Your plan", which shows the goal and timeline, the targets, the training week and "Coming soon" cards for the training and meals. The start date is picked there from the Mondays within 4 weeks either side of today (this week’s Monday is the default; a phone that adopted an old log can also pick 2026-12-28, which is then the default). Start saves the plan to the account and opens the tabs. Answers are kept locally in `setup-draft.json` after each screen, so a kill resumes on the same screen; the draft is removed when the plan starts.
 
-Account, Your plan (`PlanSheet`) shows the same summary cards and two actions. Adjust numbers edits the eight numbers and leaves the timeline alone. Start a new plan runs the questions again, prefilled, with a new start Monday; earlier days stay in the log. Both can be cancelled without writing anything.
+Account, Your plan (`PlanSheet`) shows the same summary cards and two actions. Adjust numbers edits the plan numbers and leaves the timeline alone: all eight for a legacy plan, seven for a personal plan (its diet-break target is computed for each deload week, so it isn’t typed in). Start a new plan runs the questions again, prefilled, with a new start Monday; earlier days stay in the log. Both can be cancelled without writing anything.
 
 ### Targets (`PlanRules`)
 
@@ -321,7 +321,7 @@ Field rules:
 ### First sign-in and migration
 
 - A phone with the pre-sign-in log asks "Add the N days on this phone to <email>?" (Add or Don’t add), once per phone. If the account already holds some of the same days with different content, a second question asks which version to keep: this phone’s (the default) or the account’s. Added days are marked edited now so they upload and win on other phones.
-- A new account (no plan in the account) goes through setup. If a log was adopted, the start choices include 2026-12-28; otherwise they run from this week’s Monday to 4 weeks ahead. The start is picked on the review screen and can only change through Start a new plan.
+- A new account (no plan in the account) goes through setup. The start choices are the Mondays within 4 weeks either side of today, and 2026-12-28 as well when a log was adopted. The default is this week’s Monday, or 2026-12-28 when a log was adopted. Start a new plan offers only this week’s Monday and the four Mondays after it. The start is picked on the review screen and can only change through Start a new plan.
 - Plan changes sync like days, with one rule: a plan is never uploaded over a newer one in the account (`SyncRules.newerProfile`). On return to the app, `SyncEngine.refreshProfile` downloads the profile and a newer plan replaces the local one, so Adjust numbers on one phone reaches the other.
 
 ### Account actions
@@ -346,7 +346,7 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 - Weekly rows: weeks run from the plan start in 7-day blocks; weeks with no logged days are skipped.
 - Days logged: days from the plan start with at least one meal that isn’t skipped. The Food pill counts through the day being viewed; Progress counts through today.
 - Workouts done: days marked done whose session is a lift session.
-- On track: "early" until 14 days separate the first weigh-in from today (or with no recent weigh-in). After that, with weeks = days since the first weigh-in / 7 and lost = first weigh-in − 7-day average: behind below 0.35 kg a week, ahead above 0.5 kg a week, otherwise on track.
+- On track: "early" until 14 days separate the first weigh-in from today (or with no recent weigh-in). After that, with weeks = days since the first weigh-in / 7 and lost = first weigh-in − 7-day average: behind below the plan’s trend band, ahead above it, otherwise on track. The band is 80% to 120% of the plan’s pace for a personal plan and 0.35 to 0.5 kg a week for a legacy plan.
 
 ## 7. Code architecture
 

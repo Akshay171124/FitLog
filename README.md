@@ -40,7 +40,7 @@ You can also upload a backup to Claude for a progress review.
 
 ## Changing the plan
 
-Meal options, quick extras and the workout split are in Plan.swift. Your personal targets and goal weight go in `Config/Personal.xcconfig` (the app uses neutral placeholders without it). The plan starts on Monday, December 28, 2026, and plan weeks run Monday to Sunday.
+Meal options, quick extras and the workout split are in Plan.swift. Your calorie and macro targets and goal weight are not set in the code. The setup questions build them for each account, and Adjust numbers (Account, Your plan) changes them later. Each plan starts on a Monday picked during setup, and plan weeks run Monday to Sunday from that start.
 
 ## If Xcode shows errors
 
