@@ -209,12 +209,16 @@ struct MealDayTests {
         #expect(line(slot(options: 0, wanted: 3), online: false) == .waitingOnline)
         #expect(line(slot(options: 0, wanted: 3)) == .writing)
         #expect(line(slot(wanted: 1, replacing: true), online: false) == .waitingOnline)
+        // A failed slot says so whatever its options: it failed while empty, during Write more or during a rewrite.
         #expect(line(slot(options: 0, failed: true)) == .failed)
-        #expect(line(slot(options: 1, failed: true)) == .writeMore)
+        #expect(line(slot(options: 1, failed: true)) == .failed)
+        #expect(line(slot(options: 2, failed: true)) == .failed)
+        #expect(line(slot(options: 3, failed: true)) == .failed)
+        #expect(line(slot(options: 3, replacing: true, failed: true)) == .failed)
+        #expect(line(slot(options: 2, wanted: 1, failed: true), online: false) == .waitingOnline)
         #expect(line(slot(options: 1)) == .writeMore)
         #expect(line(slot(options: 2)) == .writeMore)
         #expect(line(slot(options: 3)) == nil)
-        #expect(line(slot(options: 3, failed: true)) == nil)
         #expect(line(slot(options: 0)) == nil)
 
         #expect(MealSlotLine.writingNewIdeas.text == "Writing new ideas…")

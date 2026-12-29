@@ -109,7 +109,7 @@ nonisolated extension MealPlan {
                 slot.wanted = failedNow ? 0 : 3 - slot.options.count
                 slot.failed = failedNow
             } else if failedNow {
-                slot.replacing = false
+                // The old options stay, and `replacing` too: Try again writes the replacement, not more of the same.
                 slot.wanted = 0
                 slot.failed = true
             }

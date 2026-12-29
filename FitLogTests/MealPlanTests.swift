@@ -80,6 +80,27 @@ struct MealPlanTests {
         #expect(more.requestingMore("brunch") == more)
     }
 
+    @Test func tryAgainAfterAFailedRewriteWritesNewIdeas() {
+        var plan = fullPlan()
+        plan.slots[0].replacing = true
+        plan.slots[0].failed = true
+        plan.slots[0].wanted = 0
+        let again = plan.requestingMore("breakfast").slot("breakfast")
+        // The old options stay on screen until the new ones arrive.
+        #expect(again?.wanted == 3)
+        #expect(again?.replacing == true)
+        #expect(again?.failed == false)
+        #expect(again?.options == plan.slots[0].options)
+
+        var partial = fullPlan()
+        partial.slots[1].options.removeLast()
+        partial.slots[1].failed = true
+        let more = partial.requestingMore("lunch").slot("lunch")
+        #expect(more?.wanted == 1)
+        #expect(more?.replacing == false)
+        #expect(more?.failed == false)
+    }
+
     @Test func removingAnOptionAsksForOneAndSavesTheReason() {
         let plan = fullPlan()
         let one = plan.removing("lunch-b", from: "lunch", reason: "Too long")

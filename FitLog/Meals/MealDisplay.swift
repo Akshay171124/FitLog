@@ -157,14 +157,15 @@ nonisolated enum MealSlotLine: Equatable, Sendable {
 
 nonisolated extension MealDisplay {
     /// First match wins. `pending` is a slot still waiting for options (`wanted > 0`); the not-set-up check comes
-    /// before the offline one, as in `status`.
+    /// before the offline one, as in `status`. A failed slot says so whatever its options, so a rewrite that failed
+    /// (the old options still shown) gets Try again too.
     static func slotLine(_ slot: MealSlotPlan, writing: Bool, online: Bool, configured: Bool) -> MealSlotLine? {
         if writing { return slot.replacing ? .writingNewIdeas : .writing }
         if slot.wanted > 0 {
             if !configured { return .notSetUp }
             return online ? .writing : .waitingOnline
         }
-        if slot.options.isEmpty && slot.failed { return .failed }
+        if slot.failed { return .failed }
         if slot.options.count == 1 || slot.options.count == 2 { return .writeMore }
         return nil
     }

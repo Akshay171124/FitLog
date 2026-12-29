@@ -104,10 +104,13 @@ nonisolated extension MealPlan {
         return plan
     }
 
+    /// Write more, or Try again. After a failed rewrite (`replacing` and `failed`) it asks for three new options
+    /// again, with the old ones shown until they arrive; otherwise for the missing ones.
     func requestingMore(_ slotId: String) -> MealPlan {
         var plan = self
         guard let i = plan.slots.firstIndex(where: { $0.id == slotId }) else { return self }
-        plan.slots[i].wanted = max(0, 3 - plan.slots[i].options.count)
+        let slot = plan.slots[i]
+        plan.slots[i].wanted = slot.replacing && slot.failed ? 3 : max(0, 3 - slot.options.count)
         plan.slots[i].failed = false
         return plan
     }

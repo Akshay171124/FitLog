@@ -271,7 +271,8 @@ private func run(_ request: MealRequest, _ writer: FakeMealWriter, sleeps: Sleep
         let plan = slotPlan(options: ["O1", "O2", "O3"], wanted: 3, replacing: true)
         let slot = plan.merging(MealJobResult(meals: [], error: .failed), into: "lunch").slot("lunch")!
         #expect(slot.options.map(\.name) == ["O1", "O2", "O3"])
-        #expect(!slot.replacing)
+        // The slot still wants its replacement, so Try again writes new ideas rather than adding to the old ones.
+        #expect(slot.replacing)
         #expect(slot.wanted == 0)
         #expect(slot.failed)
         #expect(plan.merging(MealJobResult(meals: [], error: .offline), into: "lunch") == plan)
