@@ -52,7 +52,7 @@ Registered: "This phone can write meals." with no token shown. Offline: "Connect
 
 **Errors.** A meal request refused by App Check stays a failed write, as today: the slot shows "Couldn’t write your meals right now." with Try again. The Account card explains why.
 
-**The token stays private.** Our code never logs it. It is stored only by the SDK, in the app’s own storage on the device, and appears only on that device’s Account screen until it is registered. The app never touches that storage, so the token survives sign-out, switching accounts and Delete account. The SDK itself prints an unregistered token to the device’s log; that stays on the owner’s devices.
+**The token stays private.** Our code never logs it. It is stored only by the SDK, in the app’s own storage on the device, and appears only on that device’s Account screen until it is registered. The app never touches that storage, so the token survives sign-out, switching accounts and Delete account. The SDK prints the token in a warning each time it makes a debug provider, so `configure` sets Firebase’s log level to errors only before any provider exists, which keeps the token out of the device log.
 
 ## Owner steps (they go into `docs/FIREBASE-SETUP.md`, section 8)
 

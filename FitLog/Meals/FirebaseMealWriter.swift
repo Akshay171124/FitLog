@@ -52,13 +52,17 @@ enum FirebaseSetup {
         options.apiKey = config.apiKey
         options.projectID = config.projectID
         options.bundleID = config.bundleID
+        // The App Check debug provider prints the device's token in a warning each time one is made. Errors only,
+        // set before any provider exists, keeps the token out of the device log.
+        FirebaseConfiguration.shared.setLoggerLevel(.error)
         // App Check is enforced for AI Logic. The debug provider is the one a free Personal Team can use: each
         // device makes its own token, which the owner adds in the Firebase console (see the Account screen).
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         FirebaseApp.configure(options: options)
     }
 
-    /// This device’s App Check debug token, or nil when meal writing isn’t set up in this build. Never logged.
+    /// This device’s App Check debug token, or nil when meal writing isn’t set up in this build. Our code never logs
+    /// it, and `configure`'s log level stops the SDK printing it.
     @MainActor
     static func deviceToken() -> String? {
         guard let app = FirebaseApp.app() else { return nil }
