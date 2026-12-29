@@ -27,6 +27,13 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     /// nil: built from the answers when read (a legacy plan uses TrainingAnswers.legacy).
     var training: TrainingPlan?
 
+    /// Explicit, so no argument has a default: every call site chooses its setup and training.
+    init(numbers: PlanNumbers, setup: PlanSetup?, training: TrainingPlan?) {
+        self.numbers = numbers
+        self.setup = setup
+        self.training = training
+    }
+
     static func legacy(_ numbers: PlanNumbers) -> PersonalPlan {
         PersonalPlan(numbers: numbers, setup: nil, training: nil)
     }

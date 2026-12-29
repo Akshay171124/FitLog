@@ -463,6 +463,12 @@ final class Session: ObservableObject {
         if case .setup = phase { phase = .ready }
     }
 
+    /// Adjust numbers: the numbers go into the plan in use at the time of the Save, keeping its setup and
+    /// training, so a plan downloaded while the sheet was open is never reverted.
+    func saveNumbers(_ numbers: PlanNumbers) async {
+        await savePlan(currentPlan.withNumbers(numbers))
+    }
+
     /// Start a new plan from the Account screen: the questions prefilled with this plan's answers (none for a
     /// legacy plan) from About you, a Monday from this week to 4 weeks ahead, and the log's latest weight.
     func newPlanStart() -> SetupStart {

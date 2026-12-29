@@ -530,6 +530,33 @@ struct SessionTests {
 
     // MARK: Plan and sign-out
 
+    @Test func saveNumbersKeepsAPlanDownloadedWhileTheSheetWasOpen() async throws {
+        let env = Env()
+        try env.storeSession("u1")
+        try JSONEncoder().encode(RemoteProfile(plan: accountPlan, updatedAt: t0.addingTimeInterval(-120)))
+            .write(to: env.files("u1").profile)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        // Adjust numbers opens on the plan in use, then a return to the app downloads a newer one with training.
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 1600
+        let downloaded = People.planB()
+        let training = try #require(downloaded.training)
+        env.remote("u1").profile = RemoteProfile(plan: downloaded.numbers, setup: downloaded.setup,
+                                                 training: training, updatedAt: t0.addingTimeInterval(-60))
+        env.remote("u1").offline = false
+        await session.appBecameActive()
+        #expect(env.planBox.current.training == training)
+        await session.saveNumbers(numbers)
+        #expect(env.planBox.current.numbers == numbers)
+        #expect(env.planBox.current.setup == downloaded.setup)
+        #expect(env.planBox.current.training == training)
+        #expect(env.files("u1").readProfile()?.training == training)
+        #expect(env.remote("u1").profile?.plan == numbers)
+        #expect(env.remote("u1").profile?.training == training)
+    }
+
     @Test func savePlanSetsTheBoxCachesAndUploads() async {
         let env = Env()
         let session = makeSession(env)

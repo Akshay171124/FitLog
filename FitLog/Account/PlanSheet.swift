@@ -46,7 +46,7 @@ struct PlanSheet: View {
             let plan = session.currentPlan
             PlanNumbersView(numbers: plan.numbers, fields: SetupFlowRules.adjustFields(plan),
                             onCancel: { adjusting = false }) { numbers in
-                await session.savePlan(session.currentPlan.withNumbers(numbers))
+                await session.saveNumbers(numbers)
                 adjusting = false
             }
         }
