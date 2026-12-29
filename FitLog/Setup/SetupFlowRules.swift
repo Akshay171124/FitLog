@@ -45,10 +45,16 @@ nonisolated enum SetupFlowRules {
         return f
     }
 
-    /// The weight to prefill: the hint (a 7-day average) rounded to 0.1 kg, else the draft’s weight.
+    /// The weight to prefill: the draft’s typed weight, else the hint (a 7-day average) rounded to 0.1 kg.
     static func prefillWeight(hint: Double?, draft: AboutYou?) -> Double? {
-        if let hint, hint.isFinite { return (hint * 10).rounded() / 10 }
-        return draft?.weightKg
+        if let draft { return draft.weightKg }
+        return roundedWeight(hint)
+    }
+
+    /// A 7-day average rounded to 0.1 kg, as setup shows it.
+    static func roundedWeight(_ kg: Double?) -> Double? {
+        guard let kg, kg.isFinite else { return nil }
+        return (kg * 10).rounded() / 10
     }
 
     /// The About you answers, or nil until every field has a value.

@@ -589,7 +589,11 @@ struct SessionTests {
         await session.savePlan(People.planA(start: "2027-03-08"))
         session.store?.update("2027-03-09") { $0.weight = 91.0 }
         let start = session.newPlanStart()
-        #expect(start.draft.about == People.a && start.draft.goalWeight == 80 && start.draft.step == .about)
+        // The plan’s answers, but About you opens on the log’s latest weight rather than the old plan’s.
+        var latest = People.a
+        latest.weightKg = 91.0
+        #expect(start.draft.about == latest && start.draft.goalWeight == 80 && start.draft.step == .about)
+        #expect(SetupFlowRules.prefillWeight(hint: start.weightHint, draft: start.draft.about) == 91.0)
         #expect(start.draft.startKey == nil)
         #expect(start.weightHint == 91.0)
         #expect(start.startChoices == ["2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05"])

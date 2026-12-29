@@ -467,9 +467,12 @@ final class Session: ObservableObject {
     /// legacy plan) from About you, a Monday from this week to 4 weeks ahead, and the log's latest weight.
     func newPlanStart() -> SetupStart {
         let today = deps.today()
+        let hint = store?.latestAvg(asOf: today)
         var draft = SetupDraft()
         if let answers = currentPlan.setup?.answers {
             draft.about = answers.about
+            // About you prefers the draft's weight, so the old plan's weight gives way to the latest one here.
+            if let latest = SetupFlowRules.roundedWeight(hint) { draft.about?.weightKg = latest }
             draft.goalWeight = answers.goalWeight
             draft.training = answers.training
             draft.food = answers.food
@@ -477,7 +480,7 @@ final class Session: ObservableObject {
         return SetupStart(draft: draft,
                           startChoices: PlanNumbers.newPlanStartChoices(today: today),
                           defaultStart: PlanNumbers.defaultStart(today: today, adoptedLog: false),
-                          weightHint: store?.latestAvg(asOf: today))
+                          weightHint: hint)
     }
 
     // MARK: Account actions

@@ -51,8 +51,13 @@ struct SetupFlowRulesTests {
         #expect(SetupFlowRules.problem(People.d, pregnant: false) == .lowBMI)
     }
 
-    @Test func weightPrefillsFromTheHintRoundedElseTheDraft() {
-        #expect(SetupFlowRules.prefillWeight(hint: 91.2857, draft: People.a) == 91.3)
+    @Test func weightPrefillsFromTheDraftElseTheHintRounded() {
+        var typed = People.a
+        typed.weightKg = 85
+        // A resumed setup shows the weight typed in, not the log’s average.
+        #expect(SetupFlowRules.prefillWeight(hint: 90, draft: typed) == 85)
+        #expect(SetupFlowRules.prefillWeight(hint: 90, draft: nil) == 90)
+        #expect(SetupFlowRules.prefillWeight(hint: 91.2857, draft: nil) == 91.3)
         #expect(SetupFlowRules.prefillWeight(hint: nil, draft: People.a) == 93)
         #expect(SetupFlowRules.prefillWeight(hint: nil, draft: nil) == nil)
     }
