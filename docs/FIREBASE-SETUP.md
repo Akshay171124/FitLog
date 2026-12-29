@@ -1,6 +1,6 @@
 # Firebase setup
 
-FitLog signs people in with Google and keeps each person’s log in Cloud Firestore. You set this up once, on the free Spark plan, with no card. Nothing here is committed to the repo: the three values you collect go only in `Config/Personal.xcconfig`, which git ignores.
+FitLog signs people in with Google and keeps each person’s log in Cloud Firestore. You set this up once, on the free Spark plan, with no card. Nothing here is committed to the repo: the values you collect go only in `Config/Personal.xcconfig`, which git ignores. Sections 1 to 7 give the first three values (sign-in and sync); section 8 gives two more (meal writing).
 
 You need a Google account and the Xcode project building on your iPhone already (see `README.md`). Your bundle ID is the `PRODUCT_BUNDLE_IDENTIFIER` you chose in `Config/Personal.xcconfig`. You can also find it in Xcode: select the FitLog target, General tab, Identity. Wherever this guide says "your bundle ID", use that exact value.
 
@@ -17,7 +17,7 @@ The project ID is shown under Project settings (the gear icon), General tab, as 
 ## 2. Register the iOS app and turn on Google sign-in
 
 1. In Project settings, General tab, choose Add app and pick iOS.
-2. Enter your bundle ID. The nickname and App Store ID are optional. Skip the `GoogleService-Info.plist` download and the SDK steps, and don’t add that file to the project: FitLog uses no Firebase SDK.
+2. Enter your bundle ID. The nickname and App Store ID are optional. Skip the `GoogleService-Info.plist` download and the SDK steps, and don’t add that file to the project: FitLog uses Firebase AI Logic (see section 8), configured from the values in `Config/Personal.xcconfig`, so it needs no `GoogleService-Info.plist`.
 3. Open Authentication (under Build, or Security in newer consoles), then Get started. Under Sign-in method, choose Google and enable it. Pick a support email and save.
 4. Open <https://console.cloud.google.com/apis/credentials> and pick the same project in the project picker at the top. Firebase projects are Google Cloud projects with the same ID. The Firebase console’s Project settings doesn’t show the client ID.
 5. Under OAuth 2.0 Client IDs, open the iOS client, named like "iOS client for <your bundle ID> (auto created by Google Service)", and copy its client ID. It looks like `123456789-abcdefg.apps.googleusercontent.com`. This is your second value: `FITLOG_GOOGLE_CLIENT_ID`.
@@ -38,7 +38,7 @@ While the status is Testing, Google’s sheet shows "Google hasn’t verified th
 
 While the status is Testing, only listed test users can sign in. To let someone else use the app, open the same screen, go to Audience, then Test users, choose Add users and enter their Google email address. They can sign in straight away. Remove them the same way. Testing mode allows up to 100 test users.
 
-A build for a tester’s iPhone needs only the signing values and the three Firebase values in `Config/Personal.xcconfig`. There are no plan numbers to blank: the app no longer reads any from the build, and each person sets their own plan after signing in.
+A build for a tester’s iPhone needs only the signing values and the five Firebase values in `Config/Personal.xcconfig` (the three from sections 1 to 7 and the two from section 8). There are no plan numbers to blank: the app no longer reads any from the build, and each person sets their own plan after signing in.
 
 ## 4. Create the Firestore database
 
@@ -67,7 +67,7 @@ If the first read is allowed, the rules weren’t published as written. Paste th
 
 1. In Google Cloud, open APIs & Services, then Credentials. Under API Keys, open "iOS key (auto created by Firebase)". Leave the other keys, such as the Browser key, alone: Firebase uses them.
 2. Under Application restrictions, choose iOS apps and add your bundle ID, if it isn’t listed already.
-3. Under API restrictions, choose Restrict key. Firebase may have allowed about 25 APIs. Narrow the list to only these three: Identity Toolkit API, Token Service API and Cloud Firestore API (not Cloud Datastore API).
+3. Under API restrictions, choose Restrict key. Firebase may have allowed about 25 APIs. Narrow the list to only these four: Identity Toolkit API, Token Service API, Cloud Firestore API (not Cloud Datastore API) and Firebase AI Logic API (used for meal writing, section 8).
 4. Save. Restrictions can take a few minutes to apply.
 
 Choose Show key and copy its value, which starts with `AIza`. This is your third value: `FITLOG_FIREBASE_API_KEY`.
@@ -87,6 +87,30 @@ FITLOG_GOOGLE_CLIENT_ID = <your client ID>.apps.googleusercontent.com
 Keep these only in that file. It is git-ignored; the repo is public. Then run `xcodegen generate` and build again. Without the values, the app still builds and opens on the sign-in screen with "Sign-in isn’t set up in this build."
 
 Keep the same bundle ID and team when you rebuild, or the phone treats it as a new app with no data.
+
+## 8. Turn on meal writing (Firebase AI Logic)
+
+Meals are written by Google’s Gemini models through Firebase AI Logic. Without the two values below, the app still builds and works, and meals show "Meal writing isn’t set up in this build."
+
+1. In the Firebase console, open AI Logic (under Build, or AI in newer consoles) and choose Get started. Pick the Gemini Developer API, and don’t link a billing account.
+2. In Google Cloud, open APIs & Services, then Credentials, then the same iOS key as in section 6. Under API restrictions, add "Firebase AI Logic API" to the list, so it holds four APIs. If section 6 already lists it, leave it. Save.
+3. Copy two more values:
+   - The App ID: Project settings, General tab, Your apps, the iOS app, "App ID". It looks like `1:123456789:ios:abc123`. This is your fourth value: `FITLOG_FIREBASE_APP_ID`.
+   - The project number: Project settings, General tab, "Project number". It is digits only. This is your fifth value: `FITLOG_FIREBASE_SENDER_ID`.
+4. Add both to `Config/Personal.xcconfig`, next to the first three:
+
+```
+FITLOG_FIREBASE_APP_ID = 1:123456789:ios:abc123
+FITLOG_FIREBASE_SENDER_ID = 123456789
+```
+
+   Those two lines show made-up values. Keep your real ones only in that git-ignored file. Then run `xcodegen generate` and build again.
+
+Notes:
+
+- App Check stays off. The risk is that someone who extracts the API key from the app could use up the project’s free Gemini allowance. No money is at risk, because the project has no billing account.
+- On the free tier, Google may use what the app sends to improve its products. The Food screen says so.
+- The five values are read from the build (`Config/Info.plist`), not from `GoogleService-Info.plist`.
 
 ## Notes
 
