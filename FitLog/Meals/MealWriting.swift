@@ -142,6 +142,10 @@ final class MealWriting: ObservableObject {
     }
 
     private func startJobs(_ meals: MealPlan) {
+        // Without a diet the request would say "no restrictions" and the checks would block nothing. Plan meals have
+        // already taken the setup's food when it has a diet (`PersonalPlan`), so these are a legacy plan's damaged
+        // meals: the options there still show, and Change food is the way out.
+        guard meals.food.diet != nil else { return }
         for slot in meals.slots where slot.wanted > 0 {
             let key = Self.key(meals.generation, slot.id)
             guard jobs[key] == nil, let request = MealRequest.make(meals, slotId: slot.id) else { continue }

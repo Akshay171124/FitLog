@@ -1430,6 +1430,27 @@ struct SessionTests {
         #expect(legacy.currentPlan.meals == nil)
     }
 
+    @Test func newMealIdeasWithMealsThatHaveNoDietDoesNothing() async throws {
+        // A legacy plan whose meals' food lost its diet: there is no setup food to write for, so Change food is the
+        // way out.
+        var meals = MealSamples.full()
+        meals.food = .defaults
+        let env = Env()
+        try env.storeSession("u1", plan: Self.legacyWithMeals(meals))
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        env.remote("u1").offline = false
+        await session.newMealIdeas()
+        await waitForMeals(session)
+        #expect(session.currentPlan.meals == meals)
+        #expect(env.mealWriter.calls.isEmpty)
+    }
+
+    static func legacyWithMeals(_ meals: MealPlan) -> PersonalPlan {
+        People.legacy(start: "2027-03-08").withMeals(meals)
+    }
+
     @Test func targetRewriteAndKeep() async throws {
         let old = MealSamples.full()
         let (env, session) = try await mealSession(old, writing: false)

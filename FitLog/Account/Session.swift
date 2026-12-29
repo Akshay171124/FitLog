@@ -733,12 +733,13 @@ extension Session {
     }
 
     /// New ideas for every slot. The old options stay on screen until the new ones arrive. A plan without meals
-    /// writes them from its setup's food answers, and does nothing without a diet to write for.
+    /// writes them from its setup's food answers. Either way it does nothing without a diet to write for.
     func newMealIdeas() async {
         await meals?.finishSetup()
         await savePlan(mealsOnly: true) { plan in
             let base: MealPlan
             if let existing = plan.meals {
+                guard existing.food.diet != nil else { return plan }
                 base = existing
             } else if let food = plan.setup?.answers.food, food.diet != nil {
                 base = MealPlan.fresh(food: food.cleaned(), kcal: plan.numbers.kcal, protein: plan.numbers.protein,

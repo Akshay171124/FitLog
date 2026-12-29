@@ -129,6 +129,50 @@ struct MealPlanTests {
         #expect(fullPlan().keeping(kcal: 1500).keptKcal == 1500)
     }
 
+    @Test func mealsJsonWithNoUsableSlotsIsNoMeals() throws {
+        var empty = fullPlan()
+        empty.slots = []
+        let unknown = #"{"version": 1, "generation": "g", "dailyKcal": 2000, "dailyProtein": 150, "slots": [{"id": "brunch"}]}"#
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(MealPlan.self, from: JSONEncoder().encode(empty)) }
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(MealPlan.self, from: Data(unknown.utf8)) }
+
+        // The cached profile: the numbers, setup and training survive, and the Food tab gets the plan's empty state.
+        let plan = People.planA()
+        let profile = RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.trainingPlan, meals: empty,
+                                    updatedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let decoded = try JSONDecoder().decode(RemoteProfile.self, from: JSONEncoder().encode(profile))
+        #expect(decoded.meals == nil)
+        #expect(decoded.personalPlan.meals == nil)
+        #expect(decoded.plan == plan.numbers)
+        #expect(decoded.setup == plan.setup)
+        #expect(decoded.training == plan.trainingPlan)
+    }
+
+    @Test func mealsThatLostTheirDietTakeTheSetupsFood() throws {
+        let setup = try #require(People.planA().setup)
+        #expect(setup.answers.food.diet != nil && !setup.answers.food.allergies.isEmpty)
+        var damaged = fullPlan()
+        damaged.food = .defaults
+        let plan = PersonalPlan(numbers: People.planA().numbers, setup: setup, training: nil, meals: damaged)
+        #expect(plan.meals?.food == setup.answers.food.cleaned())
+        #expect(plan.meals?.slots == damaged.slots)
+        #expect(plan.meals?.generation == damaged.generation)
+        // So the writer's request and the checks see the diet and the allergies.
+        #expect(MealRequest.make(plan.meals!.emptied("lunch"), slotId: "lunch")?.food.allergies == setup.answers.food.allergies)
+
+        // The same through the cached profile.
+        let profile = RemoteProfile(plan: plan.numbers, setup: setup, training: nil, meals: damaged,
+                                    updatedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let decoded = try JSONDecoder().decode(RemoteProfile.self, from: JSONEncoder().encode(profile))
+        #expect(decoded.personalPlan.meals?.food == setup.answers.food.cleaned())
+
+        // Meals with a diet keep their own food (Change food), and a legacy plan has no setup food to take.
+        var changed = fullPlan()
+        changed.food.diet = .vegan
+        #expect(PersonalPlan(numbers: plan.numbers, setup: setup, training: nil, meals: changed).meals?.food == changed.food)
+        #expect(People.legacy().withMeals(damaged).meals?.food.diet == nil)
+    }
+
     @Test func damagedMealsJsonDecodesSafely() throws {
         let step = String(repeating: "s", count: 500)
         let reasons = (1...25).map { "\"r\($0)\"" }.joined(separator: ",")

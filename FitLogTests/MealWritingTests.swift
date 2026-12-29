@@ -463,6 +463,21 @@ struct MealWritingTests {
         #expect(t.writing.setupMeals?.hasPending == true)
     }
 
+    @Test func mealsWithNoDietAreNotWritten() async throws {
+        let t = TestBed()
+        t.writer.answerWith = { _ in .success(t.threeAllRounders()) }
+        // A legacy plan's meals whose food lost its diet, with no setup food to take: writing them would ignore the
+        // person's diet and allergies.
+        var meals = MealSamples.full(generation: "p1").emptied("lunch")
+        meals.food = .defaults
+        t.planMeals = meals
+        t.writing.kick()
+        #expect(t.writing.inFlight.isEmpty)
+        await t.waitUntilIdle()
+        #expect(t.writer.calls.isEmpty)
+        #expect(t.planMeals == meals)
+    }
+
     @Test func discardSetupDropsItsResults() async throws {
         let t = TestBed()
         t.writer.answerWith = { _ in .success(t.threeAllRounders()) }

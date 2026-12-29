@@ -214,11 +214,16 @@ nonisolated extension MealPlan {
         case version, generation, food, dailyKcal, dailyProtein, slots, reasons, keptKcal
     }
 
+    /// Meals with no usable slot throw, so they read as no meals: the Food tab shows the plan's empty state, and the
+    /// plan sheet offers Write my meals.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let slots: [MealSlotPlan] = c.lenientList(.slots)
         var seen = Set<String>()
         let unique = slots.filter { seen.insert($0.id).inserted }
+        guard !unique.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .slots, in: c, debugDescription: "no usable slot")
+        }
         let reasons: [String] = c.lenientList(.reasons)
         let food: FoodAnswers = c.lenient(.food) ?? FoodAnswers.defaults
         self.init(version: c.lenientInt(.version, 1...1_000_000, default: 1),

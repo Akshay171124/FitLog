@@ -30,11 +30,18 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     var meals: MealPlan?
 
     /// Explicit, so no argument has a default: every call site chooses its setup, training and meals.
+    /// Meals whose food has no diet (damaged JSON decodes to the defaults) take the setup's food when that has one,
+    /// so every writer and check sees the person's diet and allergies.
     init(numbers: PlanNumbers, setup: PlanSetup?, training: TrainingPlan?, meals: MealPlan?) {
         self.numbers = numbers
         self.setup = setup
         self.training = training
-        self.meals = meals
+        if var meals, meals.food.diet == nil, let food = setup?.answers.food, food.diet != nil {
+            meals.food = food.cleaned()
+            self.meals = meals
+        } else {
+            self.meals = meals
+        }
     }
 
     static func legacy(_ numbers: PlanNumbers) -> PersonalPlan {
