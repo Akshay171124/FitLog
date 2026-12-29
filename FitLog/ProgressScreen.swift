@@ -70,6 +70,7 @@ struct ProgressScreen: View {
         let today = DayKit.today
         let weeks = Plan.weeks
         let week = min(weeks, max(1, DayKit.week(today)))
+        let beforeDayOne = DayKit.countdown(today, today: today, startKey: Plan.startKey) != nil
         let milestone = store.nextMilestone(asOf: today)
         let adjustment = store.adjustment(
             asOf: today, acceptedWeek: AdjustmentCard.acceptedWeek(stored: accepted, startKey: Plan.startKey))
@@ -81,7 +82,7 @@ struct ProgressScreen: View {
                     TabHeader(
                         tab: .progress,
                         headline: Copy.trendHeadline(store.trend(asOf: today)),
-                        progress: Double(week) / Double(weeks)
+                        progress: beforeDayOne ? 0 : Double(week) / Double(weeks)
                     ) {
                         Pill(logged == 1 ? "🔥 1 day logged" : "🔥 \(logged) days logged", tab: .progress)
                         Pill(workouts == 1 ? "🏋️ 1 workout" : "🏋️ \(workouts) workouts", tab: .progress)
@@ -144,7 +145,8 @@ struct ProgressScreen: View {
             .tabChrome(.progress)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    BarTitle(text: "Week \(week) of \(weeks)", tab: .progress)
+                    BarTitle(text: Copy.progressTitle(today: today, startKey: Plan.startKey, week: week, weeks: weeks),
+                             tab: .progress)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingAccount = true } label: {

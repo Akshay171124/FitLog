@@ -106,9 +106,13 @@ struct FoodTab: View {
     var body: some View {
         let week = DayKit.week(key)
         let logged = store.daysLogged(through: key)
-        DayScreen(key: $key, tab: .food, headline: "Day \(DayKit.dayNumber(key)). Fuel up!") {
+        let today = DayKit.today
+        let beforeDayOne = DayKit.countdown(key, today: today, startKey: Plan.startKey) != nil
+        DayScreen(key: $key, tab: .food, headline: Copy.foodHeadline(key, today: today, startKey: Plan.startKey)) {
             Pill("🔥 \(logged) \(logged == 1 ? "day" : "days") logged", tab: .food)
-            Pill("Week \(week) · \(Copy.phaseName(DayKit.phase(week)))", tab: .food)
+            if !beforeDayOne {
+                Pill("Week \(week) · \(Copy.phaseName(DayKit.phase(week)))", tab: .food)
+            }
         } content: {
             if MealDisplay.targetChanged(Plan.current) {
                 MealTargetCard(theme: .food,

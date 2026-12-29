@@ -266,7 +266,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 **Food tab**
 
-- Header: "Day N. Fuel up!" with pills for days logged (days with at least one meal that isn’t skipped) and "Week N · Phase" (Learn, Build, Deload, Push).
+- Header: "Day N. Fuel up!" with pills for days logged (days with at least one meal that isn’t skipped) and "Week N · Phase" (Learn, Build, Deload, Push). Before Day 1 the headline counts down from today ("6 days to go. Fuel up!", "1 day to go" the day before) and the week pill is hidden; a day before Day 1 that is already past (an old plan’s day after Start a new plan) reads "Before Day 1. Fuel up!".
 - Summary card: a calorie ring (red when over) with kcal left or over in the centre, a protein callout, and carbs and fat bars showing "x of y g". A note appears when the calorie target differs from the daily target.
 - One card per meal: status (kcal when logged, Skipped, or a prompt), three tiles with short meal names, and "Something else" and "Skipped" options. A personal plan’s tiles are its written meals (name, kcal and protein, and a recipe button), then a line for writing, Write more or Try again. Presets and written meals show a portion picker once one is logged; "Something else" shows custom fields. Short names are display only; the full names stay in accessibility labels and backups.
 - Add meal: under the four "Something else" boxes, an "Add meal" button (disabled until there is a name or calories) closes them into a summary line (check, name, kcal and protein, Edit). Values still save as you type; a day whose meal has a name or calories opens on the summary. Saved data is unchanged.
@@ -277,7 +277,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 - The tab shows `DayTraining.shown`: the day’s record on a recorded day, the plan’s session otherwise.
 - Header: "<session>. <tagline>" (for example "Lower A. Squat day!"), pills "X of Y done" (lift days only; an exercise is done when every planned set has reps) and steps, with a progress bar on lift days.
-- Week line: "Week N." plus the phase description, then the steps card (goal 8,000 to 10,000).
+- Week line: "Week N." plus the phase description ("6 days to go." or "Before Day 1." instead of the week before Day 1, as on Food), then the steps card (goal 8,000 to 10,000).
 - Workout: session picker card and a planned-session note, then per session type:
   - Lift: a card per exercise with target sets × reps, rest, the last-time hint, and one row per set (weight in lb and reps, or seconds for a timed exercise) with a check when the set is filled, and a Swap button on the card for today and later days. The first unfinished exercise has a coloured stripe. Then the cardio finisher.
   - Walk: the four mobility stretches, a "Mobility done" toggle and walk minutes. Cardio and rest show their own cards.
@@ -295,7 +295,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 ### Progress tab
 
-- Header (no day buttons): "Week N of M" in the pinned bar (M is the plan’s length), a progress bar for N of M, a "Next milestone" line (personal plans), the adjustment card (personal plans, see Trend and adjustment), a headline from the on-track rule (see Calculations), and pills for days logged and workouts done.
+- Header (no day buttons): "Week N of M" in the pinned bar (M is the plan’s length; before Day 1, today’s countdown such as "6 days to go"), a progress bar for N of M (empty before Day 1), a "Next milestone" line (personal plans), the adjustment card (personal plans, see Trend and adjustment), a headline from the on-track rule (see Calculations), and pills for days logged and workouts done.
 - Stat tiles: start (first weigh-in), 7-day average today, lost (or gained) and to go, in kg. After a week without weighing in they keep the average from the last weigh-in. "·" where there’s no data yet. A gain shows only once it reaches 0.1 kg.
 - Weight trend card: a Swift Charts chart of daily weigh-ins (grey points), the 7-day average (violet line) and the goal weight (dashed green rule). The x-axis spans at least the first 4 weeks.
 - Week by week card: a horizontally scrollable table: average weight, change from the previous week (green when down), average kcal and protein (only days with food logged), lifting sessions marked done out of 4, average steps, and the last waist reading that week.
