@@ -79,6 +79,16 @@ struct DayTrainingTests {
         #expect(d.workout.sets["gsq"] != nil)
     }
 
+    @Test func swapShowsOnTodayForAPlanSlot() {
+        let e = legacy.session("lowerA").exercises[0]
+        #expect(DayTraining.canSwap(e, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: legacy))
+        #expect(!DayTraining.canSwap(e, sessionKey: "lowerA", dayKey: "2027-01-03", today: "2027-01-04", plan: legacy))
+        var noSlot = e
+        noSlot.slot = nil
+        #expect(!DayTraining.canSwap(noSlot, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: legacy))
+        #expect(!DayTraining.canSwap(e, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: People.planB()))
+    }
+
     @Test func restampLeavesASessionTheNewPlanLacks() {
         let today = DayTraining.stamped(day("2027-01-05") { $0.workout.done = true }, plan: legacy)   // Tuesday, upperA
         #expect(DayTraining.restamped(today, plan: People.planB()) == today)

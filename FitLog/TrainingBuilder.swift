@@ -92,6 +92,13 @@ nonisolated enum TrainingBuilder {
         return result
     }
 
+    /// The slot as the session would show it with `exerciseId` swapped in (nil: the suggested exercise), for the
+    /// Swap sheet's rows. nil when the session has no such slot.
+    static func preview(_ plan: TrainingPlan, sessionKey: String, slotId: String, to exerciseId: String?) -> Exercise? {
+        session(sessionKey, in: swapped(plan, sessionKey: sessionKey, slotId: slotId, to: exerciseId))
+            .exercises.first { $0.slot == slotId }
+    }
+
     /// Keys on the 2nd and 4th training days of the week, in week order.
     static func intervalSessions(_ plan: TrainingPlan) -> [String] {
         let lifts = plan.week.filter { TrainingTemplates.kind($0) == .lift }

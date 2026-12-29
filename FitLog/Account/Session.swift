@@ -508,19 +508,42 @@ final class Session: ObservableObject {
         await savePlan { $0.withNumbers(numbers) }
     }
 
-    /// Start a new plan from the Account screen: the questions prefilled with this plan's answers (none for a
-    /// legacy plan) from About you, a Monday from this week to 4 weeks ahead, and the log's latest weight.
+    /// Swap on an exercise: the slot's choice goes into the training of the plan in use at the time of the save
+    /// (nil or the suggested exercise clears it). A plan that no longer has the slot, downloaded while the sheet
+    /// was open, stays as it is. A legacy plan stays legacy and keeps its training from now on.
+    func swapExercise(sessionKey: String, slotId: String, to exerciseId: String?) async {
+        await savePlan { plan in
+            let training = plan.trainingPlan
+            guard DayTraining.plannedSlot(training, sessionKey: sessionKey, slotId: slotId) != nil else { return plan }
+            var swapped = plan
+            swapped.training = TrainingBuilder.swapped(training, sessionKey: sessionKey, slotId: slotId, to: exerciseId)
+            return swapped
+        }
+    }
+
+    /// Change training: the week built again from the new answers, keeping the plan's numbers and timeline.
+    /// Swaps don't carry over (see `PersonalPlan.withTraining`).
+    func changeTraining(_ answers: TrainingAnswers) async {
+        await savePlan { $0.withTraining(answers) }
+    }
+
+    /// Start a new plan from the Account screen: the questions prefilled with this plan's answers (for a legacy
+    /// plan, only the training answers of a training it has stored) from About you, a Monday from this week to
+    /// 4 weeks ahead, and the log's latest weight.
     func newPlanStart() -> SetupStart {
         let today = deps.today()
         let hint = store?.latestAvg(asOf: today)
         var draft = SetupDraft()
-        if let answers = currentPlan.setup?.answers {
+        let plan = currentPlan
+        if let answers = plan.setup?.answers {
             draft.about = answers.about
             // About you prefers the draft's weight, so the old plan's weight gives way to the latest one here.
             if let latest = SetupFlowRules.roundedWeight(hint) { draft.about?.weightKg = latest }
             draft.goalWeight = answers.goalWeight
             draft.training = answers.training
             draft.food = answers.food
+        } else {
+            draft.training = plan.training?.answers
         }
         return SetupStart(draft: draft,
                           startChoices: PlanNumbers.newPlanStartChoices(today: today),

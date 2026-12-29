@@ -1,12 +1,19 @@
 import SwiftUI
 
 /// Setup’s training questions: days and weekdays, minutes, equipment, experience and sore spots.
+/// Change training on the Account plan sheet shows it too, with its own button title and caption.
 struct TrainingQuestionsView: View {
+    let buttonTitle: String
+    /// Small text above the button; nil in setup.
+    let caption: String?
     let onContinue: (TrainingAnswers) -> Void
     @State private var training: TrainingAnswers
 
     /// A new draft starts at 3 days, 60 minutes, a basic gym and new to lifting.
-    init(training: TrainingAnswers?, onContinue: @escaping (TrainingAnswers) -> Void) {
+    init(training: TrainingAnswers?, buttonTitle: String = "Continue", caption: String? = nil,
+         onContinue: @escaping (TrainingAnswers) -> Void) {
+        self.buttonTitle = buttonTitle
+        self.caption = caption
         self.onContinue = onContinue
         _training = State(initialValue: training ?? .defaults)
     }
@@ -80,7 +87,12 @@ struct TrainingQuestionsView: View {
                 }
                 .card()
 
-                SetupButton("Continue", enabled: daysRight) {
+                if let caption {
+                    QuestionCaption(caption)
+                        .padding(.horizontal, 2)
+                }
+
+                SetupButton(buttonTitle, enabled: daysRight) {
                     if daysRight { onContinue(training) }
                 }
             }

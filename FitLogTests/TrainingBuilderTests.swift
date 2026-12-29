@@ -132,6 +132,17 @@ struct TrainingBuilderTests {
         #expect(back == TrainingBuilder.build(.legacy))
     }
 
+    @Test func swapPreviewShowsWhatTheCardWouldShow() {
+        let plan = TrainingBuilder.build(.legacy)
+        #expect(TrainingBuilder.preview(plan, sessionKey: "lowerA", slotId: "lowerA-3", to: "bwlunge")?.reps == "8 each leg")
+        #expect(TrainingBuilder.preview(plan, sessionKey: "lowerA", slotId: "lowerA-6", to: "sideplank")?.reps == "20-30 sec each side")
+        #expect(TrainingBuilder.preview(plan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")?.reps == "8-10")
+        let swapped = TrainingBuilder.swapped(plan, sessionKey: "lowerA", slotId: "lowerA-6", to: "sideplank")
+        let suggested = TrainingBuilder.preview(swapped, sessionKey: "lowerA", slotId: "lowerA-6", to: nil)
+        #expect(suggested?.id == "deadbug" && suggested?.reps == "8 each side")
+        #expect(TrainingBuilder.preview(plan, sessionKey: "lowerA", slotId: "lowerA-9", to: "legpress") == nil)
+    }
+
     @Test func supersetRestNamesThePartner() {
         let plan = TrainingBuilder.build(.legacy)
         #expect(TrainingBuilder.session("upperA", in: plan).exercises[5].rest == "Superset with the curl")

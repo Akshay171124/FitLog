@@ -7,13 +7,14 @@ nonisolated struct NewPlanRun: Identifiable, Sendable {
     let start: SetupStart
 }
 
-/// Account, then Your plan: the plan at a glance, Adjust numbers and Start a new plan.
+/// Account, then Your plan: the plan at a glance, Adjust numbers, Change training and Start a new plan.
 struct PlanSheet: View {
     @EnvironmentObject private var session: Session
     /// Watched so the sheet redraws after a plan change: `Session.savePlan` ends with `Store.refreshAll`.
     @EnvironmentObject private var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var adjusting = false
+    @State private var changingTraining = false
     /// Start a new plan while its questions are open. The cover shows exactly while this is set.
     @State private var newPlan: NewPlanRun?
     /// True while a new plan saves, so Cancel can’t close the questions under it.
@@ -27,6 +28,7 @@ struct PlanSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     PlanSummaryCards(plan: session.currentPlan)
                     actionButton("Adjust numbers") { adjusting = true }
+                    actionButton("Change training") { changingTraining = true }
                     actionButton("Start a new plan") {
                         newPlan = NewPlanRun(start: session.newPlanStart())
                     }
@@ -48,6 +50,13 @@ struct PlanSheet: View {
                             onCancel: { adjusting = false }) { numbers in
                 await session.saveNumbers(numbers)
                 adjusting = false
+            }
+        }
+        .fullScreenCover(isPresented: $changingTraining) {
+            ChangeTrainingView(training: session.currentPlan.trainingAnswers,
+                               onCancel: { changingTraining = false }) { answers in
+                await session.changeTraining(answers)
+                changingTraining = false
             }
         }
         // The item form hands the content its run, so the flow never opens without a start.

@@ -113,6 +113,26 @@ enum DayTraining {
         return push && TrainingBuilder.intervalSessions(training).contains(sessionKey) ? .intervals : .zone2
     }
 
+    // MARK: Swap
+
+    /// Swap shows on today or later, for an exercise with a slot that the plan's session still has.
+    static func canSwap(_ exercise: Exercise, sessionKey: String, dayKey: String, today: String, plan: PersonalPlan) -> Bool {
+        canSwap(exercise, sessionKey: sessionKey, dayKey: dayKey, today: today, training: plan.trainingPlan)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a view reads it once.
+    static func canSwap(_ exercise: Exercise, sessionKey: String, dayKey: String, today: String,
+                        training: TrainingPlan) -> Bool {
+        guard dayKey >= today, let slotId = exercise.slot else { return false }
+        return plannedSlot(training, sessionKey: sessionKey, slotId: slotId) != nil
+    }
+
+    /// The slot as the training stores it. Unlike `TrainingBuilder.session`, never builds a session the
+    /// training lacks, so a 2-day plan has no Lower A slots.
+    static func plannedSlot(_ training: TrainingPlan, sessionKey: String, slotId: String) -> PlannedSlot? {
+        training.sessions.first { $0.key == sessionKey }?.slots.first { $0.id == slotId }
+    }
+
     /// The week's entry for the day's weekday. Reads `training.week`, like `plan.plannedSession`, without
     /// rebuilding the training on each call.
     static func plannedSession(_ dayKey: String, training: TrainingPlan) -> String {

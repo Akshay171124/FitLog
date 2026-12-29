@@ -687,6 +687,64 @@ struct SessionTests {
         #expect(env.planBox.current.setup == downloaded.setup)
     }
 
+    // MARK: Swap and Change training
+
+    @Test func swapSavesTheChoiceAndFreezesFirst() async throws {
+        let (env, session, store) = try await legacySessionWithAnUnrecordedDay()
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        #expect(session.currentPlan.session("lowerA").exercises[0].id == "legpress")
+        #expect(session.currentPlan.isLegacy)
+        // The past day was frozen with the plan from before the swap.
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(record.first?.id == "gsq")
+        let training = try #require(session.currentPlan.training)
+        #expect(env.remote("u1").profile?.training == training)
+        #expect(env.files("u1").readProfile()?.training == training)
+    }
+
+    @Test func useTheSuggestedExerciseClearsTheSwap() async throws {
+        let (_, session, _) = try await legacySessionWithAnUnrecordedDay()
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: nil)
+        #expect(session.currentPlan.trainingPlan == TrainingBuilder.build(.legacy))
+    }
+
+    @Test func swapForASlotThePlanNoLongerHasChangesNothing() async throws {
+        let (_, session, _) = try await legacySessionWithAnUnrecordedDay()
+        // Another phone moved the plan to three full-body days while the Swap sheet was open here.
+        await session.changeTraining(People.training(days: 3))
+        let before = session.currentPlan
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        #expect(session.currentPlan == before)
+        #expect(!(session.currentPlan.training?.sessions.contains { $0.key == "lowerA" } ?? true))
+    }
+
+    @Test func changeTrainingRebuildsTrainingOnly() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.savePlan(People.planA(start: "2027-03-08"))
+        let before = session.currentPlan
+        await session.changeTraining(People.training(days: 3))
+        let after = session.currentPlan
+        #expect(after.numbers == before.numbers)
+        #expect(after.numbers.startKey == "2027-03-08")
+        #expect(after.setup?.timeline == before.setup?.timeline)
+        #expect(after.setup?.answers.training == People.training(days: 3))
+        #expect(after.trainingPlan.week.filter { TrainingTemplates.kind($0) == .lift }.count == 3)
+        #expect(env.remote("u1").profile?.training == after.training)
+    }
+
+    @Test func newPlanStartPrefillsALegacyPlansTraining() async throws {
+        let (_, session, _) = try await legacySessionWithAnUnrecordedDay()
+        await session.changeTraining(People.training(days: 3))
+        #expect(session.currentPlan.isLegacy)
+        let training = try #require(session.currentPlan.training)
+        let draft = session.newPlanStart().draft
+        #expect(draft.training == training.answers)
+        #expect(draft.about == nil && draft.goalWeight == nil && draft.food == nil)
+    }
+
     /// A ready session on the cached legacy plan (`accountPlan`), its launch sync done offline, with a past Monday
     /// from the server that has a set and no record. Then the remote comes online serving `served`, saved later.
     private func legacySessionThenDownload(_ served: PersonalPlan) async throws -> (Env, Session, Store) {

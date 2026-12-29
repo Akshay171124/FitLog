@@ -145,6 +145,7 @@ struct TrainingSection: View {
         let choices = DayTraining.sessionChoices(training, current: shown.sessionKey)
         let finisher = DayTraining.finisher(plan, sessionKey: shown.sessionKey, dayKey: key, training: training)
         let items = ExerciseItem.items(shown.exercises)
+        let today = DayKit.today
         let firstOpen = items.first { item in
             !Stats.isExerciseDone(day, exercise: item.shown.exercise, planned: item.shown.setCount)
         }?.id
@@ -177,7 +178,8 @@ struct TrainingSection: View {
                         key: key,
                         exercise: item.shown.exercise,
                         setCount: item.shown.setCount,
-                        highlight: item.id == firstOpen
+                        highlight: item.id == firstOpen,
+                        swap: swapTarget(item.shown.exercise, today: today)
                     )
                 }
                 if let finisher {
@@ -245,6 +247,14 @@ struct TrainingSection: View {
         }
     }
 
+    /// What the card's Swap button changes, or nil to hide it (see `DayTraining.canSwap`).
+    private func swapTarget(_ exercise: Exercise, today: String) -> SwapTarget? {
+        guard let slot = exercise.slot,
+              DayTraining.canSwap(exercise, sessionKey: shown.sessionKey, dayKey: key, today: today, training: training)
+        else { return nil }
+        return SwapTarget(training: training, sessionKey: shown.sessionKey, slotId: slot)
+    }
+
     /// The only place the view writes `workout.session`. A new session clears the day's record, so the
     /// next stamp (right away when the day has training data) records the new session.
     private func sessionPicker(_ selected: String, choices: [String]) -> some View {
@@ -270,7 +280,18 @@ struct ExerciseCard: View {
     let key: String
     let exercise: Exercise
     let setCount: Int
-    var highlight: Bool = false
+    let highlight: Bool
+    /// The slot the Swap button changes; nil hides the button.
+    let swap: SwapTarget?
+    @State private var swapping = false
+
+    init(key: String, exercise: Exercise, setCount: Int, highlight: Bool = false, swap: SwapTarget? = nil) {
+        self.key = key
+        self.exercise = exercise
+        self.setCount = setCount
+        self.highlight = highlight
+        self.swap = swap
+    }
 
     var body: some View {
         let logged = store.day(key).workout.sets[exercise.id] ?? []
@@ -280,6 +301,19 @@ struct ExerciseCard: View {
                 Text(exercise.name).font(.headline)
                 GuideButton(id: exercise.id, name: exercise.name)
                 Spacer()
+                if swap != nil {
+                    Button { swapping = true } label: {
+                        Label("Swap", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(TabTheme.training.accentText.color)
+                            .frame(minHeight: 32)
+                            .padding(.horizontal, 6)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .accessibilityLabel("Swap \(exercise.name)")
+                }
                 Text("\(setCount) × \(exercise.reps)")
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(TabTheme.training.accentText.color)
@@ -311,6 +345,11 @@ struct ExerciseCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+            }
+        }
+        .sheet(isPresented: $swapping) {
+            if let swap {
+                SwapSheet(target: swap)
             }
         }
     }
