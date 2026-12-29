@@ -79,13 +79,16 @@ struct NumberField: View {
 
 struct TextInput: View {
     let placeholder: String
+    let limit: Int
     let onType: ((String) -> Void)?
     let commit: (String) -> Void
     @State private var text: String
 
-    /// `commit` gets the text cut to 80 characters (what is saved); `onType`, if set, gets it as typed.
-    init(_ placeholder: String, initial: String, onType: ((String) -> Void)? = nil, commit: @escaping (String) -> Void) {
+    /// `commit` gets the text cut to `limit` characters, 80 unless set (what is saved); `onType`, if set, gets it as typed.
+    init(_ placeholder: String, initial: String, limit: Int = 80, onType: ((String) -> Void)? = nil,
+         commit: @escaping (String) -> Void) {
         self.placeholder = placeholder
+        self.limit = limit
         self.onType = onType
         self.commit = commit
         _text = State(initialValue: initial)
@@ -96,7 +99,7 @@ struct TextInput: View {
             .insetField()
             .onChange(of: text) { _, newValue in
                 onType?(newValue)
-                commit(String(newValue.prefix(80)))
+                commit(String(newValue.prefix(limit)))
             }
     }
 }

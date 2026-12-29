@@ -5,15 +5,19 @@ import SwiftUI
 struct PlanNumbersView: View {
     let isNew: Bool
     let startChoices: [String]
+    /// The rows shown. A field left out keeps the value it opened with.
+    let fields: [PlanField]
     let onSave: (PlanNumbers) async -> Void
     let onCancel: (() -> Void)?
     @State private var numbers: PlanNumbers
     @State private var entered: [PlanField: Double?] = [:]
     @State private var saving = false
 
-    init(draft: PlanDraft, onCancel: (() -> Void)? = nil, onSave: @escaping (PlanNumbers) async -> Void) {
+    init(draft: PlanDraft, fields: [PlanField] = PlanField.allCases, onCancel: (() -> Void)? = nil,
+         onSave: @escaping (PlanNumbers) async -> Void) {
         self.isNew = draft.isNew
         self.startChoices = draft.startChoices
+        self.fields = fields
         self.onSave = onSave
         self.onCancel = onCancel
         _numbers = State(initialValue: draft.numbers)
@@ -22,7 +26,7 @@ struct PlanNumbersView: View {
     var body: some View {
         NavigationStack {
             form
-                .navigationTitle("Your plan")
+                .navigationTitle(isNew ? "Your plan" : "Adjust your plan")
                 .navigationBarTitleDisplayMode(.large)
         }
     }
@@ -32,7 +36,7 @@ struct PlanNumbersView: View {
             VStack(alignment: .leading, spacing: 12) {
                 startCard
                 VStack(spacing: 12) {
-                    ForEach(PlanField.allCases, id: \.self) { field in
+                    ForEach(fields, id: \.self) { field in
                         row(field)
                     }
                 }

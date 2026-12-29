@@ -70,11 +70,7 @@ struct AccountView: View {
                 editingPlan = false
             }
         }
-        .alert("Some changes haven’t reached your account yet. Sign out anyway and lose them on this phone?",
-               isPresented: $confirmUnsent) {
-            Button("Sign out", role: .destructive) { signOut(force: true) }
-            Button("Cancel", role: .cancel) {}
-        }
+        .unsentChangesAlert(isPresented: $confirmUnsent) { signOut(force: true) }
         .alert(deleteText, isPresented: $confirmDelete) {
             Button("Delete account", role: .destructive) { deleteAccount() }
             Button("Cancel", role: .cancel) {}
@@ -134,7 +130,7 @@ struct AccountView: View {
             switch result {
             case .done: break
             case .unsentChanges: confirmUnsent = true
-            case .failed: message = "Couldn’t sign out. Try again."
+            case .failed: message = SignOutText.failed
             }
         }
     }
@@ -148,6 +144,23 @@ struct AccountView: View {
             }
             working = false
             if result == .failed { message = "Couldn’t delete your account. Try again." }
+        }
+    }
+}
+
+/// The sign-out failure line, shared by the Account screen and setup’s Sign out.
+enum SignOutText {
+    static let failed = "Couldn’t sign out. Try again."
+}
+
+extension View {
+    /// Asks before a sign-out that would lose changes not yet in the account.
+    /// Shared by the Account screen and setup’s Sign out, so both ask the same way.
+    func unsentChangesAlert(isPresented: Binding<Bool>, signOut: @escaping @MainActor () -> Void) -> some View {
+        alert("Some changes haven’t reached your account yet. Sign out anyway and lose them on this phone?",
+              isPresented: isPresented) {
+            Button("Sign out", role: .destructive, action: signOut)
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
