@@ -70,6 +70,22 @@ nonisolated enum MealDisplay {
         }
     }
 
+    /// The plan's slots, plus each slot the day logged that the plan no longer has (a snack after the snack was
+    /// dropped), so a past day still shows what it counts. Such a slot has no options: it shows its logged row,
+    /// Something else or Skipped. The owner's legacy days use only breakfast, lunch and dinner, which every plan has.
+    static func slots(_ plan: PersonalPlan, day: DayLog) -> [ShownMealSlot] {
+        var shown = slots(plan)
+        let rank = { (id: String) in MealSlots.ids.firstIndex(of: id) ?? MealSlots.ids.count }
+        for id in MealSlots.ids where !shown.contains(where: { $0.id == id }) {
+            guard let opt = day.meals[id]?.opt, !opt.isEmpty else { continue }
+            let dropped = ShownMealSlot(id: id, label: MealSlots.label(id), options: [], wanted: 0,
+                                        replacing: false, failed: false, isPersonal: true)
+            let at = shown.firstIndex { rank($0.id) > rank(id) } ?? shown.endIndex
+            shown.insert(dropped, at: at)
+        }
+        return shown
+    }
+
     /// The option the day's entry points at, if one is still on offer.
     static func chosenIndex(_ entry: MealEntry, in slot: ShownMealSlot) -> Int? {
         if let snapshot = entry.meal {

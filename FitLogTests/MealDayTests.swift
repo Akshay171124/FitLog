@@ -84,6 +84,47 @@ struct MealDayTests {
         #expect(MealDisplay.loggedRow(moved, in: slot) == nil)
     }
 
+    @Test func aDroppedSnackStillShowsItsRow() throws {
+        let plan = personal(mealPlan(snack: false))
+        let chana = MealSnapshot(id: "s1", name: "Chana", kcal: 200, p: 12, c: 25, f: 5)
+        var day = DayLog(date: "2027-01-05")
+        day.meals["snack"] = MealEntry(opt: "A", portion: 1, custom: nil, meal: chana)
+        let slots = MealDisplay.slots(plan, day: day)
+        #expect(slots.map(\.id) == ["breakfast", "lunch", "snack", "dinner"])
+        let snack = try #require(slots.first { $0.id == "snack" })
+        #expect(snack.label == "Snack")
+        #expect(snack.options.isEmpty && snack.isPersonal && snack.wanted == 0 && !snack.failed && !snack.replacing)
+        #expect(MealDisplay.loggedRow(day.meal("snack"), in: snack) == chana)
+        #expect(MealDisplay.chosenIndex(day.meal("snack"), in: snack) == nil)
+    }
+
+    @Test func aDroppedSlotLoggedAsSomethingElseOrSkippedStillShows() {
+        let plan = personal(mealPlan(snack: false))
+        for opt in ["other", "skip"] {
+            var day = DayLog(date: "2027-01-05")
+            day.meals["snack"] = MealEntry(opt: opt, portion: 1, custom: CustomMeal(name: "Fruit", kcal: 90, p: nil, c: nil, f: nil))
+            #expect(MealDisplay.slots(plan, day: day).map(\.id) == ["breakfast", "lunch", "snack", "dinner"], "\(opt)")
+        }
+    }
+
+    @Test func onlyAChosenKnownSlotIsAdded() {
+        let plan = personal(mealPlan(snack: false))
+        let ids = MealDisplay.slots(plan).map(\.id)
+        var day = DayLog(date: "2027-01-05")
+        day.meals["brunch"] = MealEntry(opt: "A", portion: 1)
+        day.meals["snack"] = MealEntry(opt: nil, portion: 1)
+        #expect(MealDisplay.slots(plan, day: day).map(\.id) == ids)
+        day.meals["snack"] = MealEntry(opt: "", portion: 1)
+        #expect(MealDisplay.slots(plan, day: day).map(\.id) == ids)
+        // A slot the plan has is never added twice.
+        day.meals["lunch"] = MealEntry(opt: "B", portion: 1)
+        #expect(MealDisplay.slots(plan, day: day).map(\.id) == ids)
+        // The owner's legacy days have only the three slots the legacy table always has.
+        var legacyDay = DayLog(date: "2027-01-05")
+        for id in ["breakfast", "lunch", "dinner"] { legacyDay.meals[id] = MealEntry(opt: "A", portion: 1) }
+        #expect(MealDisplay.slots(People.legacy(), day: legacyDay) == MealDisplay.slots(People.legacy()))
+    }
+
     @Test func anOldDayOnAPersonalPlanShowsTheLegacyRow() throws {
         let slots = MealDisplay.slots(personal(mealPlan()))
         let breakfast = try #require(slots.first { $0.id == "breakfast" })

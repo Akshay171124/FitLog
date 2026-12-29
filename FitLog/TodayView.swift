@@ -116,7 +116,7 @@ struct FoodTab: View {
                                onKeep: { await session.keepMealsForTarget() })
             }
             SummaryCard(key: key)
-            ForEach(MealDisplay.slots(Plan.current)) { slot in
+            ForEach(MealDisplay.slots(Plan.current, day: store.day(key))) { slot in
                 MealRow(key: key, slot: slot)
             }
             ExtrasSection(key: key)
