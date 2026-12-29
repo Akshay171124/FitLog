@@ -38,7 +38,7 @@ While the status is Testing, Google’s sheet shows "Google hasn’t verified th
 
 While the status is Testing, only listed test users can sign in. To let someone else use the app, open the same screen, go to Audience, then Test users, choose Add users and enter their Google email address. They can sign in straight away. Remove them the same way. Testing mode allows up to 100 test users.
 
-**Your plan numbers go into every build you make.** The eight plan keys in `Config/Personal.xcconfig` (`FITLOG_KCAL`, `FITLOG_PROTEIN`, `FITLOG_CARBS`, `FITLOG_FAT`, `FITLOG_GOAL_WEIGHT`, `FITLOG_DIET_BREAK_KCAL`, `FITLOG_REDUCED_KCAL` and `FITLOG_REDUCED_KCAL_WEIGHT`) are copied into the app and prefill a new account’s Your plan screen. So before you build for a tester’s iPhone, leave all eight empty in `Config/Personal.xcconfig` (keep the three Firebase values), then run `xcodegen generate` and build. The tester’s plan screen then starts from neutral placeholders. Once your own plan is saved in your account, the empty keys don’t change it; put them back afterwards if you want them as your prefill. Better still, have testers wait for part 2, which asks each person setup questions and removes the build prefill.
+A build for a tester’s iPhone needs only the signing values and the three Firebase values in `Config/Personal.xcconfig`. There are no plan numbers to blank: the app no longer reads any from the build, and each person sets their own plan after signing in.
 
 ## 4. Create the Firestore database
 

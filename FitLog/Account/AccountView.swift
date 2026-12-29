@@ -63,10 +63,10 @@ struct AccountView: View {
         }
         .sheet(isPresented: $editingPlan) {
             PlanNumbersView(
-                draft: PlanDraft(numbers: session.currentPlan, startChoices: [], isNew: false),
+                draft: PlanDraft(numbers: session.currentPlan.numbers, startChoices: [], isNew: false),
                 onCancel: { editingPlan = false }
             ) { numbers in
-                await session.savePlan(numbers)
+                await session.savePlan(PersonalPlan(numbers: numbers, setup: session.currentPlan.setup))
                 editingPlan = false
             }
         }

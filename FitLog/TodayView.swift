@@ -102,7 +102,7 @@ struct FoodTab: View {
         let logged = store.daysLogged(through: key)
         DayScreen(key: $key, tab: .food, headline: "Day \(DayKit.dayNumber(key)). Fuel up!") {
             Pill("🔥 \(logged) \(logged == 1 ? "day" : "days") logged", tab: .food)
-            Pill("Week \(week) · \(Copy.phaseName(week))", tab: .food)
+            Pill("Week \(week) · \(Copy.phaseName(DayKit.phase(week)))", tab: .food)
         } content: {
             SummaryCard(key: key)
             ForEach(mealSlots) { slot in

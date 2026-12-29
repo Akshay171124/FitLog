@@ -26,24 +26,6 @@ struct StatsTests {
         #expect(DayKit.plannedSession("2027-01-03") == "rest")
     }
 
-    // Personal plan numbers come from the build (Config/Personal.xcconfig), never from the repo.
-    @Test func planSettingReadsBuildValues() {
-        #expect(PlanSetting.parse("1234", default: 2000, range: 1000...5000) == 1234)
-        #expect(PlanSetting.parse(" 72.5 ", default: 70, range: 30...250) == 72.5)
-        #expect(PlanSetting.parse(nil, default: 2000, range: 1000...5000) == 2000)
-        #expect(PlanSetting.parse("", default: 2000, range: 1000...5000) == 2000)               // not set
-        #expect(PlanSetting.parse("$(FITLOG_KCAL)", default: 2000, range: 1000...5000) == 2000)
-        #expect(PlanSetting.parse("99999", default: 2000, range: 1000...5000) == 2000)          // out of range
-        #expect(PlanSetting.parse("nan", default: 2000, range: 1000...5000) == 2000)
-    }
-
-    @Test func planKeysAreInTheAppInfo() {
-        #expect(PlanSetting.keys.count == 8)
-        for key in PlanSetting.keys {
-            #expect(Bundle.main.object(forInfoDictionaryKey: key) is String, "\(key)")
-        }
-    }
-
     @Test func daysLoggedCountsOnlyDaysWithAMeal() {
         let days = log([
             day("2026-12-27", meal: "A"),   // before Day 1
@@ -133,9 +115,19 @@ struct StatsTests {
         #expect(Copy.trendHeadline(.ahead) == "Ahead of plan. Make sure you eat enough.")
     }
 
+    @Test func setCountsByPhase() {
+        #expect(DayKit.setCount(3, index: 0, phase: .learn) == 2)
+        #expect(DayKit.setCount(3, index: 0, phase: .deload) == 2)
+        #expect(DayKit.setCount(4, index: 1, phase: .deload) == 2)
+        #expect(DayKit.setCount(1, index: 0, phase: .deload) == 1)
+        #expect(DayKit.setCount(3, index: 0, phase: .push) == 4)
+        #expect(DayKit.setCount(3, index: 1, phase: .push) == 3)
+        #expect(DayKit.setCount(3, index: 0, phase: .build) == 3)
+    }
+
     @Test func phaseNames() {
         let expected = [1: "Learn", 2: "Learn", 3: "Build", 12: "Build", 13: "Deload", 14: "Push", 26: "Push"]
-        for (week, name) in expected { #expect(Copy.phaseName(week) == name, "week \(week)") }
+        for (week, name) in expected { #expect(Copy.phaseName(PhaseRules.legacy.phase(week)) == name, "week \(week)") }
     }
 
     @Test func shortMealNames() {

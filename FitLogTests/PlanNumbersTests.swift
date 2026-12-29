@@ -29,13 +29,13 @@ struct PlanNumbersTests {
     }
 
     @Test func boxReturnsWhatWasSetAndSanitizes() {
-        let box = PlanBox(.placeholders)
+        let box = PlanBox(.signedOut)
         var p = PlanNumbers.placeholders
         p.kcal = 1800
         p.fat = -5
-        box.set(p)
-        #expect(box.current.kcal == 1800)
-        #expect(box.current.fat == 65)
+        box.set(.legacy(p))
+        #expect(box.current.numbers.kcal == 1800)
+        #expect(box.current.numbers.fat == 65)
     }
 
     @Test func startChoicesAreMondaysWithinFourWeeks() {
@@ -57,8 +57,9 @@ struct PlanNumbersTests {
         #expect(!DayKit.isValidKey("2037-01-01"))
     }
 
-    @Test func buildValuesAreTheActivePlanAtLaunch() {
-        #expect(ActivePlan.shared.current == PlanNumbers.fromBuild(startKey: "2026-12-28"))
-        #expect(Plan.kcal == ActivePlan.shared.current.kcal)
+    @Test func signedOutPlanIsTheLegacyPlaceholders() {
+        #expect(ActivePlan.shared.current == .signedOut)
+        #expect(Plan.kcal == PlanNumbers.placeholders.kcal)
+        #expect(Plan.weeks == 26 && Plan.phases == .legacy)
     }
 }

@@ -68,7 +68,7 @@ struct ScreenForPhase: View {
             SignInView(phase: session.phase)
         case .needsPlan(let draft):
             PlanNumbersView(draft: draft) { numbers in
-                await session.savePlan(numbers)
+                await session.savePlan(.legacy(numbers))
             }
         case .ready:
             if let store = session.store, let sync = session.sync {

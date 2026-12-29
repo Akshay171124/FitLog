@@ -171,7 +171,7 @@ final class Store: ObservableObject {
     func latestAvg(asOf key: String) -> Double? { Stats.latestAvg(days, asOf: key) }
 
     func kcalTarget(_ key: String) -> (value: Double, note: String?) {
-        if DayKit.week(key) == 13 {
+        if DayKit.phase(DayKit.week(key)) == .deload {
             return (Plan.dietBreakKcal, "Diet-break week: eat at maintenance, about \(fmt(Plan.dietBreakKcal)) kcal.")
         }
         if let a = rollingAvg(key), a <= Plan.reducedKcalWeight {

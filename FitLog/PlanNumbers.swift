@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// One plan field. Its range is the one the build settings and the account values must stay inside.
+/// One plan field. Its range is the one the account values must stay inside.
 nonisolated enum PlanField: String, CaseIterable, Sendable {
     case kcal, protein, carbs, fat, goalWeight, dietBreakKcal, reducedKcal, reducedKcalWeight
 
@@ -25,7 +25,7 @@ nonisolated enum PlanField: String, CaseIterable, Sendable {
         case .carbs: return "Carbs"
         case .fat: return "Fat"
         case .goalWeight: return "Goal weight"
-        case .dietBreakKcal: return "Diet-break calories (week 13)"
+        case .dietBreakKcal: return "Diet-break calories"
         case .reducedKcal: return "Reduced calories"
         case .reducedKcalWeight: return "Switch to reduced calories at"
         }
@@ -37,20 +37,6 @@ nonisolated enum PlanField: String, CaseIterable, Sendable {
         case .protein, .carbs, .fat: return "g"
         case .goalWeight: return "kg"
         case .reducedKcalWeight: return "kg, 7-day average"
-        }
-    }
-
-    /// The Info.plist key the build uses for this field.
-    fileprivate var buildKey: String {
-        switch self {
-        case .kcal: return "FitLogKcal"
-        case .protein: return "FitLogProtein"
-        case .carbs: return "FitLogCarbs"
-        case .fat: return "FitLogFat"
-        case .goalWeight: return "FitLogGoalWeight"
-        case .dietBreakKcal: return "FitLogDietBreakKcal"
-        case .reducedKcal: return "FitLogReducedKcal"
-        case .reducedKcalWeight: return "FitLogReducedKcalWeight"
         }
     }
 }
@@ -65,15 +51,6 @@ nonisolated struct PlanNumbers: Codable, Equatable, Sendable {
     static let placeholders = PlanNumbers(
         startKey: originalStartKey, kcal: 2000, protein: 120, carbs: 250, fat: 65,
         goalWeight: 70, dietBreakKcal: 2500, reducedKcal: 1900, reducedKcalWeight: 73)
-
-    static func fromBuild(startKey: String) -> PlanNumbers {
-        var p = placeholders
-        p.startKey = startKey
-        for f in PlanField.allCases {
-            p[f] = PlanSetting.number(f.buildKey, default: placeholders[f], range: f.range)
-        }
-        return p
-    }
 
     subscript(field: PlanField) -> Double {
         get {
@@ -170,21 +147,21 @@ nonisolated struct PlanNumbers: Codable, Equatable, Sendable {
 
 /// A lock-protected holder, so the plan can change while any code reads it.
 nonisolated final class PlanBox: Sendable {
-    private let lock: OSAllocatedUnfairLock<PlanNumbers>
+    private let lock: OSAllocatedUnfairLock<PersonalPlan>
 
-    init(_ initial: PlanNumbers) {
+    init(_ initial: PersonalPlan) {
         lock = OSAllocatedUnfairLock(initialState: initial)
     }
 
-    var current: PlanNumbers { lock.withLock { $0 } }
+    var current: PersonalPlan { lock.withLock { $0 } }
 
-    func set(_ numbers: PlanNumbers) {
-        let clean = numbers.sanitized()
+    func set(_ plan: PersonalPlan) {
+        let clean = plan.sanitized()
         lock.withLock { $0 = clean }
     }
 }
 
-/// The plan every screen reads. Starts from the build values.
+/// The plan every screen reads. Starts signed out, as the legacy plan with neutral numbers.
 nonisolated enum ActivePlan {
-    static let shared = PlanBox(.fromBuild(startKey: PlanNumbers.originalStartKey))
+    static let shared = PlanBox(.signedOut)
 }

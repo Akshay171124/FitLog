@@ -57,10 +57,10 @@ enum Stats {
     static func exercisesDone(_ day: DayLog) -> (done: Int, total: Int) {
         let session = sessionFor(day.workout.session ?? DayKit.plannedSession(day.date))
         guard session.kind == .lift else { return (0, 0) }
-        let week = DayKit.week(day.date)
+        let phase = DayKit.phase(DayKit.week(day.date))
         var done = 0
         for (i, ex) in session.exercises.enumerated() {
-            if isExerciseDone(day, exercise: ex, planned: DayKit.setCount(ex.sets, index: i, week: week)) {
+            if isExerciseDone(day, exercise: ex, planned: DayKit.setCount(ex.sets, index: i, phase: phase)) {
                 done += 1
             }
         }

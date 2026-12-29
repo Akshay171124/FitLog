@@ -163,8 +163,8 @@ final class Session: ObservableObject {
         self.deps = deps
     }
 
-    /// The plan numbers in use, for the screen that edits them.
-    var currentPlan: PlanNumbers { deps.planBox.current }
+    /// The plan in use, for the screen that edits them.
+    var currentPlan: PersonalPlan { deps.planBox.current }
 
     /// True when a log kept from before sign-in (`daily-log-before-sign-in*.json`) is on this phone.
     /// The app never deletes it.
@@ -203,7 +203,7 @@ final class Session: ObservableObject {
         }
         let (_, sync, _) = open(files, session: stored, idToken: nil)
         if let profile = files.readProfile() {
-            deps.planBox.set(profile.plan)
+            deps.planBox.set(profile.personalPlan)
             phase = .ready
         } else {
             // An adopted log keeps its original start date, as it did when the sign-in finished.
@@ -314,7 +314,7 @@ final class Session: ObservableObject {
         try AccountFiles(root: deps.accountsRoot, uid: user.uid).writeAccount(user)
         self.flow = nil
         if let profile = flow.profile {
-            deps.planBox.set(profile.plan)
+            deps.planBox.set(profile.personalPlan)
             phase = .ready
         } else {
             phase = .needsPlan(newDraft(adopted: flow.adopted))
@@ -377,7 +377,9 @@ final class Session: ObservableObject {
 
     private func newDraft(adopted: Bool) -> PlanDraft {
         let today = deps.today()
-        return PlanDraft(numbers: .fromBuild(startKey: PlanNumbers.defaultStart(today: today, adoptedLog: adopted)),
+        var numbers = PlanNumbers.placeholders
+        numbers.startKey = PlanNumbers.defaultStart(today: today, adoptedLog: adopted)
+        return PlanDraft(numbers: numbers,
                          startChoices: PlanNumbers.startChoices(today: today, adoptedLog: adopted),
                          isNew: true)
     }
@@ -435,19 +437,19 @@ final class Session: ObservableObject {
                 Logger(subsystem: "FitLog", category: "Session").error("Account folder not removed")
             }
         }
-        deps.planBox.set(.fromBuild(startKey: PlanNumbers.originalStartKey))
+        deps.planBox.set(.signedOut)
         phase = .signedOut(message)
     }
 
     // MARK: Plan
 
-    func savePlan(_ numbers: PlanNumbers) async {
+    func savePlan(_ plan: PersonalPlan) async {
         switch phase {
         case .ready, .needsPlan: break
         default: return
         }
         guard let sync, let files else { return }
-        deps.planBox.set(numbers)
+        deps.planBox.set(plan)
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
         store?.refreshAll()
         if case .needsPlan = phase { phase = .ready }

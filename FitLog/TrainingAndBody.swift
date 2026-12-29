@@ -28,7 +28,7 @@ struct TrainingTab: View {
             }
             Pill(steps, tab: .training)
         } content: {
-            Text("Week \(DayKit.week(key)). \(DayKit.phaseText(DayKit.week(key)))")
+            Text("Week \(DayKit.week(key)). \(DayKit.phaseText(DayKit.phase(DayKit.week(key))))")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText.color)
                 .padding(.horizontal, 2)
@@ -123,10 +123,11 @@ struct TrainingSection: View {
         let planned = DayKit.plannedSession(key)
         let current = sessionFor(day.workout.session ?? planned)
         let week = DayKit.week(key)
+        let phase = DayKit.phase(week)
         let intervals = week >= 14 && (current.key == "upperA" || current.key == "upperB")
         let items = items(for: current)
         let firstOpen = items.first { item in
-            !Stats.isExerciseDone(day, exercise: item.exercise, planned: DayKit.setCount(item.exercise.sets, index: item.index, week: week))
+            !Stats.isExerciseDone(day, exercise: item.exercise, planned: DayKit.setCount(item.exercise.sets, index: item.index, phase: phase))
         }?.id
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
@@ -156,7 +157,7 @@ struct TrainingSection: View {
                     ExerciseCard(
                         key: key,
                         exercise: item.exercise,
-                        setCount: DayKit.setCount(item.exercise.sets, index: item.index, week: week),
+                        setCount: DayKit.setCount(item.exercise.sets, index: item.index, phase: phase),
                         highlight: item.id == firstOpen
                     )
                 }

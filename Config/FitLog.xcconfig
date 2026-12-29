@@ -1,6 +1,6 @@
 // Build settings for the FitLog app target.
-// These placeholders are enough for the simulator. Personal values (signing and your
-// plan numbers) go in Personal.xcconfig, which git ignores; copy Personal.example.xcconfig.
+// These placeholders are enough for the simulator. Personal values (signing and the
+// Firebase values) go in Personal.xcconfig, which git ignores; copy Personal.example.xcconfig.
 PRODUCT_BUNDLE_IDENTIFIER = com.yourname.fitlog
 DEVELOPMENT_TEAM =
 #include? "Personal.xcconfig"

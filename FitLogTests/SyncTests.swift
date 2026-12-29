@@ -184,7 +184,7 @@ struct SyncEngineTests {
         try await engine.download()
         var plan = PlanNumbers.placeholders
         plan.kcal = 1900
-        await engine.savePlan(plan, cacheURL: cacheURL)
+        await engine.savePlan(.legacy(plan), cacheURL: cacheURL)
         #expect(remote.calls == 0)
         #expect(engine.hasPendingChanges)
         let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
@@ -341,7 +341,7 @@ struct SyncEngineTests {
     @Test func planSavedOfflineUploadsLater() async {
         let (engine, _) = makeEngine()
         remote.offline = true
-        await engine.savePlan(.placeholders, cacheURL: cacheURL)
+        await engine.savePlan(.signedOut, cacheURL: cacheURL)
         #expect(engine.hasPendingChanges)
         #expect(engine.status == .waiting)
         #expect(remote.profile == nil)
@@ -355,7 +355,7 @@ struct SyncEngineTests {
         do {
             let (engine, _) = makeEngine()
             remote.offline = true
-            await engine.savePlan(.placeholders, cacheURL: cacheURL)
+            await engine.savePlan(.signedOut, cacheURL: cacheURL)
         }
         remote.offline = false
         let (engine, _) = makeEngine(profileURL: cacheURL)
@@ -461,7 +461,7 @@ struct SyncEngineTests {
         FileManager.default.createFile(atPath: blocker.path, contents: Data())
         let (engine, _) = makeEngine()
         remote.offline = true
-        await engine.savePlan(.placeholders, cacheURL: blocker.appendingPathComponent("p.json"))
+        await engine.savePlan(.signedOut, cacheURL: blocker.appendingPathComponent("p.json"))
         #expect(engine.status == .failed("plan cache not saved"))
     }
 
@@ -473,7 +473,7 @@ struct SyncEngineTests {
             remote.failure = .sessionRejected
             try? await engine.download()
         }
-        await engine.savePlan(.placeholders, cacheURL: cacheURL)
+        await engine.savePlan(.signedOut, cacheURL: cacheURL)
         #expect(remote.profileSaves == 0)
         #expect(remote.calls == 2) // saveDays, then the rejected fetch
     }

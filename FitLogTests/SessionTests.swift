@@ -28,7 +28,7 @@ struct SessionTests {
         let folder = StoreTests.Folder()
         let auth = FakeAuth()
         let vault = FakeVault()
-        let planBox = PlanBox(.placeholders)
+        let planBox = PlanBox(.signedOut)
         let authenticator = Authenticator()
         var config: AppConfig? = testConfig
         var isTestHost = false
@@ -123,7 +123,7 @@ struct SessionTests {
     }
 
     var newDraft: PlanDraft {
-        PlanDraft(numbers: .fromBuild(startKey: "2027-03-08"),
+        PlanDraft(numbers: { var n = PlanNumbers.placeholders; n.startKey = "2027-03-08"; return n }(),
                   startChoices: PlanNumbers.startChoices(today: "2027-03-10", adoptedLog: false), isNew: true)
     }
 
@@ -149,7 +149,7 @@ struct SessionTests {
         #expect(env.auth.refreshCalls == 0)
         #expect(env.remote("u1").calls == 0)
         #expect(session.store == nil)
-        #expect(env.planBox.current == .placeholders)
+        #expect(env.planBox.current == .signedOut)
     }
 
     @Test func noConfigShowsNotSetUp() {
@@ -168,7 +168,7 @@ struct SessionTests {
         env.remote("u1").offline = true
         let session = makeSession(env)
         #expect(session.phase == .ready)
-        #expect(env.planBox.current.kcal == 1800)
+        #expect(env.planBox.current.numbers.kcal == 1800)
         #expect(session.user?.uid == "u1")
         #expect(session.store != nil)
         // The sync runs in the background, after start() has returned.
@@ -280,7 +280,7 @@ struct SessionTests {
         await signIn(session, env)
         #expect(session.phase == .ready)
         #expect(session.store?.days.count == 3)
-        #expect(env.planBox.current == accountPlan)
+        #expect(env.planBox.current == .legacy(accountPlan))
         #expect(env.files("u1").readProfile()?.plan == accountPlan)
     }
 
@@ -487,8 +487,8 @@ struct SessionTests {
         numbers.startKey = "2027-03-08"
         numbers.kcal = 1900
         let revision = session.store?.revision ?? -1
-        await session.savePlan(numbers)
-        #expect(env.planBox.current == numbers)
+        await session.savePlan(.legacy(numbers))
+        #expect(env.planBox.current == .legacy(numbers))
         #expect(env.files("u1").readProfile()?.plan == numbers)
         #expect(env.remote("u1").profile?.plan == numbers)
         #expect(session.phase == .ready)
@@ -539,13 +539,13 @@ struct SessionTests {
         env.remote("u1").profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
         let session = makeSession(env)
         await signIn(session, env)
-        #expect(env.planBox.current == accountPlan)
+        #expect(env.planBox.current == .legacy(accountPlan))
         env.remote("u1").offline = true
         session.store?.update("2027-01-04") { $0.water = 3 }
         #expect(await session.signOut(force: true) == .done)
         #expect(!exists(env.files("u1").folder))
         #expect(env.vault.load() == nil)
-        #expect(env.planBox.current == .fromBuild(startKey: "2026-12-28"))
+        #expect(env.planBox.current == .signedOut)
         #expect(session.phase == .signedOut(nil))
         #expect(session.store == nil)
         #expect(session.sync == nil)
@@ -579,7 +579,7 @@ struct SessionTests {
         #expect(exists(env.files("u1").folder))
         #expect(env.vault.load() == nil)
         #expect(session.store == nil)
-        #expect(env.planBox.current == .fromBuild(startKey: "2026-12-28"))
+        #expect(env.planBox.current == .signedOut)
 
         await signIn(session, env)
         #expect(session.store?.days["2027-01-04"]?.water == 5)

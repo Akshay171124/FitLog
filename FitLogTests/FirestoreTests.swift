@@ -23,6 +23,13 @@ struct FirestoreTests {
 
     private func writes(_ r: URLRequest) -> [[String: Any]] { jsonBody(r)["writes"] as? [[String: Any]] ?? [] }
 
+    @Test func partOneProfileJSONDecodesAsALegacyPlan() throws {
+        let json = #"{"plan":{"startKey":"2027-01-04","kcal":1800,"protein":120,"carbs":200,"fat":60,"goalWeight":70,"dietBreakKcal":2400,"reducedKcal":1700,"reducedKcalWeight":75},"updatedAt":0}"#
+        let p = try JSONDecoder().decode(RemoteProfile.self, from: Data(json.utf8))
+        #expect(p.setup == nil)
+        #expect(p.personalPlan.isLegacy && p.personalPlan.numbers.kcal == 1800)
+    }
+
     // MARK: Timestamps
 
     @Test func rfc3339ParsesAnyFraction() throws {

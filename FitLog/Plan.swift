@@ -3,40 +3,24 @@ import Foundation
 // The targets, meals and training split this app is built around.
 enum Plan {
     /// Day 1, a Monday. Plan weeks count in 7-day blocks from here, so they run Monday to Sunday.
-    nonisolated static var startKey: String { ActivePlan.shared.current.startKey }
+    nonisolated static var startKey: String { ActivePlan.shared.current.numbers.startKey }
     static let waterGoal = 10
 
-    // Personal numbers. At launch they are the build values from the git-ignored
-    // Config/Personal.xcconfig (neutral placeholders otherwise, because the repo is public).
-    // A signed-in account can replace them at run time through `ActivePlan`.
-    nonisolated static var kcal: Double { ActivePlan.shared.current.kcal }
-    nonisolated static var protein: Double { ActivePlan.shared.current.protein }
-    nonisolated static var carbs: Double { ActivePlan.shared.current.carbs }
-    nonisolated static var fat: Double { ActivePlan.shared.current.fat }
-    nonisolated static var goalWeight: Double { ActivePlan.shared.current.goalWeight }
+    // Personal numbers. They come from the signed-in account's plan through `ActivePlan`
+    // (neutral placeholders while signed out, because the repo is public).
+    nonisolated static var current: PersonalPlan { ActivePlan.shared.current }
+    nonisolated static var weeks: Int { current.weeks }
+    nonisolated static var phases: PhaseRules { current.phases }
+    nonisolated static var kcal: Double { ActivePlan.shared.current.numbers.kcal }
+    nonisolated static var protein: Double { ActivePlan.shared.current.numbers.protein }
+    nonisolated static var carbs: Double { ActivePlan.shared.current.numbers.carbs }
+    nonisolated static var fat: Double { ActivePlan.shared.current.numbers.fat }
+    nonisolated static var goalWeight: Double { ActivePlan.shared.current.numbers.goalWeight }
     /// Week 13 target: eat at maintenance.
-    nonisolated static var dietBreakKcal: Double { ActivePlan.shared.current.dietBreakKcal }
+    nonisolated static var dietBreakKcal: Double { ActivePlan.shared.current.numbers.dietBreakKcal }
     /// Target once the 7-day average is at or below `reducedKcalWeight`.
-    nonisolated static var reducedKcal: Double { ActivePlan.shared.current.reducedKcal }
-    nonisolated static var reducedKcalWeight: Double { ActivePlan.shared.current.reducedKcalWeight }
-}
-
-/// Reads a plan number the build put in Info.plist (from Config/Personal.xcconfig).
-/// A missing, unset or out-of-range value falls back to the placeholder.
-nonisolated enum PlanSetting {
-    static let keys = ["FitLogKcal", "FitLogProtein", "FitLogCarbs", "FitLogFat", "FitLogGoalWeight",
-                       "FitLogDietBreakKcal", "FitLogReducedKcal", "FitLogReducedKcalWeight"]
-
-    static func number(_ key: String, default fallback: Double, range: ClosedRange<Double>) -> Double {
-        parse(Bundle.main.object(forInfoDictionaryKey: key), default: fallback, range: range)
-    }
-
-    static func parse(_ raw: Any?, default fallback: Double, range: ClosedRange<Double>) -> Double {
-        guard let text = raw as? String,
-              let value = Double(text.trimmingCharacters(in: .whitespaces)),
-              range.contains(value) else { return fallback }
-        return value
-    }
+    nonisolated static var reducedKcal: Double { ActivePlan.shared.current.numbers.reducedKcal }
+    nonisolated static var reducedKcalWeight: Double { ActivePlan.shared.current.numbers.reducedKcalWeight }
 }
 
 nonisolated struct Macros: Equatable, Sendable {
@@ -250,6 +234,8 @@ enum DayKit {
         return Int((Double(d) / 7).rounded(.down)) + 1
     }
 
+    static func phase(_ week: Int) -> Phase { Plan.phases.phase(week) }
+
     static func plannedSession(_ key: String) -> String {
         let weekday = calendar.component(.weekday, from: dateFor(key)) // 1 is Sunday
         return weekdayPlan[max(0, weekday - 1) % 7]
@@ -263,18 +249,22 @@ enum DayKit {
         dateFor(key).formatted(.dateTime.month(.abbreviated).day())
     }
 
-    static func phaseText(_ w: Int) -> String {
-        if w <= 2 { return "Learn phase: 2 sets of everything, light weights, 3 to 4 reps in the tank." }
-        if w <= 12 { return "Build phase: full sets, 2 to 3 reps in the tank. Add weight once you hit the top of the range." }
-        if w == 13 { return "Deload week: same weights, half the sets. It’s also your diet-break week." }
-        return "Push phase: a 4th set on each day’s first exercise, 1 to 2 reps in the tank on main lifts."
+    static func phaseText(_ phase: Phase) -> String {
+        switch phase {
+        case .learn: return "Learn phase: 2 sets of everything, light weights, 3 to 4 reps in the tank."
+        case .build: return "Build phase: full sets, 2 to 3 reps in the tank. Add weight once you hit the top of the range."
+        case .deload: return "Deload week: same weights, half the sets. It’s also your diet-break week."
+        case .push: return "Push phase: a 4th set on each day’s first exercise, 1 to 2 reps in the tank on main lifts."
+        }
     }
 
-    static func setCount(_ base: Int, index: Int, week w: Int) -> Int {
-        if w <= 2 { return 2 }
-        if w == 13 { return max(1, Int((Double(base) / 2).rounded(.up))) }
-        if w >= 14 && index == 0 { return base + 1 }
-        return base
+    static func setCount(_ base: Int, index: Int, phase: Phase) -> Int {
+        switch phase {
+        case .learn: return 2
+        case .deload: return max(1, Int((Double(base) / 2).rounded(.up)))
+        case .push: return index == 0 ? base + 1 : base
+        case .build: return base
+        }
     }
 
     static func topOf(_ reps: String) -> Int? {
@@ -308,11 +298,13 @@ enum Copy {
         }
     }
 
-    static func phaseName(_ week: Int) -> String {
-        if week <= 2 { return "Learn" }
-        if week <= 12 { return "Build" }
-        if week == 13 { return "Deload" }
-        return "Push"
+    static func phaseName(_ phase: Phase) -> String {
+        switch phase {
+        case .learn: return "Learn"
+        case .build: return "Build"
+        case .deload: return "Deload"
+        case .push: return "Push"
+        }
     }
 }
 

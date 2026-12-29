@@ -21,7 +21,10 @@ nonisolated struct DayUpload: Equatable, Sendable {
 
 nonisolated struct RemoteProfile: Codable, Equatable, Sendable {
     var plan: PlanNumbers
+    var setup: PlanSetup? = nil
     var updatedAt: Date
+
+    var personalPlan: PersonalPlan { PersonalPlan(numbers: plan, setup: setup) }
 }
 
 nonisolated enum RemoteError: Error, Equatable, Sendable {
