@@ -122,7 +122,7 @@ A personal plan’s meals are written by Google’s Gemini models through Fireba
 
 **Background.** Writing pauses when the app leaves the screen and starts again when it comes back. Going online starts only what is waiting; a slot that fails offline waits for a reconnect, a return to the app, a meal action or another slot’s result, so a connection that looks up but fails (a captive portal) doesn’t loop.
 
-**Privacy.** The food answers (diet, allergies, dislikes and the rest) go to Gemini in the prompt. On the free tier Google may use what is sent to improve its products, and the Food questions screen says so. Logs never hold prompts or answers. App Check is off.
+**Privacy.** The food answers (diet, allergies, dislikes and the rest) go to Gemini in the prompt. On the free tier Google may use what is sent to improve its products, and the Food questions screen says so. Logs never hold prompts or answers. App Check is on, with its debug provider: each device makes its own token, which the owner adds in the Firebase console from the Account screen’s Meal writing card. Firebase’s log level is errors only, so the token never reaches the device log.
 
 ### Meal presets (the legacy plan)
 

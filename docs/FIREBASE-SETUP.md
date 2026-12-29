@@ -67,7 +67,7 @@ If the first read is allowed, the rules weren’t published as written. Paste th
 
 1. In Google Cloud, open APIs & Services, then Credentials. Under API Keys, open "iOS key (auto created by Firebase)". Leave the other keys, such as the Browser key, alone: Firebase uses them.
 2. Under Application restrictions, choose iOS apps and add your bundle ID, if it isn’t listed already.
-3. Under API restrictions, choose Restrict key. Firebase may have allowed about 25 APIs. Narrow the list to only these four: Identity Toolkit API, Token Service API, Cloud Firestore API (not Cloud Datastore API) and Firebase AI Logic API (used for meal writing, section 8).
+3. Under API restrictions, choose Restrict key. Firebase may have allowed about 25 APIs. Narrow the list to only these five: Identity Toolkit API, Token Service API, Cloud Firestore API (not Cloud Datastore API), Firebase AI Logic API and Firebase App Check API (both used for meal writing, section 8).
 4. Save. Restrictions can take a few minutes to apply.
 
 Choose Show key and copy its value, which starts with `AIza`. This is your third value: `FITLOG_FIREBASE_API_KEY`.
@@ -92,8 +92,8 @@ Keep the same bundle ID and team when you rebuild, or the phone treats it as a n
 
 Meals are written by Google’s Gemini models through Firebase AI Logic. Without the two values below, the app still builds and works, and meals show "Meal writing isn’t set up in this build."
 
-1. In the Firebase console, open AI Logic (under Build, or AI in newer consoles) and choose Get started. Pick the Gemini Developer API, and don’t link a billing account.
-2. In Google Cloud, open APIs & Services, then Credentials, then the same iOS key as in section 6. Under API restrictions, add "Firebase AI Logic API" to the list, so it holds four APIs. If section 6 already lists it, leave it. Save.
+1. In the Firebase console, open AI Logic (under AI services) and choose Get started. Pick the Gemini Developer API, and don’t link a billing account. Skip any screen that offers `GoogleService-Info.plist` or SDK steps: the app reads its values from the build. Leave the Gemini API key the workflow creates alone.
+2. In Google Cloud, open APIs & Services, then Credentials, then the same iOS key as in section 6. Under API restrictions, make sure "Firebase AI Logic API" and "Firebase App Check API" are both in the list, so it holds five. Don’t add the Gemini Developer API (Generative Language API): Firebase calls it for you. Save.
 3. Copy two more values:
    - The App ID: Project settings, General tab, Your apps, the iOS app, "App ID". It looks like `1:123456789:ios:abc123`. This is your fourth value: `FITLOG_FIREBASE_APP_ID`.
    - The project number: Project settings, General tab, "Project number". It is digits only. This is your fifth value: `FITLOG_FIREBASE_SENDER_ID`.
@@ -106,9 +106,20 @@ FITLOG_FIREBASE_SENDER_ID = 123456789
 
    Those two lines show made-up values. Keep your real ones only in that git-ignored file. Then run `xcodegen generate` and build again.
 
+### App Check: register each device
+
+Firebase enforces App Check for AI Logic: a request without a valid App Check token is refused. A project can switch that off only until January 21, 2027. A free Personal Team can’t use App Attest, so FitLog uses App Check’s debug provider: each device makes its own debug token, keeps it, and sends it with every meal request. You add each device’s token in the console once.
+
+5. Install the build on the device (and on the simulator, if you use it).
+6. Open Account. The Meal writing card says "This phone isn’t registered for meal writing yet." Tap "Copy this phone’s token".
+7. In the Firebase console, open Security, then App Check, then the Apps tab. On your iOS app’s menu, choose "Manage debug tokens", add a token, paste it, and name it after the device. If the console asks you to register the app first, register it with App Attest: Firebase needs only your team ID for that, and the app never uses it.
+8. Back in the app, tap "Check again". The card says "This phone can write meals."
+9. Leave App Check enforced for Firebase AI Logic (Security, App Check, APIs tab).
+
 Notes:
 
-- App Check stays off. The risk is that someone who extracts the API key from the app could use up the project’s free Gemini allowance. No money is at risk, because the project has no billing account.
+- The token never goes in the repo, the config or the build. The device keeps it, and it survives signing out and switching accounts. Deleting the app makes a new token: add it, and remove the old one from Manage debug tokens. Rebuilding over the app keeps it.
+- A debug token is a shared secret, not proof from the device: anyone who copied it could use the project’s free Gemini allowance until you remove it from Manage debug tokens. No money is at risk, because the project has no billing account. The app sets Firebase’s log level to errors only, so the SDK doesn’t print the token in the device log.
 - On the free tier, Google may use what the app sends to improve its products. The Food screen says so.
 - The five values are read from the build (`Config/Info.plist`), not from `GoogleService-Info.plist`.
 
