@@ -239,6 +239,25 @@ struct MealWritingTests {
         #expect(t.writer.calls.count == 1)
     }
 
+    @Test func aNewGenerationCancelsTheOldOnesJobs() async throws {
+        let t = TestBed()
+        t.writer.answerWith = { _ in .success(t.threeAllRounders()) }
+        t.planMeals = MealSamples.full(generation: "p1").emptied("lunch")
+        t.writer.holdNext()
+        t.writing.kick()
+        await t.waitUntil("the held write") { t.writer.calls.count == 1 }
+        // New meal ideas, Change food or a downloaded plan gives the meals a new generation, then kicks.
+        t.planMeals = MealSamples.full(generation: "p2").emptied("dinner")
+        t.writing.kick()
+        await t.waitUntilIdle()
+        #expect(t.writer.cancellations == 1)
+        #expect(t.writer.calls.count == 2)
+        #expect(t.mergeCalls == 1)
+        #expect(t.planMeals?.generation == "p2")
+        #expect(t.planMeals?.slot("dinner")?.options.count == 3)
+        #expect(t.planMeals?.slots.allSatisfy { $0.wanted == 0 && !$0.failed } == true)
+    }
+
     @Test func aSlotStaysInFlightUntilItsResultIsSaved() async throws {
         let t = TestBed()
         t.writer.answerWith = { _ in .success(t.threeAllRounders()) }

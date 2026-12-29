@@ -106,11 +106,12 @@ final class MealWriting: ObservableObject {
 
     // MARK: Jobs
 
-    /// Starts a job for each slot that wants options and has none running. Does nothing while paused, and
-    /// writes nothing offline or in a build without meal writing.
+    /// Starts a job for each slot that wants options and has none running, and cancels the jobs of meals that are
+    /// gone. Does nothing while paused, and writes nothing offline or in a build without meal writing.
     func kick() {
         guard !paused else { return }
         let plan = planMeals()
+        cancelStaleJobs(live: [setupMeals?.generation, plan?.generation])
         // Start saved the plan with setup's meals, but they were never handed over (the app was killed in between).
         if let setup = setupMeals, setup.generation == plan?.generation { _ = handOverTask() }
         online = isOnline()
@@ -187,6 +188,16 @@ final class MealWriting: ObservableObject {
         switch result.error {
         case .offline, .cancelled: if resumed { kick() }
         default: kick()
+        }
+    }
+
+    /// Cancels the jobs of every generation other than these. Change food, New meal ideas, a rewrite or a downloaded
+    /// plan gives the meals a new generation, and the old jobs' results would be dropped: left running, they'd spend
+    /// the free tier's requests a minute. Their results arrive as cancelled, which doesn't kick.
+    private func cancelStaleJobs(live: [String?]) {
+        let keep = Set(live.compactMap { $0 })
+        for job in jobs.values where !keep.contains(job.generation) {
+            job.task.cancel()
         }
     }
 
