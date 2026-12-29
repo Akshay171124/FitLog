@@ -94,6 +94,9 @@ struct DayScreen<Pills: View, Content: View>: View {
 
 struct FoodTab: View {
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var session: Session
+    /// Watched so a merged result redraws the tab (`revision` and `inFlight` change as meals arrive).
+    @EnvironmentObject private var meals: MealWriting
     @Binding var key: String
 
     init(key: Binding<String>) {
@@ -107,8 +110,13 @@ struct FoodTab: View {
             Pill("🔥 \(logged) \(logged == 1 ? "day" : "days") logged", tab: .food)
             Pill("Week \(week) · \(Copy.phaseName(DayKit.phase(week)))", tab: .food)
         } content: {
+            if MealDisplay.targetChanged(Plan.current) {
+                MealTargetCard(theme: .food,
+                               onRewrite: { await session.rewriteMealsForTarget() },
+                               onKeep: { await session.keepMealsForTarget() })
+            }
             SummaryCard(key: key)
-            ForEach(legacyMealSlots) { slot in
+            ForEach(MealDisplay.slots(Plan.current)) { slot in
                 MealRow(key: key, slot: slot)
             }
             ExtrasSection(key: key)
@@ -161,11 +169,14 @@ enum MealRowDisplay {
 
 struct MealRow: View {
     @EnvironmentObject private var store: Store
+    @EnvironmentObject private var session: Session
+    @EnvironmentObject private var meals: MealWriting
     let key: String
-    let slot: MealSlot
+    let slot: ShownMealSlot
     @State private var editingOther = false
+    @State private var recipe: RecipeRequest?
 
-    init(key: String, slot: MealSlot) {
+    init(key: String, slot: ShownMealSlot) {
         self.key = key
         self.slot = slot
     }
@@ -179,18 +190,22 @@ struct MealRow: View {
                 Spacer()
                 status(day: day, entry: entry)
             }
-            HStack(alignment: .top, spacing: 8) {
-                ForEach(slot.options) { o in
-                    OptionChip(
-                        title: o.short,
-                        subtitle: "\(fmt(o.macros.kcal)) · \(fmt(o.macros.p)) g P",
-                        selected: entry.opt == o.id,
-                        tab: .food
-                    ) { choose(o.id) }
-                    .accessibilityLabel("\(o.name), \(fmt(o.macros.kcal)) calories, \(fmt(o.macros.p)) grams protein")
+            if slot.isPersonal {
+                personalOptions(entry: entry)
+            } else {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(slot.options) { o in
+                        OptionChip(
+                            title: o.short,
+                            subtitle: "\(fmt(o.macros.kcal)) · \(fmt(o.macros.p)) g P",
+                            selected: entry.opt == o.letter,
+                            tab: .food
+                        ) { choose(o.letter) }
+                        .accessibilityLabel("\(o.name), \(fmt(o.macros.kcal)) calories, \(fmt(o.macros.p)) grams protein")
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 OptionChip(title: "Something else", subtitle: nil, selected: entry.opt == "other", tab: .food) {
                     choose("other")
@@ -200,7 +215,7 @@ struct MealRow: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            if let opt = entry.opt, ["A", "B", "C"].contains(opt) {
+            if showsPortion(entry) {
                 HStack {
                     Text("Portion").font(.subheadline).foregroundStyle(Theme.secondaryText.color)
                     Spacer()
@@ -231,6 +246,67 @@ struct MealRow: View {
             }
         }
         .card()
+        .sheet(item: $recipe) { r in
+            RecipeSheet(meal: r.meal, slotId: slot.id, portion: r.portion, canReplace: true)
+        }
+    }
+
+    private func showsPortion(_ entry: MealEntry) -> Bool {
+        guard let opt = entry.opt, ["A", "B", "C"].contains(opt) else { return false }
+        if !slot.isPersonal { return true }
+        return MealDisplay.chosenIndex(entry, in: slot) != nil || MealDisplay.loggedRow(entry, in: slot) != nil
+    }
+
+    // MARK: Personal slots
+
+    @ViewBuilder
+    private func personalOptions(entry: MealEntry) -> some View {
+        let chosen = MealDisplay.chosenIndex(entry, in: slot)
+        if let logged = MealDisplay.loggedRow(entry, in: slot) {
+            PersonalOptionRow(letter: "✓", name: logged.name, caption: "Logged", selected: true,
+                              label: "\(logged.name), logged", onChoose: clearLogged, onRecipe: nil)
+        }
+        ForEach(Array(slot.options.enumerated()), id: \.element.id) { i, o in
+            let scale = chosen == i ? entry.portion : 1
+            let kcal = fmt(o.macros.kcal * scale)
+            let protein = fmt(o.macros.p * scale)
+            PersonalOptionRow(letter: o.letter, name: o.name, caption: "\(kcal) kcal · \(protein) g protein",
+                              selected: chosen == i,
+                              label: "\(o.name), \(kcal) calories, \(protein) grams protein",
+                              onChoose: { chooseOption(o) },
+                              onRecipe: o.meal.map { meal in { recipe = RecipeRequest(meal: meal, portion: scale) } })
+        }
+        if let plan = Plan.current.meals, let planSlot = plan.slot(slot.id),
+           let line = MealDisplay.slotLine(planSlot, writing: meals.isWriting(slot.id, generation: plan.generation),
+                                           online: meals.online, configured: meals.configured) {
+            HStack(alignment: .center, spacing: 8) {
+                if let text = line.text {
+                    Text(text).font(.subheadline).foregroundStyle(Theme.secondaryText.color)
+                }
+                if let title = line.button {
+                    Button(title) { Task { await session.writeMore(slotId: slot.id) } }
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(TabTheme.food.accentText.color)
+                        .frame(minHeight: 44)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func chooseOption(_ o: ShownMealOption) {
+        store.update(key) { d in
+            d.meals[slot.id] = MealDisplay.choosing(o, d.meal(slot.id))
+        }
+    }
+
+    private func clearLogged() {
+        store.update(key) { d in
+            var e = d.meal(slot.id)
+            e.opt = nil
+            e.meal = nil
+            d.meals[slot.id] = e
+        }
     }
 
     @ViewBuilder
@@ -250,10 +326,77 @@ struct MealRow: View {
     private func choose(_ id: String) {
         if id == "other", store.day(key).meal(slot.id).opt != "other" { editingOther = true }
         store.update(key) { d in
-            var e = d.meal(slot.id)
-            e.opt = (e.opt == id) ? nil : id
-            d.meals[slot.id] = e
+            let e = d.meal(slot.id)
+            if slot.isPersonal {
+                d.meals[slot.id] = MealDisplay.choosingOther(id, e)
+            } else {
+                var e = e
+                e.opt = (e.opt == id) ? nil : id
+                d.meals[slot.id] = e
+            }
         }
+    }
+}
+
+struct RecipeRequest: Identifiable {
+    let id = UUID()
+    let meal: PlannedMeal
+    let portion: Double
+}
+
+/// One written option: a full-width row with a letter badge, the name, its numbers and a Recipe button.
+struct PersonalOptionRow: View {
+    let letter: String
+    let name: String
+    let caption: String
+    let selected: Bool
+    let label: String
+    let onChoose: () -> Void
+    let onRecipe: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onChoose) {
+                HStack(alignment: .center, spacing: 10) {
+                    Text(letter)
+                        .font(.subheadline.weight(.heavy))
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(selected ? Theme.background.color.opacity(0.35) : TabTheme.food.accent.color.opacity(0.18)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name)
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(selected ? TabTheme.food.onHeader.color : Theme.secondaryText.color)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 8)
+                .padding(.leading, 10)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            if let onRecipe {
+                Button(action: onRecipe) {
+                    HStack(spacing: 4) {
+                        Text("Recipe").font(.caption.weight(.semibold))
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Recipe for \(name)")
+            }
+        }
+        .foregroundStyle(selected ? TabTheme.food.onHeader.color : Theme.text.color)
+        .background(RoundedRectangle(cornerRadius: 12).fill(selected ? TabTheme.food.accent.color : Theme.inset.color))
     }
 }
 

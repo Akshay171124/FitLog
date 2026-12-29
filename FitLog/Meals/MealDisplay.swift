@@ -130,3 +130,42 @@ nonisolated enum MealDisplay {
         return abs(kcal - meals.dailyKcal) > 0.10 * meals.dailyKcal && meals.keptKcal != kcal
     }
 }
+
+/// The line under a slot's options, and its button. Shared by the Food tab and the review screen.
+nonisolated enum MealSlotLine: Equatable, Sendable {
+    case writing, writingNewIdeas, waitingOnline, notSetUp, failed, writeMore
+
+    var text: String? {
+        switch self {
+        case .writingNewIdeas: return "Writing new ideas…"
+        case .writing: return "Writing…"
+        case .waitingOnline: return "Your meals will be written when you’re online."
+        case .notSetUp: return "Meal writing isn’t set up in this build."
+        case .failed: return "Couldn’t write your meals right now."
+        case .writeMore: return nil
+        }
+    }
+
+    var button: String? {
+        switch self {
+        case .failed: return "Try again"
+        case .writeMore: return "Write more"
+        default: return nil
+        }
+    }
+}
+
+nonisolated extension MealDisplay {
+    /// First match wins. `pending` is a slot still waiting for options (`wanted > 0`); the not-set-up check comes
+    /// before the offline one, as in `status`.
+    static func slotLine(_ slot: MealSlotPlan, writing: Bool, online: Bool, configured: Bool) -> MealSlotLine? {
+        if writing { return slot.replacing ? .writingNewIdeas : .writing }
+        if slot.wanted > 0 {
+            if !configured { return .notSetUp }
+            return online ? .writing : .waitingOnline
+        }
+        if slot.options.isEmpty && slot.failed { return .failed }
+        if slot.options.count == 1 || slot.options.count == 2 { return .writeMore }
+        return nil
+    }
+}

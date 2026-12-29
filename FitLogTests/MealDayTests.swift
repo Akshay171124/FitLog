@@ -187,4 +187,44 @@ struct MealDayTests {
         #expect(!MealDisplay.targetChanged(plan(1790, kept: 1790)))
         #expect(!MealDisplay.targetChanged(plan(1790, meals: false)))
     }
+
+    @Test func slotLineRules() {
+        func slot(options: Int = 2, wanted: Int = 0, replacing: Bool = false, failed: Bool = false) -> MealSlotPlan {
+            var s = mealPlan().slots[0]
+            s.options = Array(s.options.prefix(options))
+            while s.options.count < options { s.options.append(planned("extra\(s.options.count)", "Extra")) }
+            s.wanted = wanted
+            s.replacing = replacing
+            s.failed = failed
+            return s
+        }
+        func line(_ s: MealSlotPlan, writing: Bool = false, online: Bool = true, configured: Bool = true) -> MealSlotLine? {
+            MealDisplay.slotLine(s, writing: writing, online: online, configured: configured)
+        }
+        #expect(line(slot(wanted: 1, replacing: true), writing: true) == .writingNewIdeas)
+        #expect(line(slot(), writing: true) == .writing)
+        #expect(line(slot(wanted: 1), writing: true, online: false, configured: false) == .writing)
+        #expect(line(slot(options: 0, wanted: 3), configured: false) == .notSetUp)
+        #expect(line(slot(options: 0, wanted: 3), online: false, configured: false) == .notSetUp)
+        #expect(line(slot(options: 0, wanted: 3), online: false) == .waitingOnline)
+        #expect(line(slot(options: 0, wanted: 3)) == .writing)
+        #expect(line(slot(wanted: 1, replacing: true), online: false) == .waitingOnline)
+        #expect(line(slot(options: 0, failed: true)) == .failed)
+        #expect(line(slot(options: 1, failed: true)) == .writeMore)
+        #expect(line(slot(options: 1)) == .writeMore)
+        #expect(line(slot(options: 2)) == .writeMore)
+        #expect(line(slot(options: 3)) == nil)
+        #expect(line(slot(options: 3, failed: true)) == nil)
+        #expect(line(slot(options: 0)) == nil)
+
+        #expect(MealSlotLine.writingNewIdeas.text == "Writing new ideas…")
+        #expect(MealSlotLine.writing.text == "Writing…")
+        #expect(MealSlotLine.waitingOnline.text == "Your meals will be written when you’re online.")
+        #expect(MealSlotLine.notSetUp.text == "Meal writing isn’t set up in this build.")
+        #expect(MealSlotLine.failed.text == "Couldn’t write your meals right now.")
+        #expect(MealSlotLine.failed.button == "Try again")
+        #expect(MealSlotLine.writeMore.text == nil)
+        #expect(MealSlotLine.writeMore.button == "Write more")
+        #expect(MealSlotLine.writing.button == nil)
+    }
 }
