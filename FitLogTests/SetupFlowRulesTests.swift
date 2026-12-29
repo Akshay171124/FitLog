@@ -92,6 +92,13 @@ struct SetupFlowRulesTests {
         #expect(!fixed.tooFar && fixed.inRange)
     }
 
+    @Test func goalPreviewNeverTrapsOnAHugeTypedGoal() {
+        for goal in [1e20, -1e20] {
+            let p = GoalPreview(about: People.a, goal: goal, trainingDays: 2, startKey: "2027-01-04")
+            #expect(!p.inRange, "\(goal)")
+        }
+    }
+
     @Test func goalOutsideTheRangeOrMissingIsFlagged() {
         #expect(!GoalPreview(about: People.a, goal: 59, trainingDays: 2, startKey: "2027-01-04").inRange)
         #expect(!GoalPreview(about: People.a, goal: 92.5, trainingDays: 2, startKey: "2027-01-04").inRange)

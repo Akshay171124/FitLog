@@ -114,7 +114,9 @@ nonisolated struct GoalPreview: Equatable, Sendable {
         let target = PlanRules.targetKcal(maintenance: maintenance, sex: about.sex)
         let pace = PlanRules.pace(maintenance: maintenance, target: target)
         let range = PlanRules.goalRange(about)
-        let g = goal ?? range.lowerBound
+        // The weeks only show for a goal in range, so an empty or out-of-range box (even a huge
+        // typed number) is measured at the nearest allowed goal.
+        let g = min(max(goal ?? range.lowerBound, range.lowerBound), range.upperBound)
         self.range = range
         self.pace = pace
         inRange = goal.map { range.contains($0) } ?? false

@@ -50,6 +50,17 @@ struct PlanRulesTests {
         #expect(PlanRules.planWeeks(weightKg: 93, goal: 92, pace: 0.450568) == 8)
     }
 
+    @Test func weeksNeededNeverTrapsOnHugeNumbers() {
+        // A goal far above today's weight counts as done, like any goal above it.
+        #expect(PlanRules.weeksNeeded(weightKg: 93, goal: 1e20, pace: 0.450568) == 1)
+        #expect(PlanRules.planWeeks(weightKg: 93, goal: 1e20, pace: 0.450568) == 8)
+        // A goal far below is more than a year away.
+        #expect(PlanRules.weeksNeeded(weightKg: 93, goal: -1e20, pace: 0.450568) > 52)
+        #expect(PlanRules.planWeeks(weightKg: 93, goal: -1e20, pace: 0.450568) == 52)
+        // So is any goal at a pace too small to divide by.
+        #expect(PlanRules.weeksNeeded(weightKg: 93, goal: 60, pace: 1e-310) > 52)
+    }
+
     @Test func eligibility() {
         #expect(PlanRules.problem(People.a, pregnant: false) == nil)
         #expect(PlanRules.problem(People.about(.male, 17, 180, 93), pregnant: false) == .under18)

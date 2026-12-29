@@ -92,10 +92,13 @@ nonisolated enum PlanRules {
         return low ... max(low, a.weightKg - 1)
     }
 
-    /// Not clamped.
+    /// Not clamped to the plan's 8 to 52 weeks. Bounded to 1...1000 before it becomes an Int, so a huge
+    /// typed goal or a tiny pace can't trap; anything over 52 already means more than a year.
     static func weeksNeeded(weightKg: Double, goal: Double, pace: Double) -> Int {
         guard pace > 0 else { return 52 }
-        return max(1, Int(((weightKg - goal) / pace).rounded(.up)))
+        let weeks = ((weightKg - goal) / pace).rounded(.up)
+        guard !weeks.isNaN else { return 52 }
+        return Int(min(max(weeks, 1), 1000))
     }
 
     static func planWeeks(weightKg: Double, goal: Double, pace: Double) -> Int {
