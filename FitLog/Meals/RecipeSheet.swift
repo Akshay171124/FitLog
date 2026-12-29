@@ -26,7 +26,7 @@ struct RecipeSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if portion != 1 {
-                        Text("For \(portionLabel ?? fmt1(portion) + " ×") portions")
+                        Text("For \(portionLabel ?? "\(fmt1(portion)) portions")")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(TabTheme.food.accentText.color)
                     }
