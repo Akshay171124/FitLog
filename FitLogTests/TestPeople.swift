@@ -26,4 +26,10 @@ enum People {
     static var f: AboutYou { about(.female, 60, 160, 80) }           // protein ceiling
     static var g: AboutYou { about(.female, 45, 160, 75) }           // 75% of maintenance
     static var h: AboutYou { about(.male, 18, 220, 250, .physicalWork) } // extreme but valid
+    static func planA(start: String = "2027-01-04") -> PersonalPlan {
+        PlanRules.makePlan(answers(a, days: 4, goal: 80), startKey: start)
+    }
+    static func planB(start: String = "2027-01-04") -> PersonalPlan {
+        PlanRules.makePlan(answers(b, days: 2, goal: 57), startKey: start)
+    }
 }
