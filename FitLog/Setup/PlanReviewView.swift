@@ -109,7 +109,8 @@ struct PlanReviewView: View {
 }
 
 /// The plan at a glance: goal and timeline, daily targets, the training week and the meals.
-/// The review screen shows it, and so does the Account plan sheet.
+/// The review screen shows it, and so does the Account plan sheet. A legacy plan keeps today’s
+/// sessions and meal presets, so it shows no coming-soon lines and no Meals card.
 struct PlanSummaryCards: View {
     let plan: PersonalPlan
 
@@ -118,7 +119,9 @@ struct PlanSummaryCards: View {
             goalCard
             targetsCard
             weekCard
-            mealsCard
+            if !plan.isLegacy {
+                mealsCard
+            }
         }
     }
 
@@ -189,8 +192,10 @@ struct PlanSummaryCards: View {
                     Spacer(minLength: 0)
                 }
             }
-            QuestionCaption("Coming soon: a week built from your training answers.")
-                .padding(.top, 2)
+            if !plan.isLegacy {
+                QuestionCaption("Coming soon: a week built from your training answers.")
+                    .padding(.top, 2)
+            }
         }
         .card()
     }
