@@ -632,6 +632,45 @@ struct SessionTests {
         #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
     }
 
+    /// A ready session on the cached legacy plan (`accountPlan`), its launch sync done offline, with a past Monday
+    /// from the server that has a set and no record. Then the remote comes online serving `served`, saved later.
+    private func legacySessionThenDownload(_ served: PersonalPlan) async throws -> (Env, Session, Store) {
+        let env = Env()
+        try env.storeSession("u1", profile: accountPlan)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        let store = try #require(session.store)
+        var past = DayLog(date: "2027-01-04")
+        past.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)]
+        store.applyRemote([past])
+        #expect(store.day("2027-01-04").workout.exercises == nil)
+        env.remote("u1").profile = RemoteProfile(plan: served.numbers, setup: served.setup, training: served.training,
+                                                 updatedAt: t0.addingTimeInterval(60))
+        env.remote("u1").offline = false
+        return (env, session, store)
+    }
+
+    @Test func downloadedTrainingChangeFreezesPastDaysFirst() async throws {
+        let downloaded = PersonalPlan.legacy(accountPlan).withTraining(People.training(days: 3))
+        let (env, session, store) = try await legacySessionThenDownload(downloaded)
+        await session.appBecameActive()
+        #expect(env.planBox.current.training == downloaded.training)
+        #expect(env.planBox.current.numbers == accountPlan)
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(store.day("2027-01-04").workout.session == "lowerA")
+        #expect(record.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+    }
+
+    @Test func downloadedNumbersOnlyLeaveUnrecordedDaysAlone() async throws {
+        var numbers = accountPlan
+        numbers.kcal = 1750
+        let (env, session, store) = try await legacySessionThenDownload(.legacy(numbers))
+        await session.appBecameActive()
+        #expect(env.planBox.current.numbers.kcal == 1750)
+        #expect(store.day("2027-01-04").workout.exercises == nil)
+    }
+
     @Test func setupDraftResumesAfterRelaunch() async throws {
         let env = Env()
         let first = makeSession(env)

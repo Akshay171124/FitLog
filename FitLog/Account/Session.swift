@@ -449,20 +449,14 @@ final class Session: ObservableObject {
     }
 
     /// Makes `plan` the account's plan: in use now, cached and uploaded. Ends setup.
-    /// Anything that changes the training goes through here: days without a record are first stamped with the
-    /// plan they were shown under, and recorded days from today on take the new plan's exercises.
+    /// Anything that changes the training goes through here (see `usePlan`).
     func savePlan(_ plan: PersonalPlan) async {
         switch phase {
         case .ready, .setup: break
         default: return
         }
         guard let sync, let files else { return }
-        let old = currentPlan
-        if Self.changesUnrecordedDays(from: old, to: plan.sanitized()) {
-            store?.freezeTraining(with: old)
-        }
-        deps.planBox.set(plan)
-        store?.restamp(from: deps.today(), plan: deps.planBox.current)
+        usePlan(plan)
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
         // A sign-out or rejected session during the upload closed this account: leave the new state alone.
         guard self.sync === sync else { return }
@@ -472,9 +466,22 @@ final class Session: ObservableObject {
         if case .setup = phase { phase = .ready }
     }
 
+    /// Puts a changed plan in use, saved here or downloaded from another device, without moving history: when
+    /// what logged days show could change, days without a record are first stamped with the plan they were shown
+    /// under. Then recorded days from today on take the new plan's exercises. Not for the first plan of a sign-in
+    /// or a launch, which replace the signed-out placeholder rather than an earlier plan of this account.
+    private func usePlan(_ plan: PersonalPlan) {
+        let old = currentPlan
+        if Self.changesWhatDaysShow(from: old, to: plan.sanitized()) {
+            store?.freezeTraining(with: old)
+        }
+        deps.planBox.set(plan)
+        store?.restamp(from: deps.today(), plan: deps.planBox.current)
+    }
+
     /// True when a day without a record would show something else under `new`: other training, a new start
     /// (week numbers) or other phases (set counts). Adjust numbers changes none of these.
-    nonisolated static func changesUnrecordedDays(from old: PersonalPlan, to new: PersonalPlan) -> Bool {
+    nonisolated static func changesWhatDaysShow(from old: PersonalPlan, to new: PersonalPlan) -> Bool {
         old.numbers.startKey != new.numbers.startKey || old.phases != new.phases
             || old.trainingPlan != new.trainingPlan
     }
@@ -592,12 +599,14 @@ final class Session: ObservableObject {
 
     /// Syncs the days, then takes a newer plan from the account. A sign-out or account switch during the
     /// fetch leaves the new state alone: the plan is applied only if this engine is still the open one.
+    /// The plan can reach the server before the other device's frozen days do, so this device freezes its own
+    /// unrecorded days first, with the plan in use (at launch, this account's cached plan).
     private func syncAndRefreshPlan(_ sync: SyncEngine) async {
         await sync.syncNow()
         guard self.sync === sync, phase == .ready else { return }
         guard let profile = await sync.refreshProfile() else { return }
         guard self.sync === sync, phase == .ready else { return }
-        deps.planBox.set(profile.personalPlan)
+        usePlan(profile.personalPlan)
         store?.refreshAll()
     }
 
