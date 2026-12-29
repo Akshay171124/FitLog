@@ -330,3 +330,84 @@ final class EventLog: @unchecked Sendable {
 
     func add(_ event: String) { lock.withLock { _events.append(event) } }
 }
+
+/// A meal writer that replays queued answers in order and records every call. An empty queue answers `.failed`.
+final class FakeMealWriter: MealWriter, @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [Result<String, MealWriteError>] = []
+    private var recorded: [(model: String, prompt: String)] = []
+    private var configured = true
+    private var holdArmed = false
+    private var releasedEarly = false
+    private var waiting: CheckedContinuation<Void, Error>?
+
+    var isConfigured: Bool {
+        get { lock.withLock { configured } }
+        set { lock.withLock { configured = newValue } }
+    }
+
+    var calls: [(model: String, prompt: String)] {
+        lock.withLock { recorded }
+    }
+
+    func queue(_ answer: Result<String, MealWriteError>) {
+        lock.withLock { answers.append(answer) }
+    }
+
+    /// The next `write` waits until `releaseHeld()` or until its task is cancelled.
+    func holdNext() {
+        lock.withLock {
+            holdArmed = true
+            releasedEarly = false
+        }
+    }
+
+    /// Lets the held write go. A release that comes before the held write starts lets it pass straight through.
+    func releaseHeld() {
+        let cont: CheckedContinuation<Void, Error>? = lock.withLock {
+            if let c = waiting {
+                waiting = nil
+                return c
+            }
+            if holdArmed { releasedEarly = true }
+            return nil
+        }
+        cont?.resume()
+    }
+
+    func write(prompt: String, system: String, model: String, timeout: TimeInterval) async throws -> String {
+        let mustWait: Bool = lock.withLock {
+            recorded.append((model: model, prompt: prompt))
+            guard holdArmed else { return false }
+            holdArmed = false
+            if releasedEarly {
+                releasedEarly = false
+                return false
+            }
+            return true
+        }
+        if mustWait {
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+                    let cancelled: Bool = lock.withLock {
+                        if Task.isCancelled { return true }
+                        waiting = c
+                        return false
+                    }
+                    if cancelled { c.resume(throwing: CancellationError()) }
+                }
+            } onCancel: {
+                let c: CheckedContinuation<Void, Error>? = lock.withLock {
+                    let c = waiting
+                    waiting = nil
+                    return c
+                }
+                c?.resume(throwing: CancellationError())
+            }
+        }
+        let next: Result<String, MealWriteError> = lock.withLock {
+            answers.isEmpty ? .failure(.failed) : answers.removeFirst()
+        }
+        return try next.get()
+    }
+}
