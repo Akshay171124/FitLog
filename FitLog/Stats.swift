@@ -64,25 +64,25 @@ enum Stats {
         days.values.filter { $0.date >= Plan.startKey && $0.date <= key && $0.hasFood }.count
     }
 
-    static func workoutsDone(_ days: [String: DayLog], through key: String) -> Int {
-        days.values.filter { d in
-            d.date <= key && d.workout.done
-                && sessionFor(d.workout.session ?? DayKit.plannedSession(d.date)).kind == .lift
+    // Done days whose shown workout is a lift session: the recorded one, or the plan's for a day without a record.
+    static func workoutsDone(_ days: [String: DayLog], through key: String, plan: PersonalPlan) -> Int {
+        let training = plan.trainingPlan
+        return days.values.filter { d in
+            d.date <= key && d.workout.done && isLiftDay(d, plan: plan, training: training)
         }.count
     }
 
-    // An exercise is done when every planned set for the day has reps.
-    static func exercisesDone(_ day: DayLog) -> (done: Int, total: Int) {
-        let session = sessionFor(day.workout.session ?? DayKit.plannedSession(day.date))
-        guard session.kind == .lift else { return (0, 0) }
-        let phase = DayKit.phase(DayKit.week(day.date))
-        var done = 0
-        for (i, ex) in session.exercises.enumerated() {
-            if isExerciseDone(day, exercise: ex, planned: DayKit.setCount(ex.sets, index: i, phase: phase)) {
-                done += 1
-            }
-        }
-        return (done, session.exercises.count)
+    /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
+    static func isLiftDay(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> Bool {
+        DayTraining.shown(day, plan: plan, training: training).kind == .lift
+    }
+
+    // An exercise is done when every set planned for the day has reps. The day's workout is the one it shows.
+    static func exercisesDone(_ day: DayLog, plan: PersonalPlan) -> (done: Int, total: Int) {
+        let shown = DayTraining.shown(day, plan: plan)
+        guard shown.kind == .lift else { return (0, 0) }
+        let done = shown.exercises.filter { isExerciseDone(day, exercise: $0.exercise, planned: $0.setCount) }.count
+        return (done, shown.exercises.count)
     }
 
     static func isExerciseDone(_ day: DayLog, exercise: Exercise, planned: Int) -> Bool {

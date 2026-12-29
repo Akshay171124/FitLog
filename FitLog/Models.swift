@@ -91,6 +91,37 @@ extension SetEntry {
     }
 }
 
+/// One exercise as a logged day showed it, recorded the first time the day got training data, so a later
+/// plan change never rewrites the day. Not in the web tracker's format; the web tracker leaves it alone.
+nonisolated struct LoggedExercise: Codable, Equatable, Sendable {
+    var id: String
+    /// The sets planned that day.
+    var sets: Int
+    var reps: String
+    var rest: String
+    /// The plan slot it came from, so Swap still finds today's slot.
+    var slot: String?
+}
+
+nonisolated extension LoggedExercise {
+    enum CodingKeys: String, CodingKey { case id, sets, reps, rest, slot }
+
+    /// Throws without an id, so a list drops the entry. Other damaged values take their defaults.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let id = c.lenientText(.id, limit: 40)
+        guard !id.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "A logged exercise needs an id.")
+        }
+        let slot = c.lenientText(.slot, limit: 40)
+        self.init(id: id,
+                  sets: c.lenientInt(.sets, 0...10, default: 0),
+                  reps: c.lenientText(.reps, limit: 40),
+                  rest: c.lenientText(.rest, limit: 40),
+                  slot: slot.isEmpty ? nil : slot)
+    }
+}
+
 struct Workout: Codable, Equatable {
     var session: String? = nil
     var sets: [String: [SetEntry]] = [:]
@@ -98,8 +129,11 @@ struct Workout: Codable, Equatable {
     var cardioType: String? = nil
     var mobility: Bool = false
     var done: Bool = false
+    /// What the day showed, recorded by `DayTraining.stamped`. nil until the day has training data; the key is
+    /// left out of the JSON while it's nil.
+    var exercises: [LoggedExercise]? = nil
 
-    enum CodingKeys: String, CodingKey { case session, sets, cardioMin, cardioType, mobility, done }
+    enum CodingKeys: String, CodingKey { case session, sets, cardioMin, cardioType, mobility, done, exercises }
 }
 
 extension Workout {
@@ -111,6 +145,9 @@ extension Workout {
         cardioType = try x.decodeIfPresent(String.self, forKey: .cardioType)
         mobility = try x.decodeIfPresent(Bool.self, forKey: .mobility) ?? false
         done = try x.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        // Element by element, so one damaged entry doesn't lose the rest. Missing, null or wrong-typed is nil.
+        let items: [LenientValue<LoggedExercise>]? = x.lenient(.exercises)
+        exercises = items.map { $0.compactMap { $0.value } }
     }
 }
 

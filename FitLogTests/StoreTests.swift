@@ -139,6 +139,71 @@ struct StoreTests {
         #expect(again.day("2026-12-28").water == 6)
     }
 
+    // MARK: Each logged day keeps its workout
+
+    func liftDay(_ key: String) -> DayLog {
+        var d = DayLog(date: key)
+        d.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)]
+        return d
+    }
+
+    @Test func updateStampsWithTheProvidedPlan() throws {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        store.planProvider = { People.legacy() }
+        store.setReps("2027-01-04", exercise: "gsq", index: 0, value: 8)
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(record.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        #expect(store.day("2027-01-04").workout.session == "lowerA")
+    }
+
+    @Test func freezeStampsOnlyUnrecordedTrainingDays() throws {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        var recorded = liftDay("2027-01-05")
+        recorded.workout.session = "upperA"
+        recorded.workout.exercises = [LoggedExercise(id: "dbbench", sets: 2, reps: "8-10", rest: "Rest 2 min", slot: nil)]
+        var food = DayLog(date: "2027-01-06")
+        food.meals["breakfast"] = MealEntry(opt: "A")
+        store.applyRemote([liftDay("2027-01-04"), recorded, food])
+        store.freezeTraining(with: People.legacy())
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(record.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        #expect(store.day("2027-01-05") == recorded)
+        #expect(store.day("2027-01-06") == food)
+        #expect(calls.keys == ["2027-01-04"])
+    }
+
+    @Test func restampRewritesOnlyRecordedDaysFromTheKeyThatChange() throws {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        let legacy = People.legacy()
+        store.planProvider = { legacy }
+        store.setReps("2027-01-04", exercise: "gsq", index: 0, value: 8)    // Monday, lowerA
+        store.setReps("2027-01-11", exercise: "gsq", index: 0, value: 8)    // the next Monday
+        store.update("2027-01-12") { $0.workout.done = true }               // Tuesday, upperA
+        let before = store.days
+        calls.keys = []
+        var swapped = legacy
+        swapped.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        store.restamp(from: "2027-01-11", plan: swapped)
+        #expect(store.day("2027-01-04") == before["2027-01-04"])
+        #expect(store.day("2027-01-11").workout.exercises?.first?.id == "legpress")
+        #expect(store.day("2027-01-11").workout.sets["gsq"] != nil)
+        #expect(store.day("2027-01-12") == before["2027-01-12"])
+        #expect(calls.keys == ["2027-01-11"])
+    }
+
+    @Test func applyRemoteAndAdoptDoNotStamp() {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        store.planProvider = { People.legacy() }
+        store.applyRemote([liftDay("2027-01-04")])
+        store.adopt([liftDay("2027-01-11")])
+        #expect(store.day("2027-01-04").workout.exercises == nil)
+        #expect(store.day("2027-01-11").workout.exercises == nil)
+    }
+
     @Test func readDaysReadsALogFileWithoutAStore() throws {
         let folder = Folder()
         let store = Store(fileURL: folder.file)

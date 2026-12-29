@@ -573,6 +573,65 @@ struct SessionTests {
         #expect(session.store?.revision == revision + 1)
     }
 
+    // MARK: Each logged day keeps its workout
+
+    /// A ready session on the legacy plan (`accountPlan`, starting Monday 2027-01-04; today is 2027-03-10), with a
+    /// past Monday from the server that has a set and no record.
+    private func legacySessionWithAnUnrecordedDay() async throws -> (Env, Session, Store) {
+        let env = Env()
+        env.remote("u1").profile = RemoteProfile(plan: accountPlan, updatedAt: t0)
+        let session = makeSession(env)
+        await signIn(session, env)
+        let store = try #require(session.store)
+        var past = DayLog(date: "2027-01-04")
+        past.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)]
+        store.applyRemote([past])
+        #expect(store.day("2027-01-04").workout.exercises == nil)
+        return (env, session, store)
+    }
+
+    @Test func savingNewTrainingFreezesPastDaysFirst() async throws {
+        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
+        await session.savePlan(People.planB())
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(store.day("2027-01-04").workout.session == "lowerA")
+        #expect(record.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+    }
+
+    @Test func savingTheSameTrainingLeavesDaysAlone() async throws {
+        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 1600
+        await session.savePlan(session.currentPlan.withNumbers(numbers))
+        #expect(session.currentPlan.numbers.kcal == 1600)
+        #expect(store.day("2027-01-04").workout.exercises == nil)
+    }
+
+    @Test func savingANewStartFreezesPastDays() async throws {
+        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
+        var numbers = session.currentPlan.numbers
+        numbers.startKey = "2027-03-08"
+        await session.savePlan(session.currentPlan.withNumbers(numbers))
+        #expect(session.currentPlan.numbers.startKey == "2027-03-08")
+        let record = try #require(store.day("2027-01-04").workout.exercises)
+        #expect(record.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+    }
+
+    @Test func editsStampWithThePlanInUseAndASwapRestampsToday() async throws {
+        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
+        // Today is a Wednesday, a walk day on the legacy plan; the person picks Lower A and logs a set.
+        store.update("2027-03-10") { $0.workout.session = "lowerA" }
+        store.setReps("2027-03-10", exercise: "gsq", index: 0, value: 8)
+        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "gsq")
+        var swapped = session.currentPlan
+        swapped.training = TrainingBuilder.swapped(swapped.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        await session.savePlan(swapped)
+        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "legpress")
+        #expect(store.day("2027-03-10").workout.sets["gsq"] != nil)
+        // The past day was frozen with the old plan first.
+        #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
+    }
+
     @Test func setupDraftResumesAfterRelaunch() async throws {
         let env = Env()
         let first = makeSession(env)

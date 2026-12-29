@@ -391,6 +391,8 @@ final class Session: ObservableObject {
                                 onRotate: Self.rotationSaver(vault: deps.vault, user: user))
         let remote = deps.makeRemote(user.uid, tokens)
         let store = Store(fileURL: files.log)
+        // Edits stamp a day with the plan in use. The box is never replaced, so capturing it is safe.
+        store.planProvider = { [box = deps.planBox] in box.current }
         let sync = SyncEngine(store: store, remote: remote, stateURL: files.syncState, now: deps.now,
                               profileURL: files.profile)
         sync.onSessionRejected = { [weak self] in self?.handleSessionRejected() }
@@ -447,13 +449,20 @@ final class Session: ObservableObject {
     }
 
     /// Makes `plan` the account's plan: in use now, cached and uploaded. Ends setup.
+    /// Anything that changes the training goes through here: days without a record are first stamped with the
+    /// plan they were shown under, and recorded days from today on take the new plan's exercises.
     func savePlan(_ plan: PersonalPlan) async {
         switch phase {
         case .ready, .setup: break
         default: return
         }
         guard let sync, let files else { return }
+        let old = currentPlan
+        if Self.changesUnrecordedDays(from: old, to: plan.sanitized()) {
+            store?.freezeTraining(with: old)
+        }
         deps.planBox.set(plan)
+        store?.restamp(from: deps.today(), plan: deps.planBox.current)
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
         // A sign-out or rejected session during the upload closed this account: leave the new state alone.
         guard self.sync === sync else { return }
@@ -461,6 +470,13 @@ final class Session: ObservableObject {
         files.removeSetupDraft()
         store?.refreshAll()
         if case .setup = phase { phase = .ready }
+    }
+
+    /// True when a day without a record would show something else under `new`: other training, a new start
+    /// (week numbers) or other phases (set counts). Adjust numbers changes none of these.
+    nonisolated static func changesUnrecordedDays(from old: PersonalPlan, to new: PersonalPlan) -> Bool {
+        old.numbers.startKey != new.numbers.startKey || old.phases != new.phases
+            || old.trainingPlan != new.trainingPlan
     }
 
     /// Adjust numbers: the numbers go into the plan in use at the time of the Save, keeping its setup and

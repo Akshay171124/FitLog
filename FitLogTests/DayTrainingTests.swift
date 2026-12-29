@@ -1,0 +1,95 @@
+import Testing
+import Foundation
+@testable import FitLog
+
+struct DayTrainingTests {
+    let legacy = People.legacy()   // starts Monday 2027-01-04
+    func day(_ key: String, _ change: (inout DayLog) -> Void = { _ in }) -> DayLog {
+        var d = DayLog(date: key)
+        change(&d)
+        return d
+    }
+
+    @Test func trainingDataIsSetsDoneCardioOrMobility() {
+        #expect(!DayTraining.hasTrainingData(Workout()))
+        #expect(!DayTraining.hasTrainingData(Workout(sets: ["gsq": [SetEntry()]])))
+        #expect(DayTraining.hasTrainingData(Workout(sets: ["gsq": [SetEntry(w: nil, r: 8)]])))
+        #expect(DayTraining.hasTrainingData(Workout(done: true)))
+        #expect(DayTraining.hasTrainingData(Workout(cardioMin: 10)))
+        #expect(DayTraining.hasTrainingData(Workout(mobility: true)))
+    }
+
+    @Test func firstSetStampsTheSessionAndExercises() throws {
+        let d = DayTraining.stamped(day("2027-01-04") { $0.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)] }, plan: legacy)
+        #expect(d.workout.session == "lowerA")
+        let list = try #require(d.workout.exercises)
+        #expect(list.map(\.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        #expect(list[0] == LoggedExercise(id: "gsq", sets: 2, reps: "8-10", rest: "Rest 2 min", slot: "lowerA-1"))  // week 1 is Learn
+    }
+
+    @Test func noTrainingDataNoStamp() {
+        let d = day("2027-01-04") { $0.meals["breakfast"] = MealEntry(opt: "A") }
+        #expect(DayTraining.stamped(d, plan: legacy) == d)
+    }
+
+    @Test func stampKeepsAChosenSession() {
+        let d = DayTraining.stamped(day("2027-01-04") { $0.workout.session = "upperB"; $0.workout.done = true }, plan: legacy)
+        #expect(d.workout.exercises?.first?.id == "pulldown")
+    }
+
+    @Test func frozenDayKeepsItsExercisesAfterThePlanChanges() {
+        let d = DayTraining.stamped(day("2027-01-04") { $0.workout.done = true }, plan: legacy)
+        let shown = DayTraining.shown(d, plan: People.planB())
+        #expect(shown.frozen && shown.sessionKey == "lowerA" && shown.name == "Lower A: squat focus")
+        #expect(shown.exercises.map(\.exercise.id) == LegacyTraining.sessions[0].exercises.map(\.id))
+        #expect(shown.exercises.map(\.setCount) == [2, 2, 2, 2, 2, 2])
+    }
+
+    @Test func anUnstampedDayShowsThePlan() {
+        let shown = DayTraining.shown(day("2027-01-25"), plan: legacy)   // week 4, a Monday
+        #expect(!shown.frozen && shown.kind == .lift)
+        #expect(shown.exercises.first?.setCount == 3 && shown.exercises.first?.exercise.slot == "lowerA-1")
+    }
+
+    @Test func unknownIdsShowSafely() {
+        let d = day("2027-01-04") {
+            $0.workout.session = "zzKey"
+            $0.workout.exercises = [LoggedExercise(id: "zz-new", sets: 3, reps: "8", rest: "Rest 60 sec", slot: nil)]
+        }
+        let shown = DayTraining.shown(d, plan: legacy)
+        #expect(shown.name == "Training session" && shown.kind == .lift)
+        #expect(shown.exercises[0].exercise.name == "zz-new" && shown.exercises[0].exercise.load)
+    }
+
+    @Test func damagedExercisesDecodeSafely() throws {
+        let long = String(repeating: "x", count: 80)
+        let json = #"{"date":"2027-01-04","workout":{"exercises":[{"id":"gsq","sets":99,"reps":"\#(long)","rest":5},{"sets":2},"junk"]}}"#
+        let d = try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+        #expect(d.workout.exercises == [LoggedExercise(id: "gsq", sets: 0, reps: String(repeating: "x", count: 40), rest: "", slot: nil)])
+        let wrong = try JSONDecoder().decode(DayLog.self, from: Data(#"{"date":"2027-01-04","workout":{"exercises":"junk"}}"#.utf8))
+        #expect(wrong.workout.exercises == nil)
+    }
+
+    @Test func restampedTodayShowsTheSwap() {
+        let today = DayTraining.stamped(day("2027-01-04") { $0.workout.sets["gsq"] = [SetEntry(w: 20, r: 10)] }, plan: legacy)
+        var swapped = legacy
+        swapped.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        let d = DayTraining.restamped(today, plan: swapped)
+        #expect(d.workout.exercises?.first?.id == "legpress")
+        #expect(d.workout.sets["gsq"] != nil)
+    }
+
+    @Test func restampLeavesASessionTheNewPlanLacks() {
+        let today = DayTraining.stamped(day("2027-01-05") { $0.workout.done = true }, plan: legacy)   // Tuesday, upperA
+        #expect(DayTraining.restamped(today, plan: People.planB()) == today)
+    }
+
+    // Not in the brief: the day JSON leaves the key out until a day is stamped, and a record round-trips.
+    @Test func exercisesKeyIsLeftOutUntilStamped() throws {
+        let plain = String(decoding: try JSONEncoder().encode(day("2027-01-04") { $0.workout.done = true }), as: UTF8.self)
+        #expect(!plain.contains("exercises"))
+        let stamped = DayTraining.stamped(day("2027-01-04") { $0.workout.done = true }, plan: legacy)
+        let again = try JSONDecoder().decode(DayLog.self, from: try JSONEncoder().encode(stamped))
+        #expect(again == stamped)
+    }
+}

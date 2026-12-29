@@ -1,0 +1,109 @@
+import Foundation
+
+// The workout a day shows. A day records what it showed (`workout.exercises`) the first time it gets training
+// data, and Session stamps every unrecorded day before a plan change takes effect, so history never moves.
+// A day without a record shows the plan. Pure, so the rules are unit tested in DayTrainingTests.
+
+nonisolated struct ShownExercise: Equatable, Sendable {
+    /// `exercise.slot` carries the slot id.
+    let exercise: Exercise
+    /// The sets planned that day: the record's, or the plan's for the day's phase.
+    let setCount: Int
+}
+
+nonisolated struct ShownWorkout: Equatable, Sendable {
+    let sessionKey: String
+    let name: String
+    let kind: SessionKind
+    let exercises: [ShownExercise]
+    /// True when it comes from the day's record rather than the plan.
+    let frozen: Bool
+}
+
+enum DayTraining {
+    /// Any set with a weight or reps, done, cardio minutes or mobility.
+    static func hasTrainingData(_ w: Workout) -> Bool {
+        w.done || w.mobility || w.cardioMin != nil
+            || w.sets.values.contains { sets in sets.contains { $0.w != nil || $0.r != nil } }
+    }
+
+    static func shown(_ day: DayLog, plan: PersonalPlan) -> ShownWorkout {
+        shown(day, plan: plan, training: plan.trainingPlan)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
+    static func shown(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> ShownWorkout {
+        let key = sessionKey(day, training: training)
+        if let record = day.workout.exercises {
+            let exercises = record.map { entry in
+                let known = ExerciseLibrary.exercise(entry.id)
+                let exercise = Exercise(id: entry.id, name: known?.name ?? entry.id, sets: entry.sets,
+                                        reps: entry.reps, rest: entry.rest, load: known?.load ?? true,
+                                        timed: known?.timed ?? false, slot: entry.slot)
+                return ShownExercise(exercise: exercise, setCount: entry.sets)
+            }
+            let kind = TrainingTemplates.kind(key) ?? (record.isEmpty ? .rest : .lift)
+            return ShownWorkout(sessionKey: key, name: TrainingTemplates.name(key), kind: kind,
+                                exercises: exercises, frozen: true)
+        }
+        let session = TrainingBuilder.session(key, in: training)
+        let phase = plan.phases.phase(plan.week(day.date))
+        let exercises = session.exercises.enumerated().map { i, exercise in
+            ShownExercise(exercise: exercise, setCount: DayKit.setCount(exercise.sets, index: i, phase: phase))
+        }
+        return ShownWorkout(sessionKey: key, name: session.name, kind: session.kind,
+                            exercises: exercises, frozen: false)
+    }
+
+    /// Records what the day shows, once it has training data and no record yet. Other days come back unchanged.
+    static func stamped(_ day: DayLog, plan: PersonalPlan) -> DayLog {
+        guard needsStamp(day) else { return day }
+        return stamped(day, plan: plan, training: plan.trainingPlan)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
+    static func stamped(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> DayLog {
+        guard needsStamp(day) else { return day }
+        return recording(day, shown(day, plan: plan, training: training))
+    }
+
+    /// A recorded day whose session is a lift session in the new plan's week takes the new plan's exercises
+    /// (a Swap on today, say). Logged sets stay. Any other day comes back unchanged.
+    static func restamped(_ day: DayLog, plan: PersonalPlan) -> DayLog {
+        guard day.workout.exercises != nil else { return day }
+        let training = plan.trainingPlan
+        let key = sessionKey(day, training: training)
+        guard TrainingTemplates.kind(key) == .lift, training.week.contains(key) else { return day }
+        var fresh = day
+        fresh.workout.session = key
+        fresh.workout.exercises = nil
+        return recording(fresh, shown(fresh, plan: plan, training: training))
+    }
+
+    // MARK: Helpers
+
+    private static func needsStamp(_ day: DayLog) -> Bool {
+        day.workout.exercises == nil && hasTrainingData(day.workout)
+    }
+
+    /// The day's chosen session, else the week's entry for its weekday. Reads `training.week`, not
+    /// `plan.plannedSession`, which would rebuild the training for every day.
+    private static func sessionKey(_ day: DayLog, training: TrainingPlan) -> String {
+        if let chosen = day.workout.session { return chosen }
+        let index = DayKit.mondayIndex(day.date)
+        return training.week.indices.contains(index) ? training.week[index] : "rest"
+    }
+
+    /// The day with `shown` as its record, bounded like the decoder so the record reads back the same.
+    private static func recording(_ day: DayLog, _ shown: ShownWorkout) -> DayLog {
+        var d = day
+        d.workout.session = shown.sessionKey
+        d.workout.exercises = shown.exercises.map { item in
+            let slot = clampText(item.exercise.slot ?? "", 40)
+            return LoggedExercise(id: clampText(item.exercise.id, 40), sets: min(max(item.setCount, 0), 10),
+                                  reps: clampText(item.exercise.reps, 40), rest: clampText(item.exercise.rest, 40),
+                                  slot: slot.isEmpty ? nil : slot)
+        }
+        return d
+    }
+}

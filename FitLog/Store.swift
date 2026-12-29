@@ -71,6 +71,9 @@ final class Store: ObservableObject {
     // Called with the day key after a day is edited or imported. Not called for remote days.
     var onEdit: ((String) -> Void)? = nil
 
+    // The plan an edit stamps a day with (see `update`). Session points it at the account's plan box.
+    var planProvider: () -> PersonalPlan = { Plan.current }
+
     private let fileURL: URL
     private var saveTask: Task<Void, Never>? = nil
 
@@ -101,10 +104,12 @@ final class Store: ObservableObject {
         days[key] ?? DayLog(date: key)
     }
 
+    // The only way edits reach a day. The first set, the done toggle, cardio minutes or mobility records the
+    // workout the day shows (`DayTraining.stamped`), so a later plan change leaves it alone.
     func update(_ key: String, _ change: (inout DayLog) -> Void) {
         var d = day(key)
         change(&d)
-        days[key] = d
+        days[key] = DayTraining.stamped(d, plan: planProvider())
         scheduleSave()
         onEdit?(key)
     }
@@ -152,6 +157,27 @@ final class Store: ObservableObject {
         for d in valid { onEdit?(d.date) }
     }
 
+    // Before a plan change: records the workout every day with training data and no record shows under `plan`,
+    // the plan still in use. Only days that change are written, so untouched days aren't uploaded again.
+    func freezeTraining(with plan: PersonalPlan) {
+        let training = plan.trainingPlan
+        for key in days.keys.sorted() {
+            guard let d = days[key] else { continue }
+            let frozen = DayTraining.stamped(d, plan: plan, training: training)
+            if frozen != d { update(key) { $0 = frozen } }
+        }
+    }
+
+    // After a plan change: recorded days from `key` on take the new plan's exercises when their session is in it
+    // (`DayTraining.restamped`). Only days that change are written.
+    func restamp(from key: String, plan: PersonalPlan) {
+        for k in days.keys.sorted() where k >= key {
+            guard let d = days[k], d.workout.exercises != nil else { continue }
+            let fresh = DayTraining.restamped(d, plan: plan)
+            if fresh != d { update(k) { $0 = fresh } }
+        }
+    }
+
     // Rebuilds every screen, for example after a plan change.
     func refreshAll() {
         revision += 1
@@ -176,8 +202,8 @@ final class Store: ObservableObject {
     }
 
     func daysLogged(through key: String) -> Int { Stats.daysLogged(days, through: key) }
-    func workoutsDone(through key: String) -> Int { Stats.workoutsDone(days, through: key) }
-    func exercisesDone(_ key: String) -> (done: Int, total: Int) { Stats.exercisesDone(day(key)) }
+    func workoutsDone(through key: String) -> Int { Stats.workoutsDone(days, through: key, plan: Plan.current) }
+    func exercisesDone(_ key: String) -> (done: Int, total: Int) { Stats.exercisesDone(day(key), plan: Plan.current) }
     func trend(asOf key: String) -> Trend { Stats.trend(days, asOf: key, plan: Plan.current) }
     func weightProgress(asOf key: String) -> WeightProgress? { Stats.weightProgress(days, asOf: key, plan: Plan.current) }
     func latestAvg(asOf key: String) -> Double? { Stats.latestAvg(days, asOf: key) }
@@ -245,6 +271,9 @@ final class Store: ObservableObject {
         guard n >= 1 else { return [] }
         var rows: [WeekRow] = []
         var prev: Double? = nil
+        // Built once: a plan without stored training rebuilds it on every read.
+        let plan = Plan.current
+        let training = plan.trainingPlan
         for w in 1...n {
             let s = DayKit.add(Plan.startKey, days: (w - 1) * 7)
             let e = DayKit.add(s, days: 6)
@@ -254,7 +283,7 @@ final class Store: ObservableObject {
             let aw: Double? = wts.isEmpty ? nil : average(wts)
             let food = wd.filter { $0.hasFood }.map { $0.totals }
             let lifts = wd.filter { d in
-                d.workout.done && sessionFor(d.workout.session ?? DayKit.plannedSession(d.date)).kind == .lift
+                d.workout.done && Stats.isLiftDay(d, plan: plan, training: training)
             }.count
             let steps = wd.compactMap { $0.steps }
             let waist = wd.compactMap { $0.waist }.filter { $0 > 0 }.last

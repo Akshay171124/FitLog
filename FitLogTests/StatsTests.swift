@@ -3,6 +3,9 @@ import Foundation
 @testable import FitLog
 
 struct StatsTests {
+    /// The legacy plan started on the dates these tests use, so 2026-12-28 is week 1.
+    let plan = People.legacy(start: "2026-12-28")
+
     func day(_ key: String, weight: Double? = nil, meal: String? = nil, done: Bool = false, session: String? = nil) -> DayLog {
         var d = DayLog(date: key)
         d.weight = weight
@@ -22,8 +25,8 @@ struct StatsTests {
         #expect(DayKit.dayNumber("2026-12-28") == 1)
         #expect(DayKit.week("2027-01-03") == 1)   // Sunday ends week 1
         #expect(DayKit.week("2027-01-04") == 2)   // Monday starts week 2
-        #expect(DayKit.plannedSession(Plan.startKey) == "lowerA")
-        #expect(DayKit.plannedSession("2027-01-03") == "rest")
+        #expect(plan.plannedSession(Plan.startKey) == "lowerA")
+        #expect(plan.plannedSession("2027-01-03") == "rest")
     }
 
     @Test func daysLoggedCountsOnlyDaysWithAMeal() {
@@ -44,18 +47,39 @@ struct StatsTests {
             day("2026-12-30", done: true),                    // Wednesday, walk
             day("2026-12-31", done: true, session: "upperA")  // Thursday switched to a lift
         ])
-        #expect(Stats.workoutsDone(days, through: "2026-12-31") == 2)
+        #expect(Stats.workoutsDone(days, through: "2026-12-31", plan: plan) == 2)
+    }
+
+    @Test func workoutsDoneUsesTheRecordedSession() {
+        // A Monday, lowerA on the plan, recorded as a walk day.
+        let walk = DayTraining.stamped(day("2026-12-28", done: true, session: "walk"), plan: plan)
+        #expect(walk.workout.exercises == [])
+        #expect(Stats.workoutsDone(log([walk]), through: "2026-12-28", plan: plan) == 0)
+        // A Wednesday, walk on the plan, recorded as Upper A before the plan changed.
+        var lift = day("2026-12-30", done: true, session: "upperA")
+        lift.workout.exercises = [LoggedExercise(id: "dbbench", sets: 2, reps: "8-10", rest: "Rest 2 min", slot: nil)]
+        #expect(Stats.workoutsDone(log([lift]), through: "2026-12-30", plan: People.planB(start: "2026-12-28")) == 1)
     }
 
     @Test func exercisesDoneUsesPlannedSetsForTheWeek() {
         var monday = day("2026-12-28") // lowerA, week 1: 2 sets each
         monday.workout.sets["gsq"] = [SetEntry(r: 8), SetEntry(r: 8)]
         monday.workout.sets["drdl"] = [SetEntry(r: 10)]
-        let result = Stats.exercisesDone(monday)
+        let result = Stats.exercisesDone(monday, plan: plan)
         #expect(result.done == 1)
         #expect(result.total == 6)
-        let rest = Stats.exercisesDone(day("2026-12-27"))
+        let rest = Stats.exercisesDone(day("2026-12-27"), plan: plan)
         #expect(rest.done == 0 && rest.total == 0)
+    }
+
+    @Test func exercisesDoneFollowsTheRecord() {
+        var monday = day("2027-01-25")   // week 5 would plan 3 sets of six exercises
+        monday.workout.session = "lowerA"
+        monday.workout.exercises = [LoggedExercise(id: "gsq", sets: 2, reps: "8-10", rest: "Rest 2 min", slot: "lowerA-1"),
+                                    LoggedExercise(id: "zz-new", sets: 1, reps: "8", rest: "Rest 60 sec", slot: nil)]
+        monday.workout.sets["gsq"] = [SetEntry(r: 8), SetEntry(r: 8)]
+        let result = Stats.exercisesDone(monday, plan: plan)
+        #expect(result.done == 1 && result.total == 2)
     }
 
     @Test func trendIsEarlyWithoutEnoughData() {
