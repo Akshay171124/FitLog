@@ -152,12 +152,18 @@ nonisolated enum TrainingBuilder {
         return ExerciseLibrary.all.first { $0.movement == part.movement && usable($0) }?.id
     }
 
+    /// What a rep exercise reads in a timed slot (a core slot that asks for a hold).
+    private static let untimedReps = "8-12"
+
+    /// A slot's reps that are a time, such as "20-30 sec".
+    private static func isTimeTarget(_ reps: String) -> Bool { reps.contains("sec") }
+
     private static func shown(_ slots: [PlannedSlot]) -> [Exercise] {
         slots.indices.map { i in
             let slot = slots[i]
             let ex = ExerciseLibrary.exercise(slot.exercise)
             let timed = ex?.timed ?? false
-            var reps = timed ? (ex?.holdTime ?? slot.reps) : slot.reps
+            var reps = timed ? (ex?.holdTime ?? slot.reps) : (isTimeTarget(slot.reps) ? untimedReps : slot.reps)
             if let side = ex?.perSide { reps += " " + side }
             let rest: String
             if slot.pairedWithNext, i + 1 < slots.count {

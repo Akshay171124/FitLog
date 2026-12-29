@@ -157,6 +157,21 @@ struct TrainingBuilderTests {
         #expect(e.reps == "30-45 sec" && e.timed && !e.load)
     }
 
+    @Test func anUntimedExerciseInATimedSlotShowsRepsNotATime() {
+        let base = TrainingBuilder.build(.legacy)
+        #expect(TrainingBuilder.session("lowerB", in: base).exercises.last?.reps == "20-30 sec each side")
+        for id in ["deadbug", "birddog"] {
+            let plan = TrainingBuilder.swapped(base, sessionKey: "lowerB", slotId: "lowerB-6", to: id)
+            let e = TrainingBuilder.session("lowerB", in: plan).exercises[5]
+            #expect(e.id == id && e.reps == "8-12 each side" && !e.timed, "\(id)")
+            let preview = TrainingBuilder.preview(base, sessionKey: "lowerB", slotId: "lowerB-6", to: id)
+            #expect(preview?.reps == "8-12 each side", "\(id)")
+        }
+        // A timed exercise in a rep slot keeps its hold time.
+        let rep = TrainingBuilder.swapped(base, sessionKey: "lowerA", slotId: "lowerA-6", to: "plank")
+        #expect(TrainingBuilder.session("lowerA", in: rep).exercises[5].reps == "30-45 sec")
+    }
+
     @Test func unknownExerciseInAPlanShowsItsId() {
         var plan = TrainingBuilder.build(.legacy)
         plan.sessions[0].slots[0].suggested = "zz-future"
