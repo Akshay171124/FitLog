@@ -1,0 +1,48 @@
+import Testing
+@testable import FitLog
+
+/// Which days the Food, Training and Body tabs open on and can reach. Today is 2027-03-10, a Wednesday.
+struct DayNavigationTests {
+    let today = "2027-03-10"
+
+    @Test func anEmptyLogWithAFutureStartOpensOnTheStartAndStopsThere() {
+        let start = "2027-03-15"
+        #expect(DayKit.openingDay(today: today, startKey: start, earliestLogged: nil) == start)
+        #expect(DayKit.firstDay(startKey: start, earliestLogged: nil) == start)
+        #expect(!DayKit.canGoBack(from: start, startKey: start, earliestLogged: nil))
+        #expect(!DayKit.canGoForward(from: start, today: today, startKey: start))
+    }
+
+    @Test func aLoggedDayBeforeAFutureStartOpensOnTodayAndReachesBackToIt() {
+        let start = "2027-03-15"
+        let earliest = "2027-01-04"
+        #expect(DayKit.openingDay(today: today, startKey: start, earliestLogged: earliest) == today)
+        #expect(DayKit.firstDay(startKey: start, earliestLogged: earliest) == earliest)
+        #expect(DayKit.canGoBack(from: today, startKey: start, earliestLogged: earliest))
+        #expect(DayKit.canGoBack(from: "2027-01-05", startKey: start, earliestLogged: earliest))
+        #expect(!DayKit.canGoBack(from: earliest, startKey: start, earliestLogged: earliest))
+        // Next day still runs on to the future Day 1.
+        #expect(DayKit.canGoForward(from: today, today: today, startKey: start))
+        #expect(!DayKit.canGoForward(from: start, today: today, startKey: start))
+    }
+
+    @Test func movingTheStartPastLoggedDaysKeepsThemReachable() {
+        let start = "2027-03-08"   // this week’s Monday, after days logged since January
+        let earliest = "2027-01-04"
+        #expect(DayKit.openingDay(today: today, startKey: start, earliestLogged: earliest) == today)
+        #expect(DayKit.canGoBack(from: start, startKey: start, earliestLogged: earliest))
+        #expect(DayKit.canGoBack(from: "2027-02-01", startKey: start, earliestLogged: earliest))
+        #expect(!DayKit.canGoBack(from: earliest, startKey: start, earliestLogged: earliest))
+    }
+
+    @Test func todayAfterTheStartOpensOnTodayAsBefore() {
+        let start = "2027-01-04"
+        #expect(DayKit.openingDay(today: today, startKey: start, earliestLogged: nil) == today)
+        #expect(DayKit.openingDay(today: today, startKey: start, earliestLogged: "2027-01-06") == today)
+        #expect(DayKit.firstDay(startKey: start, earliestLogged: "2027-01-06") == start)
+        #expect(!DayKit.canGoBack(from: start, startKey: start, earliestLogged: "2027-01-06"))
+        #expect(DayKit.canGoBack(from: "2027-01-05", startKey: start, earliestLogged: nil))
+        #expect(!DayKit.canGoForward(from: today, today: today, startKey: start))
+        #expect(DayKit.canGoForward(from: "2027-03-09", today: today, startKey: start))
+    }
+}

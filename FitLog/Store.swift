@@ -159,6 +159,18 @@ final class Store: ObservableObject {
 
     // MARK: Derived numbers
 
+    /// The earliest day in the log, for day navigation.
+    var earliestKey: String? { days.keys.min() }
+
+    /// The day the tabs open on and "Jump to today" goes to (see `DayKit.openingDay`).
+    func openingDay(today: String) -> String {
+        DayKit.openingDay(today: today, startKey: Plan.startKey, earliestLogged: earliestKey)
+    }
+
+    func canGoBack(from key: String) -> Bool {
+        DayKit.canGoBack(from: key, startKey: Plan.startKey, earliestLogged: earliestKey)
+    }
+
     func rollingAvg(_ key: String) -> Double? {
         Stats.rollingAvg(days, key)
     }

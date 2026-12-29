@@ -207,7 +207,36 @@ enum DayKit {
     }
 
     static var today: String { keyFor(Date()) }
-    static var latest: String { max(today, Plan.startKey) }
+
+    // MARK: Day navigation. Pure, so the rules are unit tested; Store passes in the earliest logged day.
+
+    /// The first day Previous day reaches: the plan start, or the earliest logged day if that comes sooner,
+    /// so days logged before a new plan’s start stay reachable.
+    nonisolated static func firstDay(startKey: String, earliestLogged: String?) -> String {
+        guard let earliestLogged, earliestLogged < startKey else { return startKey }
+        return earliestLogged
+    }
+
+    /// The last day Next day reaches: today, or the plan start when it’s later.
+    nonisolated static func lastDay(today: String, startKey: String) -> String {
+        max(today, startKey)
+    }
+
+    /// The day the tabs open on, and where "Jump to today" goes: today, unless the plan starts later
+    /// and nothing is logged before the start, then the start.
+    nonisolated static func openingDay(today: String, startKey: String, earliestLogged: String?) -> String {
+        if today >= startKey { return today }
+        if let earliestLogged, earliestLogged < startKey { return today }
+        return startKey
+    }
+
+    nonisolated static func canGoBack(from key: String, startKey: String, earliestLogged: String?) -> Bool {
+        key > firstDay(startKey: startKey, earliestLogged: earliestLogged)
+    }
+
+    nonisolated static func canGoForward(from key: String, today: String, startKey: String) -> Bool {
+        key < lastDay(today: today, startKey: startKey)
+    }
 
     /// The window of dates a log can hold, whatever the plan start is.
     nonisolated static let earliestKey = "2025-12-28"

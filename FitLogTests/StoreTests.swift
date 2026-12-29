@@ -112,6 +112,16 @@ struct StoreTests {
         #expect(store.day("2026-12-30").water == 1)
     }
 
+    @Test func earliestKeyIsTheFirstDayInTheLog() {
+        let folder = Folder()
+        let (store, _) = makeStore(folder)
+        #expect(store.earliestKey == nil)
+        store.update("2027-01-06") { $0.water = 1 }
+        store.applyRemote([day("2027-01-04", water: 2)])
+        store.update("2027-03-10") { $0.water = 3 }
+        #expect(store.earliestKey == "2027-01-04")
+    }
+
     @Test func refreshAllBumpsRevision() {
         let folder = Folder()
         let (store, _) = makeStore(folder)

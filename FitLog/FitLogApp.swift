@@ -73,7 +73,7 @@ struct ScreenForPhase: View {
                           onSignOut: { await session.signOut(force: $0) })
         case .ready:
             if let store = session.store, let sync = session.sync {
-                RootView()
+                RootView(openingDay: store.openingDay(today: DayKit.today))
                     .environmentObject(store)
                     .environmentObject(sync)
                     .id(session.user?.uid)
@@ -86,9 +86,14 @@ struct RootView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.scenePhase) private var scenePhase
     // One selected day shared by the Food, Training and Body tabs.
-    @State private var key: String = DayKit.latest
+    @State private var key: String
     @State private var seenToday: String = DayKit.today
     @State private var tab: TabTheme = .food
+
+    /// `openingDay` is the day the tabs open on (see `DayKit.openingDay`).
+    init(openingDay: String) {
+        _key = State(initialValue: openingDay)
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -112,7 +117,7 @@ struct RootView: View {
             } else if DayKit.today != seenToday {
                 // Opening the app on a new day jumps every tab to that day.
                 seenToday = DayKit.today
-                key = DayKit.latest
+                key = store.openingDay(today: seenToday)
             }
         }
     }

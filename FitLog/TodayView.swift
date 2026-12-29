@@ -30,6 +30,8 @@ struct DayScreen<Pills: View, Content: View>: View {
     }
 
     var body: some View {
+        let today = DayKit.today
+        let opening = store.openingDay(today: today)
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
@@ -41,11 +43,11 @@ struct DayScreen<Pills: View, Content: View>: View {
                         if sync.longFailure {
                             NoticeView(text: "Your recent changes haven’t reached your account for over a day. They’re safe on this iPhone.", tab: tab)
                         }
-                        if DayKit.today < Plan.startKey {
+                        if today < Plan.startKey {
                             NoticeView(text: startText, tab: tab)
                         }
-                        if key != DayKit.latest {
-                            Button("Jump to today") { key = DayKit.latest }
+                        if key != opening {
+                            Button("Jump to today") { key = opening }
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(tab.accentText.color)
                         }
@@ -61,7 +63,7 @@ struct DayScreen<Pills: View, Content: View>: View {
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    DayNavButton(icon: "chevron.left", label: "Previous day", enabled: key > Plan.startKey, tab: tab) {
+                    DayNavButton(icon: "chevron.left", label: "Previous day", enabled: store.canGoBack(from: key), tab: tab) {
                         key = DayKit.add(key, days: -1)
                     }
                 }
@@ -69,7 +71,8 @@ struct DayScreen<Pills: View, Content: View>: View {
                     BarTitle(text: DayKit.longDate(key), tab: tab)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    DayNavButton(icon: "chevron.right", label: "Next day", enabled: key < DayKit.latest, tab: tab) {
+                    DayNavButton(icon: "chevron.right", label: "Next day",
+                                 enabled: DayKit.canGoForward(from: key, today: today, startKey: Plan.startKey), tab: tab) {
                         key = DayKit.add(key, days: 1)
                     }
                 }
