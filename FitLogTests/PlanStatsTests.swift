@@ -117,6 +117,32 @@ struct PlanStatsTests {
         #expect(Stats.adjustment(slow, asOf: monday(ofWeek: 11), plan: plan, acceptedWeek: 6) != nil)
     }
 
+    @Test func noEatLessOrStepsAtOrBelowTheGoal() {
+        let plan = People.planA()   // goal 80 kg
+        let atGoal = weighIns([("2027-01-06", 80.3), ("2027-01-13", 80.2), ("2027-01-20", 80.1), ("2027-01-27", 80.0)])
+        #expect(Stats.adjustment(atGoal, asOf: "2027-02-01", plan: plan) == nil)
+        let justAbove = weighIns([("2027-01-06", 80.4), ("2027-01-13", 80.3), ("2027-01-20", 80.2), ("2027-01-27", 80.1)])
+        #expect(Stats.adjustment(justAbove, asOf: "2027-02-01", plan: plan) == .eatLess(target: 1920))
+        // At the floor it would be more steps; none at the goal either.
+        let atGoalB = weighIns([("2027-01-06", 57.3), ("2027-01-13", 57.2), ("2027-01-20", 57.1), ("2027-01-27", 57.0)])
+        #expect(Stats.adjustment(atGoalB, asOf: "2027-02-01", plan: People.planB()) == nil)   // goal 57 kg
+        // Eating more is still suggested.
+        let fastToGoal = weighIns([("2027-01-13", 82.5), ("2027-01-20", 81.3), ("2027-01-27", 80.0)])
+        #expect(Stats.adjustment(fastToGoal, asOf: "2027-02-01", plan: plan) == .eatMore(target: 2120))
+    }
+
+    @Test func noEatLessOrStepsPastThePlansLastWeek() {
+        var plan = People.planA()
+        plan.setup?.timeline.weeks = 31   // deloads in weeks 13 and 26
+        // Weighed each Wednesday of weeks 27 to 31, 0.1 kg less each week.
+        let slow = weighIns((27...31).map { (DayKit.add(monday(ofWeek: $0), days: 2), 85.0 - 0.1 * Double($0 - 27)) })
+        #expect(Stats.adjustment(slow, asOf: monday(ofWeek: 31), plan: plan) == .eatLess(target: 1920))   // the last week
+        #expect(Stats.adjustment(slow, asOf: monday(ofWeek: 32), plan: plan) == nil)   // past it
+        // Eating more is still suggested.
+        let fast = weighIns((29...31).map { (DayKit.add(monday(ofWeek: $0), days: 2), 86.0 - 1.2 * Double($0 - 29)) })
+        #expect(Stats.adjustment(fast, asOf: monday(ofWeek: 32), plan: plan) == .eatMore(target: 2120))
+    }
+
     @Test func noSuggestionWhenAStreakBreaksAWeekIsMissingOrADeloadIsInside() {
         let plan = People.planA()
         let broken = weighIns([("2027-01-06", 92.0), ("2027-01-13", 91.9), ("2027-01-20", 91.4), ("2027-01-27", 91.3)])

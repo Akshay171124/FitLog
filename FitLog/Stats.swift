@@ -145,6 +145,7 @@ enum Stats {
     // A suggestion from the weekly averages, Monday to Sunday. Only from week 5, never across a diet-break week.
     // After a suggestion was accepted in `acceptedWeek`, none until the 4 weeks it reads all come after that week.
     // It moves the target in use at `key` (the reduced or the daily kcal, never the diet-break one) by 100 kcal.
+    // At or below the goal weight, or past the plan’s last week, only eating more is suggested.
     static func adjustment(_ days: [String: DayLog], asOf key: String, plan: PersonalPlan,
                            acceptedWeek: Int? = nil) -> Adjustment? {
         guard let setup = plan.setup else { return nil }
@@ -169,6 +170,9 @@ enum Stats {
         if let xs = avgs((c - 3)...(c - 1)), drops(xs).allSatisfy({ $0 > 1.0 }) {
             return .eatMore(target: target + Adjustment.step)
         }
+        // No eat-less or more-steps advice at or below the goal, or past the plan’s last week.
+        let atGoal = latestAvg(days, asOf: key).map { $0 <= plan.numbers.goalWeight } ?? false
+        guard !atGoal, c <= plan.weeks else { return nil }
         if let xs = avgs((c - 4)...(c - 1)), drops(xs).allSatisfy({ $0 < setup.timeline.pace / 2 }) {
             let less = target - Adjustment.step
             return less < PlanRules.floor(setup.answers.about.sex) ? .moreSteps : .eatLess(target: less)
