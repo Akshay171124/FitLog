@@ -333,6 +333,337 @@ let exerciseGuides: [String: ExerciseGuide] = [
         ],
         muscles: "Lower back, hips, lats",
         tip: nil
+    ),
+    // Added for the training builder
+    "bbsquat": ExerciseGuide(
+        steps: [
+            "Set the safety bars (or pins) in the rack just below your lowest squat before the first set.",
+            "Put the bar across your upper back, not on your neck, and step back with feet a little wider than your shoulders.",
+            "Take a big breath, brace your core and sit down between your heels with your chest up.",
+            "Go as low as you can with a flat back, then drive through your whole foot to stand."
+        ],
+        muscles: "Quads, glutes, lower back, core",
+        tip: "Knees caving in or heels lifting. Push your knees out in line with your toes and keep your whole foot on the floor."
+    ),
+    "bbbench": ExerciseGuide(
+        steps: [
+            "Set the safety bars (or pins) just below your chest height before the first set.",
+            "Lie with your eyes under the bar, feet flat on the floor, and grip a little wider than your shoulders.",
+            "Lift the bar off, lower it to the middle of your chest with your elbows about 45° from your body.",
+            "Press it back up over your shoulders. Rack the bar before you sit up."
+        ],
+        muscles: "Chest, front shoulders, triceps",
+        tip: "Bouncing the bar off your chest. Touch lightly, pause for a beat, then press."
+    ),
+    "bbohp": ExerciseGuide(
+        steps: [
+            "Set the bar at upper chest height and grip it just outside your shoulders.",
+            "Lift it off and stand with feet hip-width apart, squeezing your glutes and bracing your core.",
+            "Press the bar straight up, moving your head back slightly so it clears your face.",
+            "Finish with the bar over your mid-foot and your head through, then lower to your upper chest."
+        ],
+        muscles: "Shoulders, triceps, upper chest, core",
+        tip: "Leaning back and arching your lower back. Squeeze your glutes and keep your ribs down."
+    ),
+    "bbrdl": ExerciseGuide(
+        steps: [
+            "Stand tall holding the bar in front of your thighs, hands just outside your legs.",
+            "Soften your knees, then push your hips back as the bar slides down your thighs.",
+            "Lower until you feel a strong hamstring stretch, usually around the knee, keeping your back flat.",
+            "Squeeze your glutes to bring your hips forward and stand up."
+        ],
+        muscles: "Hamstrings, glutes, lower back",
+        tip: "Rounding your back or letting the bar drift away from you. Keep the bar close and stop where your back would bend."
+    ),
+    "bwsquat": ExerciseGuide(
+        steps: [
+            "Stand with feet a little wider than your shoulders, toes turned out slightly.",
+            "Hold your arms out in front of you for balance.",
+            "Sit down between your heels, keeping your chest up.",
+            "Go as low as you can with a flat back, then drive through your whole foot to stand."
+        ],
+        muscles: "Quads, glutes, core",
+        tip: "Heels lifting off the floor. Keep your weight over the middle of your foot."
+    ),
+    "splitsq": ExerciseGuide(
+        steps: [
+            "Take a long step forward and stand with your feet hip-width apart, front foot flat and back heel lifted.",
+            "Start with no weight. Add a dumbbell in each hand once it feels steady.",
+            "Lower straight down until your back knee almost touches the floor.",
+            "Push through the front foot to stand. Finish all reps on one side, then switch."
+        ],
+        muscles: "Quads, glutes",
+        tip: "Leaning forward or letting the front knee cave in. Stay tall and keep the knee in line with your toes."
+    ),
+    "bss": ExerciseGuide(
+        steps: [
+            "Stand about two steps in front of a bench and rest the top of one foot on it behind you.",
+            "Hold a dumbbell in each hand at your sides, or start with no weight.",
+            "Lower straight down until your front thigh is about level with the floor.",
+            "Push through the front heel to stand. Finish all reps on one side, then switch."
+        ],
+        muscles: "Quads, glutes",
+        tip: "Standing too close to the bench. Step far enough out that your front shin stays fairly upright."
+    ),
+    "bwlunge": ExerciseGuide(
+        steps: [
+            "Stand tall with your hands on your hips or out in front.",
+            "Step one foot back and lower until both knees are bent about 90°.",
+            "Keep most of your weight on the front heel.",
+            "Push through the front foot to bring the back leg forward. Finish all reps on one side, then switch."
+        ],
+        muscles: "Quads, glutes",
+        tip: "Stepping too short. Take a long enough step that your front shin stays fairly upright."
+    ),
+    "bwgm": ExerciseGuide(
+        steps: [
+            "Stand with feet hip-width apart and your hands behind your head.",
+            "Soften your knees and push your hips back, keeping your back flat.",
+            "Lower your chest until you feel a stretch in the back of your legs.",
+            "Squeeze your glutes to bring your hips forward and stand tall."
+        ],
+        muscles: "Hamstrings, glutes, lower back",
+        tip: "Rounding your back. Keep your chest proud and stop where your back would start to bend."
+    ),
+    "slrdl": ExerciseGuide(
+        steps: [
+            "Stand on one leg with a soft knee. Start with no weight, and hold a dumbbell once it feels steady.",
+            "Push your hips back and reach toward the floor as your other leg lifts behind you.",
+            "Keep your back flat and your hips square to the floor until you feel a stretch in your hamstring.",
+            "Squeeze your glute to stand tall. Finish all reps on one side, then switch."
+        ],
+        muscles: "Hamstrings, glutes, balance",
+        tip: "Twisting your hips open. Keep both hip bones pointing at the floor."
+    ),
+    "glutebridge": ExerciseGuide(
+        steps: [
+            "Lie on your back with knees bent and feet flat on the floor, hip-width apart.",
+            "Press through your heels and lift your hips until your body makes a straight line from shoulders to knees.",
+            "Squeeze your glutes hard at the top for a second.",
+            "Lower slowly and repeat."
+        ],
+        muscles: "Glutes, hamstrings",
+        tip: "Arching your lower back at the top. Tuck your ribs down and squeeze your glutes to lift."
+    ),
+    "slbridge": ExerciseGuide(
+        steps: [
+            "Lie on your back with knees bent and feet flat. Lift one foot off the floor and hold that knee toward your chest.",
+            "Press through the heel of the other foot and lift your hips.",
+            "Keep your hips level and squeeze your glute at the top.",
+            "Lower slowly. Finish all reps on one side, then switch."
+        ],
+        muscles: "Glutes, hamstrings",
+        tip: "Letting one hip drop. Keep your hips level as you lift."
+    ),
+    "wallsit": ExerciseGuide(
+        steps: [
+            "Stand with your back against a wall and walk your feet out about two feet.",
+            "Slide down until your knees are bent about 90°, thighs level with the floor.",
+            "Keep your back flat on the wall and your weight through your heels.",
+            "Hold for the time shown, then slide back up."
+        ],
+        muscles: "Quads, glutes",
+        tip: "Letting your knees drift past your toes or resting your hands on your thighs. Keep your hands off your legs and your knees over your ankles."
+    ),
+    "pushup": ExerciseGuide(
+        steps: [
+            "Place your hands on the floor a little wider than your shoulders, body in one straight line from head to heels.",
+            "Brace your core and squeeze your glutes.",
+            "Lower your chest toward the floor with your elbows about 45° from your body.",
+            "Press the floor away until your arms are straight."
+        ],
+        muscles: "Chest, front shoulders, triceps, core",
+        tip: "Sagging hips or flared elbows. Keep your body straight and tuck your elbows in."
+    ),
+    "inclinepu": ExerciseGuide(
+        steps: [
+            "Place your hands on a sturdy bench or step, a little wider than your shoulders.",
+            "Walk your feet back until your body is in one straight line from head to heels.",
+            "Lower your chest to the edge of the bench, keeping your elbows about 45° from your body.",
+            "Press back up until your arms are straight."
+        ],
+        muscles: "Chest, front shoulders, triceps",
+        tip: "Sagging hips. Squeeze your glutes and brace your core so your body stays straight."
+    ),
+    "invrow": ExerciseGuide(
+        steps: [
+            "Set a bar at about hip height, or lie under a sturdy table, and take an overhand grip at shoulder width.",
+            "Hang with your body straight and heels on the floor, arms fully extended.",
+            "Pull your chest up toward the bar, squeezing your shoulder blades together.",
+            "Lower yourself slowly until your arms are straight."
+        ],
+        muscles: "Back, rear shoulders, biceps",
+        tip: "Letting your hips sag. Squeeze your glutes and keep your body in one line."
+    ),
+    "fevrow": ExerciseGuide(
+        steps: [
+            "Set a bar at about hip height, or lie under a sturdy table, and take an overhand grip at shoulder width.",
+            "Put your heels up on a chair or bench so your body is level with the floor.",
+            "Pull your chest up toward the bar, squeezing your shoulder blades together.",
+            "Lower yourself slowly until your arms are straight."
+        ],
+        muscles: "Back, rear shoulders, biceps",
+        tip: "Letting your hips sag. Squeeze your glutes and keep your body in one line."
+    ),
+    "widerow": ExerciseGuide(
+        steps: [
+            "Set a bar at about hip height, or lie under a sturdy table, and take an overhand grip wider than your shoulders.",
+            "Hang with your body straight and heels on the floor, arms fully extended.",
+            "Pull your chest up toward the bar with your elbows out to the sides, squeezing your shoulder blades together.",
+            "Lower yourself slowly until your arms are straight."
+        ],
+        muscles: "Rear shoulders, upper back",
+        tip: "Shrugging your shoulders toward your ears. Keep them down and pull with your elbows."
+    ),
+    "uhrow": ExerciseGuide(
+        steps: [
+            "Set a bar at about hip height, or lie under a sturdy table, and take an underhand grip with your palms facing you.",
+            "Hang with your body straight and heels on the floor, arms fully extended.",
+            "Pull your chest up toward the bar, keeping your elbows close to your sides.",
+            "Lower yourself slowly until your arms are straight."
+        ],
+        muscles: "Biceps, back",
+        tip: "Using only your arms. Start each rep by squeezing your shoulder blades together."
+    ),
+    "pikepu": ExerciseGuide(
+        steps: [
+            "Start on your hands and feet with your hips high, so your body makes an upside-down V.",
+            "Keep your legs as straight as you can and your hands a little wider than your shoulders.",
+            "Bend your elbows and lower the top of your head toward the floor between your hands.",
+            "Press back up until your arms are straight."
+        ],
+        muscles: "Shoulders, triceps",
+        tip: "Flaring your elbows wide. Keep them about 45° from your body."
+    ),
+    "superman": ExerciseGuide(
+        steps: [
+            "Lie face down on the floor with your arms stretched out overhead.",
+            "Lift your chest and arms off the floor, keeping your neck long.",
+            "Pull your elbows down toward your ribs while squeezing your shoulder blades together.",
+            "Reach your arms back out overhead, then lower to the floor."
+        ],
+        muscles: "Upper back, lower back, rear shoulders",
+        tip: "Craning your neck up. Keep your eyes on the floor and your neck in line with your spine."
+    ),
+    "dbpullover": ExerciseGuide(
+        steps: [
+            "Lie on your back on a bench with your head at one end, holding one dumbbell upright with both hands over your chest.",
+            "Keep a slight bend in your elbows.",
+            "Lower the weight back over your head in a smooth arc until you feel a stretch in your lats.",
+            "Pull it back over your chest, keeping your ribs down."
+        ],
+        muscles: "Lats, chest",
+        tip: "Arching your back as the weight goes back. Keep your ribs down and use a lighter weight."
+    ),
+    "dbrevfly": ExerciseGuide(
+        steps: [
+            "Hold a light dumbbell in each hand and hinge forward at your hips with a flat back.",
+            "Let the dumbbells hang under your chest with a slight bend in your elbows.",
+            "Raise the dumbbells out to the sides until your arms are about level with your back.",
+            "Lower them slowly."
+        ],
+        muscles: "Rear shoulders, upper back",
+        tip: "Swinging the weights up with your body. Use a lighter weight and keep your torso still."
+    ),
+    "machrevfly": ExerciseGuide(
+        steps: [
+            "Adjust the seat so the handles are at shoulder height, and sit facing the pad with your chest against it.",
+            "Take the handles with your arms out in front and a slight bend in your elbows.",
+            "Sweep the handles out and back in a wide arc, squeezing your shoulder blades together.",
+            "Return slowly to the start."
+        ],
+        muscles: "Rear shoulders, upper back",
+        tip: "Shrugging and pulling with your arms bent. Keep your shoulders down and lead with your elbows."
+    ),
+    "bwlatraise": ExerciseGuide(
+        steps: [
+            "Stand tall with your arms at your sides and your core braced.",
+            "Raise both arms out to the sides, keeping a slight bend in your elbows.",
+            "Stop when your hands are about shoulder height.",
+            "Lower slowly and repeat."
+        ],
+        muscles: "Side shoulders",
+        tip: "Shrugging your shoulders up. Keep them down and lift with your elbows."
+    ),
+    "cablelat": ExerciseGuide(
+        steps: [
+            "Set the cable handle low and stand side-on to the machine, holding the handle with the hand farthest from it.",
+            "Keep a slight bend in your elbow.",
+            "Raise your arm out to the side until your hand is about shoulder height.",
+            "Lower slowly. Finish all reps on one side, then switch."
+        ],
+        muscles: "Side shoulders",
+        tip: "Swinging your body to lift the handle. Stand still and use a lighter weight if you need to."
+    ),
+    "diamondpu": ExerciseGuide(
+        steps: [
+            "Start in a push-up position with your hands close together under your chest, thumbs and index fingers forming a diamond.",
+            "Keep your body in one straight line from head to heels.",
+            "Lower your chest toward your hands, keeping your elbows close to your sides.",
+            "Press back up until your arms are straight."
+        ],
+        muscles: "Triceps, chest, front shoulders",
+        tip: "Letting your elbows flare out. Keep them tucked in. Drop to your knees if you need to."
+    ),
+    "benchdip": ExerciseGuide(
+        steps: [
+            "Sit on the edge of a bench or sturdy chair and put your hands beside your hips, gripping the edge.",
+            "Slide your hips off the front and walk your feet out, with your knees bent or legs straight.",
+            "Bend your elbows and lower yourself until your upper arms are level with the floor.",
+            "Press back up until your arms are straight."
+        ],
+        muscles: "Triceps, front shoulders",
+        tip: "Dropping too low or drifting away from the bench. Stop when your upper arms are level and keep your back close to the bench."
+    ),
+    "cablecurl": ExerciseGuide(
+        steps: [
+            "Set the cable low with a straight or curved bar and stand facing the machine.",
+            "Hold the bar with your palms up and your elbows by your sides.",
+            "Curl the bar up toward your shoulders without moving your elbows.",
+            "Lower it slowly until your arms are straight."
+        ],
+        muscles: "Biceps",
+        tip: "Swinging your body to lift the bar. Keep your elbows pinned to your sides."
+    ),
+    "machrow": ExerciseGuide(
+        steps: [
+            "Adjust the seat so the handles are level with your chest, and rest your chest against the pad.",
+            "Take the handles with your arms straight.",
+            "Pull the handles back by driving your elbows behind you, squeezing your shoulder blades together.",
+            "Let the handles return slowly until your arms are straight."
+        ],
+        muscles: "Lats, upper back, biceps",
+        tip: "Shrugging and pulling with your hands. Lead with your elbows and keep your shoulders down."
+    ),
+    "plank": ExerciseGuide(
+        steps: [
+            "Lie face down and prop yourself on your forearms, elbows under your shoulders.",
+            "Lift your hips so your body makes a straight line from head to heels.",
+            "Squeeze your glutes and brace your core, and look at the floor.",
+            "Hold for the time shown, breathing steadily."
+        ],
+        muscles: "Core, shoulders, glutes",
+        tip: "Sagging or piking your hips. Keep your body in one straight line."
+    ),
+    "birddog": ExerciseGuide(
+        steps: [
+            "Start on your hands and knees, hands under your shoulders and knees under your hips.",
+            "Keep your back flat and your core braced.",
+            "Reach one arm forward and the opposite leg back until they are level with your body.",
+            "Return slowly and switch sides."
+        ],
+        muscles: "Core, lower back, glutes",
+        tip: "Twisting or arching your back. Keep your hips and shoulders square to the floor."
+    ),
+    "pallof": ExerciseGuide(
+        steps: [
+            "Set a cable at chest height and stand side-on to it, holding the handle at your chest with both hands.",
+            "Step away until there is tension, feet hip-width apart.",
+            "Press the handle straight out in front of you without letting your body turn.",
+            "Bring it back to your chest. Finish all reps on one side, then switch."
+        ],
+        muscles: "Core, obliques",
+        tip: "Letting the cable twist your body. Stay square and use a lighter weight if you turn."
     )
 ]
 

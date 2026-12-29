@@ -5,8 +5,8 @@ import UIKit
 
 struct ExerciseVisualTests {
     @Test func everyExerciseAndStretchHasAVisual() {
-        let ids = sessionList.flatMap(\.exercises).map(\.id) + mobilityStretches.map(\.id)
-        #expect(ids.count == 30)
+        let ids = ExerciseLibrary.all.map(\.id) + mobilityStretches.map(\.id)
+        #expect(ids.count == 63)
         for id in ids { #expect(exerciseVisuals[id] != nil, "missing visual: \(id)") }
     }
 
@@ -30,14 +30,15 @@ struct ExerciseVisualTests {
     }
 
     @Test func tableMatchesTheSpec() {
-        #expect(exerciseVisuals.count == 30)
-        #expect(exerciseVisuals.values.filter(\.twoFrames).count == 25)
+        #expect(exerciseVisuals.count == 63)
+        #expect(exerciseVisuals.values.filter(\.twoFrames).count == 56)
         #expect(exerciseVisuals["gsq"] == RepDBVisual(id: "db-goblet-squat", twoFrames: true))
         #expect(exerciseVisuals["hamstring"] == RepDBVisual(id: "banded-hamstring-stretch", twoFrames: false))
         #expect(exerciseVisuals["tspine"] == RepDBVisual(id: "thread-the-needle", twoFrames: false))
         #expect(exerciseVisuals["ohext"] == RepDBVisual(id: "seated-dumbbell-tricep-extension", twoFrames: true))
+        #expect(exerciseVisuals["invrow"] == RepDBVisual(id: "inverted-row", twoFrames: true))
         let single = Set(exerciseVisuals.filter { !$0.value.twoFrames }.keys)
-        #expect(single == ["sideplank", "hipflexor", "hamstring", "tspine", "childpose"])
+        #expect(single == ["sideplank", "hipflexor", "hamstring", "tspine", "childpose", "wallsit", "plank"])
     }
 
     // A stalled or slow site must not hold the spinner for long (review finding).

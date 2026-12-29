@@ -4,8 +4,8 @@ import Foundation
 
 struct ExerciseGuideTests {
     @Test func everyExerciseHasAGuide() {
-        let ids = sessionList.flatMap(\.exercises).map(\.id)
-        #expect(ids.count == 26)
+        let ids = ExerciseLibrary.all.map(\.id)
+        #expect(ids.count == 59)
         for id in ids { #expect(exerciseGuides[id] != nil, "missing guide: \(id)") }
     }
 
@@ -15,7 +15,7 @@ struct ExerciseGuideTests {
     }
 
     @Test func stretchIdsDoNotCollideWithExerciseIds() {
-        let exerciseIds = Set(sessionList.flatMap(\.exercises).map(\.id))
+        let exerciseIds = Set(ExerciseLibrary.all.map(\.id))
         #expect(exerciseIds.isDisjoint(with: mobilityStretches.map(\.id)))
     }
 
@@ -58,6 +58,10 @@ struct ExerciseGuideTests {
         for id in ["dbbench", "incdb"] {
             #expect(text(id).contains("rock up to sitting"), "\(id) has no safe finish")
         }
+    }
+
+    @Test func barbellLiftsNameTheSafetyBars() {
+        for id in ["bbsquat", "bbbench"] { #expect(text(id).contains("safety"), "\(id) has no safety cue") }
     }
 
     @Test func demoURLSearchesForProperForm() throws {
