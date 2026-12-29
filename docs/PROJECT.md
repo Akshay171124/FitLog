@@ -2,11 +2,11 @@
 
 This is the complete reference for FitLog: who it's for, the fitness and nutrition plan it encodes, every feature, the data format, how the code is organized, and what's left to do. Short working rules for Claude Code are in `CLAUDE.md` at the repo root.
 
-All plan numbers below came from a planning conversation with Claude in December 2026. They're estimates for one person, not medical advice.
+The formulas in section 2 are standard estimates, and the owner’s own plan came from a planning conversation with Claude in December 2026. They’re not medical advice.
 
 ## 1. Purpose
 
-FitLog is a private, single-user iPhone app for logging food and training every day against a fixed 6-month plan. Each person who signs in gets their own log and plan numbers (the owner plus a few testers). It replaces a web tracker built earlier (a claude.ai artifact) and keeps the same data format so logs can move between them.
+FitLog is a private, single-user iPhone app for logging food and training every day against a personal plan of 8 to 52 weeks. Each person who signs in gets their own log and plan numbers (the owner plus a few testers). It replaces a web tracker built earlier (a claude.ai artifact) and keeps the same data format so logs can move between them.
 
 Design goals, in order:
 
@@ -16,17 +16,72 @@ Design goals, in order:
 
 ## 2. The user and the plan
 
+A person’s plan is a `PersonalPlan`: the eight plan numbers plus, for a personal plan, the setup answers and the timeline (`PlanSetup`). An account with no setup answers has a legacy plan (the owner’s, described under "The legacy plan"). Training sessions and meal presets below are still the legacy plan’s, built into `Plan.swift`; a training builder and meals written for each person are the next two plans (see "What is built").
+
 ### Who it’s for
 
-- One adult beginner with low activity before starting, aiming to lose fat over about 6 months. No injuries or limitations.
-- Trains 4 days a week, about 60 minutes, in a basic gym (dumbbells, cables, machines).
+- An adult (18 to 80) who wants to lose fat over 8 to 52 weeks. The setup questions are about the person (sex, age, height, weight, daily life), a goal weight, training (days, which weekdays, minutes, equipment, experience, sore spots) and food (diet, allergies, dislikes, cuisines, kitchen, cooking skill, time, budget).
+- Not offered a plan: under 18, pregnant or breastfeeding, a BMI under 20, or a person with less than 250 kcal between maintenance and the calorie floor. Each gets a plain message instead.
 
-### Goal and timeline
+### Setup
 
-- About 6 months, losing roughly 0.35 to 0.5 kg a week toward the goal weight in `Plan.goalWeight`, with a smaller waist.
-- The calorie target sits about 500 kcal below maintenance with the training plan.
+After sign-in, an account with no plan goes through: About you, Your goal, Training, Food, then the review screen, "Your plan", which shows the goal and timeline, the targets, the training week and "Coming soon" cards for the training and meals. The start date is picked there (this week’s Monday to 4 weeks ahead). Start saves the plan to the account and opens the tabs. Answers are kept locally in `setup-draft.json` after each screen, so a kill resumes on the same screen; the draft is removed when the plan starts.
 
-Monthly focus (not yet shown in the app):
+Account, Your plan (`PlanSheet`) shows the same summary cards and two actions. Adjust numbers edits the eight numbers and leaves the timeline alone. Start a new plan runs the questions again, prefilled, with a new start Monday; earlier days stay in the log. Both can be cancelled without writing anything.
+
+### Targets (`PlanRules`)
+
+All of these run on the phone, as pure functions. Rounding is to the nearest whole number or 10 as noted.
+
+- Resting burn (Mifflin-St Jeor) = 10 × kg + 6.25 × cm − 5 × age, then + 5 (male) or − 161 (female).
+- Activity factor: daily life gives a level (sitting 1.2, some time on feet 1.375, mostly on feet 1.55, physical work 1.725); 2 to 4 training days move it up one level and 5 days two levels, capped at 1.725.
+- Maintenance = resting burn × activity factor.
+- Target kcal = maintenance − 500, but at least 75% of maintenance and at least 1,500 (male) or 1,200 (female), rounded to 10.
+- Protein = 1.8 g × goal weight, but at most 35% of target kcal ÷ 4. Fat = 25% of target kcal ÷ 9. Carbs = the rest of the calories ÷ 4. All rounded, and every number is clamped to its range.
+- Pace = (maintenance − target) × 7 ÷ 7,700 kg a week.
+- Suggested goal: above BMI 23, the weight at BMI 23 rounded down, but no more than 15% below today’s weight; at BMI 23 or below, 5% below today’s weight and not below BMI 20. The goal can be set from BMI 18.5 up to 1 kg below today’s weight.
+- Plan length = (weight − goal) ÷ pace, rounded up and clamped to 8 to 52 weeks. If the goal needs more than 52 weeks, the goal screen offers the weight reachable in 52 weeks.
+- Diet-break kcal = maintenance at the weight going into the deload week, rounded to 10. Reduced kcal = the target formula at the halfway weight, and the reduced-kcal weight is halfway between start weight and goal. Together with the target and macros these are the eight plan numbers.
+- Milestones: the expected weight every 4 weeks and at the end, shown on Progress as "Next milestone: X kg by date".
+
+### Phases
+
+Learn (weeks 1 and 2, beginners only; experienced people start at Build), Build, Deload in week 13 and every 13th week after, and Push from week 14 (a 4th set on each session’s first exercise). Every deload week is also a diet-break week. A deload that would fall in the plan’s last week is skipped, so plans shorter than 14 weeks have none. `PhaseRules` holds this, reached through `Plan.phases`.
+
+### The legacy plan
+
+An account with a plan but no setup answers (the owner’s, from before setup existed) skips setup and keeps what it has: its stored numbers, 26 weeks, one deload in week 13 (also its diet-break week, at the stored diet-break kcal), the 0.35 to 0.5 kg a week trend band, the four sessions on their weekdays and the nine meal presets. Learn is weeks 1 and 2. It has no timeline, so Progress shows no milestone line and no adjustment card.
+
+### Daily nutrition targets
+
+Calories, protein, carbs, fat and the goal weight come from the account’s plan. The placeholders below are only what a signed-out build shows.
+
+| Nutrient | Placeholder | Notes |
+|---|---|---|
+| Calories | 2,000 kcal | About a 500 kcal deficit |
+| Protein | 120 g | |
+| Carbs | 250 g | |
+| Fat | 65 g | The bar turns red above 115% |
+| Water | 10 glasses of 250 ml | About 2.5 L |
+
+Calorie target rules, implemented in `Stats.kcalTarget(_:_:plan:)`:
+
+1. A deload week (13 and every 13th after, but 13 only for a legacy plan) is the diet-break week. A personal plan computes the target from the 7-day average at the start of that week (or the expected weight if there are no weigh-ins). A legacy plan uses its stored diet-break kcal.
+2. Otherwise, if the 7-day average weight up to that day is at or below the reduced-kcal weight, the target is the reduced kcal.
+3. Otherwise the plan’s calories.
+
+Protein, carbs and fat targets do not change.
+
+### Trend and adjustment
+
+- On track compares weight lost with the person’s own pace: between 80% and 120% of pace × weeks. Below is behind, above is ahead. A legacy plan keeps 0.35 to 0.5 kg a week.
+- From week 5, if the weekly averages dropped by less than half the pace in each of the last 3 weeks (and none was a deload week), Progress suggests eating 100 kcal less, or adding 2,000 daily steps when that would go below the calorie floor. If they dropped by more than 1 kg a week for 2 weeks in a row, it suggests 100 kcal more. The card opens Adjust your plan with the suggested target; nothing changes without Save. "Not now" hides it for that week. Legacy plans get no suggestion.
+
+### What is built
+
+Plan 1 of part 2 (the plan foundation) is built: the setup questions, the targets, timeline, phases, the legacy plan, `setupJson` and the foreground plan download. Not built yet, and shown as "Coming soon" on a personal plan’s review screen: the training builder (plan 2: a weekly split with exercises chosen from the people’s equipment, days and sore spots) and the meals (plan 3: options written by Gemini through Firebase AI Logic, checked by the app). Until then a personal plan trains and eats from the same sessions and presets as the legacy plan.
+
+Monthly focus of the legacy plan (not shown in the app):
 
 | Month | Focus | Milestones |
 |---|---|---|
@@ -36,28 +91,6 @@ Monthly focus (not yet shown in the app):
 | 4 | Push | One interval session a week |
 | 5 | Refine | Walk/jog 5 km without stopping |
 | 6 | Arrive | Waist down 8-10 cm, then reassess |
-
-### Daily nutrition targets
-
-The personal numbers are build settings in `Config/Personal.xcconfig`, which git ignores because the repo is public (copy `Config/Personal.example.xcconfig`). `Config/Info.plist` passes them into the app, and `Plan` reads them through `PlanSetting`. Without that file, or with a missing or out-of-range value, the app uses the placeholder shown.
-
-| Nutrient | Setting (placeholder) | Notes |
-|---|---|---|
-| Calories | `FITLOG_KCAL` (2,000 kcal) | About a 500 kcal deficit |
-| Protein | `FITLOG_PROTEIN` (120 g) | |
-| Carbs | `FITLOG_CARBS` (250 g) | |
-| Fat | `FITLOG_FAT` (65 g) | The bar turns red above 115% |
-| Water | 10 glasses of 250 ml | Plan says 2.5 to 3 L |
-
-Calorie target rules, implemented in `Store.kcalTarget(_:)`:
-
-1. Plan week 13 is the diet-break week: target `FITLOG_DIET_BREAK_KCAL` (maintenance; placeholder 2,500 kcal).
-2. Otherwise, if the 7-day average weight up to that day is at or below `FITLOG_REDUCED_KCAL_WEIGHT` (placeholder 73 kg): target `FITLOG_REDUCED_KCAL` (placeholder 1,900 kcal).
-3. Otherwise `FITLOG_KCAL`.
-
-The goal weight is `FITLOG_GOAL_WEIGHT` (placeholder 70 kg).
-
-Protein, carbs and fat targets do not change.
 
 ### Meal presets
 
@@ -209,7 +242,7 @@ All three share one selected day, held by `RootView`. Each is wrapped in `DayScr
 
 ### Progress tab
 
-- Header (no day buttons): "Week N of 26" in the pinned bar, a progress bar for N of 26, a headline from the on-track rule (see Calculations), and pills for days logged and workouts done.
+- Header (no day buttons): "Week N of M" in the pinned bar (M is the plan’s length), a progress bar for N of M, a "Next milestone" line (personal plans), the adjustment card (personal plans, see Trend and adjustment), a headline from the on-track rule (see Calculations), and pills for days logged and workouts done.
 - Stat tiles: start (first weigh-in), 7-day average today, lost (or gained) and to go, in kg. After a week without weighing in they keep the average from the last weigh-in. "·" where there’s no data yet. A gain shows only once it reaches 0.1 kg.
 - Weight trend card: a Swift Charts chart of daily weigh-ins (grey points), the 7-day average (violet line) and the goal weight (dashed green rule). The x-axis spans at least the first 4 weeks.
 - Week by week card: a horizontally scrollable table: average weight, change from the previous week (green when down), average kcal and protein (only days with food logged), lifting sessions marked done out of 4, average steps, and the last waist reading that week.
@@ -271,7 +304,7 @@ Field rules:
 
 ### In the account (Cloud Firestore)
 
-- `users/{uid}`: the profile. `plan` is a map with `startKey` and the eight numbers (`kcal`, `protein`, `carbs`, `fat`, `goalWeight`, `dietBreakKcal`, `reducedKcal`, `reducedKcalWeight`), plus `schema` and `updatedAt`.
+- `users/{uid}`: the profile. `plan` is a map with `startKey` and the eight numbers (`kcal`, `protein`, `carbs`, `fat`, `goalWeight`, `dietBreakKcal`, `reducedKcal`, `reducedKcalWeight`), plus `schema` and `updatedAt`. `setupJson` is a string holding a JSON `PlanSetup`: `{ version, answers: { about, goalWeight, training, food }, timeline: { startWeight, pace, weeks } }`. It is absent for a legacy plan. Decoding is lenient: a missing or wrong-typed value takes its default. The day documents are unchanged.
 - `users/{uid}/days/{yyyy-MM-dd}`: one document per day with `log` (the day JSON from section 4, as one string), `editedAt` (when the day last changed on a phone), `savedAt` (set by the server) and `schema`.
 - Rules (`firebase/firestore.rules`): only the signed-in owner of `users/{uid}` can read or write it and everything below. A day’s ID must look like `yyyy-MM-dd` and `log` must be a string under 100 KB. Everything else is denied.
 - Setup: `docs/FIREBASE-SETUP.md`.
@@ -288,7 +321,8 @@ Field rules:
 ### First sign-in and migration
 
 - A phone with the pre-sign-in log asks "Add the N days on this phone to <email>?" (Add or Don’t add), once per phone. If the account already holds some of the same days with different content, a second question asks which version to keep: this phone’s (the default) or the account’s. Added days are marked edited now so they upload and win on other phones.
-- A new account goes to the Your plan screen, prefilled from the build values (owner builds) or the placeholders, with start 2026-12-28 when a log was adopted, otherwise the most recent Monday. The start date is picked once and can’t be changed afterwards.
+- A new account (no plan in the account) goes through setup. If a log was adopted, the start choices include 2026-12-28; otherwise they run from this week’s Monday to 4 weeks ahead. The start is picked on the review screen and can only change through Start a new plan.
+- Plan changes sync like days, with one rule: a plan is never uploaded over a newer one in the account (`SyncRules.newerProfile`). On return to the app, `SyncEngine.refreshProfile` downloads the profile and a newer plan replaces the local one, so Adjust numbers on one phone reaches the other.
 
 ### Account actions
 
@@ -302,8 +336,8 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 ## 6. Calculations
 
 - Day keys: local `yyyy-MM-dd` via a Gregorian calendar in the current time zone. Dates are built at noon so day differences ignore DST.
-- Day number: days since the plan’s start date (Day 1, always a Monday), plus 1. The start date comes from the account’s plan, picked once and then locked; it is 2026-12-28 for the log adopted from before sign-in.
-- Plan week: floor(days since start / 7) + 1. Week 1 runs from the start Monday to the next Sunday (for the adopted log, Monday, December 28 to Sunday, January 3).
+- Day number: days since the plan’s start date (Day 1, always a Monday), plus 1. The start date comes from the account’s plan (picked on the setup review screen, or by Start a new plan); it is 2026-12-28 for the log adopted from before sign-in.
+- Plan week: floor(days since start / 7) + 1 (`plan.week(_:)`; code that takes a plan never uses `DayKit.week`). Week 1 runs from the start Monday to the next Sunday (for the adopted log, Monday, December 28 to Sunday, January 3).
 - Planned session: from the weekday of the date.
 - 7-day average weight for a date: the mean of logged weights from 6 days before through that date.
 - Weight progress (Body and Progress): first weigh-in minus the 7-day average, or minus the average at the last weigh-in when there is none in the past 7 days.
@@ -316,11 +350,11 @@ Moving data from the web tracker: the web tracker keeps one database document pe
 
 ## 7. Code architecture
 
-- `FitLogApp` creates the `Session` (the app-level phase: signed out, signing in, adopting a log, needs plan, or ready), and `ScreenForPhase` shows the screen for that phase. Once signed in, the session opens that account’s `Store` and `SyncEngine`, and `ScreenForPhase` injects both into `RootView` with `environmentObject`. (Before accounts, `FitLogApp` held a single `Store` as a `@StateObject`.) `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
+- `FitLogApp` creates the `Session` (the app-level phase: signed out, signing in, adopting a log, setup, or ready), and `ScreenForPhase` shows the screen for that phase. Once signed in, the session opens that account’s `Store` and `SyncEngine`, and `ScreenForPhase` injects both into `RootView` with `environmentObject`. (Before accounts, `FitLogApp` held a single `Store` as a `@StateObject`.) `RootView` holds the four tabs and the selected day key, saves on any scene phase other than active, and jumps to today when the app becomes active on a new calendar day.
 - `Store` is `@MainActor final class ... ObservableObject` with `@Published days: [String: DayLog]`, `revision` and `notice`. Views read `store.day(key)` and write through `store.update(key) { ... }`.
 - Network layer: `Net/HTTP.swift` is the one `URLSession` wrapper. `Account/` holds the Google sign-in request (PKCE) and the Firebase auth client (REST); `Sync/Firestore.swift` is the Firestore REST client. They sit behind protocols so the session and sync logic are unit tested against fakes. This layer is `nonisolated` and `Sendable` and never touches `DayLog`, `Plan` or `Store`.
 - `SyncEngine` watches the store’s edit hook, keeps the pending days, uploads and downloads, and applies remote days through `Store.applyRemote`. `SyncRules` holds the pure parts. `Session` owns sign-in, the adopt question, plan creation, sign out and Delete account.
-- Plan numbers: `PlanNumbers` holds the start date and the eight numbers; `PlanBox` holds the current ones behind a lock so `Plan`, `Stats` and `DayKit` can read them from any thread. They come from the signed-in account’s profile. `Plan.kcal` and the other call sites are unchanged. The Your plan screen clamps each number to its range and shows "Saving…" while it saves.
+- Plan numbers: `PlanNumbers` holds the start date and the eight numbers; `PlanBox` holds the current `PersonalPlan` (numbers plus optional setup) behind a lock so `Plan`, `Stats` and `DayKit` can read it from any thread. It comes from the signed-in account’s profile, never from the build. `PlanRules` (pure, in `PlanRules.swift`) builds a plan from `SetupAnswers`; `SetupAnswers.swift` and `PersonalPlan.swift` hold the types and the phases; `Setup/` holds the screens. Adjust your plan clamps each number to its range and shows "Saving…" while it saves.
 - Views read and write by day key; they hold no copies of day data except text being typed.
 - `DayScreen` takes the day key as a binding and gives each tab's content an `.id` of the key plus that day’s revision, `store.revision(for: key)`: the store-wide `revision` (bumped by a restore, an adopt or a plan change) plus the day’s own count (bumped by `applyRemote` when a download changes that day). Fields reload on day change, restore, plan change or a remote change to the day shown; a download that changes another day leaves them alone.
 - Derived numbers live in `Stats` (pure functions over the days dictionary) and `Store` forwards them.
@@ -347,7 +381,7 @@ Visual design:
 - Deleting the app, or signing out with unsent changes, can lose changes that never reached the account. Keep a backup before big moves.
 - Free provisioning expires every 7 days; the app won't open until it's rebuilt.
 - Exercise how-to is text, a RepDB illustration and a YouTube search. The illustration and demo need a connection, and the app depends on RepDB keeping its image URLs.
-- The plan numbers come from the account, edited on the Your plan screen. The start date can’t be changed after it is picked. The `FITLOG_*` plan keys in the build are only a prefill for a new account. Meals and the weekday schedule are still in `Plan.swift`.
+- The plan numbers come from the account: built from the setup answers, and edited with Adjust numbers. The start date changes only with Start a new plan. The estimates are standard formulas for a typical adult, not medical advice, and the plan stops at the calorie floor. Meals and the weekday schedule are still in `Plan.swift` until plans 2 and 3.
 - No HealthKit: steps and weight are typed in.
 - Views have no unit tests; they are checked by hand.
 - AI estimates are approximate. Foods in the reference table come out close; others can be far off, most often too low for fried and restaurant dishes. The model sometimes ignores a count it wrote down ("naan, 2 pieces" with one naan’s numbers). It also answers for nonsense text instead of failing.
@@ -362,7 +396,7 @@ Roughly in order of value:
 3. Exercise demos: done as written steps, a YouTube search and RepDB illustrations (December 2026).
 4. A rest timer between sets, possibly with a Live Activity.
 5. Monthly milestones on the Progress tab, with the targets from section 2.
-6. A settings screen for targets, meals and the weekday schedule. Partly done: the Your plan screen edits the eight numbers (December 2026). Meals, the schedule, the setup questions and removing the build prefill remain.
+6. Plans 2 and 3 of part 2: the training builder, and meals written by Gemini through Firebase AI Logic. Done so far: the setup questions, the formula targets and Adjust numbers (December 2026).
 7. HealthKit for steps and body weight, if the free Personal Team allows it.
 8. An automatic weekly backup reminder.
 9. An app icon: done as the day ring in default, dark and tinted looks (December 2026).
