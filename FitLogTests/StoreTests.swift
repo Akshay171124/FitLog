@@ -188,7 +188,8 @@ struct StoreTests {
         swapped.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
         store.restamp(from: "2027-01-11", old: legacy, new: swapped)
         #expect(store.day("2027-01-04") == before["2027-01-04"])
-        #expect(store.day("2027-01-11").workout.exercises?.first?.id == "legpress")
+        // gsq has a logged set, so it stays (without its slot) before the swapped-in exercise.
+        #expect(store.day("2027-01-11").workout.exercises?.map(\.id).prefix(2) == ["gsq", "legpress"])
         #expect(store.day("2027-01-11").workout.sets["gsq"] != nil)
         #expect(store.day("2027-01-12") == before["2027-01-12"])
         #expect(calls.keys == ["2027-01-11"])
