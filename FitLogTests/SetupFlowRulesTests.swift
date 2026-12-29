@@ -146,4 +146,14 @@ struct SetupFlowRulesTests {
         #expect(!personal.contains(.dietBreakKcal))
         #expect(personal.count == PlanField.allCases.count - 1)
     }
+
+    @Test func eachNewPlanRunCarriesItsStartAndIsItsOwnItem() {
+        let start = SetupStart(draft: SetupDraft(step: .about, about: People.a), startChoices: ["2027-03-08"],
+                               defaultStart: "2027-03-08", weightHint: 91)
+        let first = NewPlanRun(start: start)
+        let second = NewPlanRun(start: start)
+        #expect(first.start == start)
+        // A new id each tap, so the cover opens a fresh flow rather than reusing the last one.
+        #expect(first.id != second.id)
+    }
 }
