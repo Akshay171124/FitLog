@@ -480,23 +480,27 @@ final class Session: ObservableObject {
         }
     }
 
-    /// Puts a changed plan in use, saved here or downloaded from another device, without moving history: when
-    /// what logged days show could change, days without a record are first stamped with the plan they were shown
-    /// under. Then recorded days from today on take the new plan's exercises. When the start date moves, they do
-    /// from the new start if it's later: today belongs to the old plan only while a different, later plan waits to
-    /// start. A Swap or Change training keeps the start, so today takes it even before the plan starts.
+    /// Puts a changed plan in use, saved here or downloaded from another device, without moving history. Only when
+    /// what logged days show could change (`changesWhatDaysShow`; never for Adjust numbers):
+    /// - days without a record are first stamped with the plan they were shown under;
+    /// - then recorded days that still show the old plan take the new plan's exercises, from today on when the
+    ///   start date stays (a Swap or Change training, even before the plan starts), else from the later of today and
+    ///   the new start. Today belongs to the old plan while a different, later plan waits to start, and a day
+    ///   stamped under an earlier plan keeps its record.
     /// Not for the first plan of a sign-in or a launch, which replace the signed-out placeholder rather than an
     /// earlier plan of this account.
     private func usePlan(_ plan: PersonalPlan) {
         let old = currentPlan
-        if Self.changesWhatDaysShow(from: old, to: plan.sanitized()) {
+        let changes = Self.changesWhatDaysShow(from: old, to: plan.sanitized())
+        if changes {
             store?.freezeTraining(with: old)
         }
         deps.planBox.set(plan)
+        guard changes else { return }
         let new = deps.planBox.current
         let today = deps.today()
         let from = new.numbers.startKey == old.numbers.startKey ? today : max(today, new.numbers.startKey)
-        store?.restamp(from: from, plan: new)
+        store?.restamp(from: from, old: old, new: new)
     }
 
     /// True when a day without a record would show something else under `new`: other training, a new start

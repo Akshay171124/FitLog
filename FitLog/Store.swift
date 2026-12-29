@@ -168,12 +168,15 @@ final class Store: ObservableObject {
         }
     }
 
-    // After a plan change: recorded days from `key` on take the new plan's exercises when their session is in it
-    // (`DayTraining.restamped`). Only days that change are written.
-    func restamp(from key: String, plan: PersonalPlan) {
+    // After a plan change: recorded days from `key` on that still show `old`, the plan in use before the change,
+    // take `new`'s exercises when their session is in it (`DayTraining.restamped`). A day stamped under an earlier
+    // plan keeps its record. Only days that change are written.
+    func restamp(from key: String, old: PersonalPlan, new: PersonalPlan) {
+        let oldTraining = old.trainingPlan
+        let newTraining = new.trainingPlan
         for k in days.keys.sorted() where k >= key {
-            guard let d = days[k], d.workout.exercises != nil else { continue }
-            let fresh = DayTraining.restamped(d, plan: plan)
+            guard let d = days[k], DayTraining.recordShowsPlan(d, plan: old, training: oldTraining) else { continue }
+            let fresh = DayTraining.restamped(d, plan: new, training: newTraining)
             if fresh != d { update(k) { $0 = fresh } }
         }
     }

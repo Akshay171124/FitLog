@@ -632,18 +632,39 @@ struct SessionTests {
         #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
     }
 
-    @Test func aPlanStartingLaterLeavesTodaysRecord() async throws {
-        let (_, session, store) = try await legacySessionWithAnUnrecordedDay()
-        // Today, Wednesday 2027-03-10, the person picked Lower A and logged a set.
+    /// The legacy session where today, Wednesday 2027-03-10, has a Lower A record with a logged set, then a new
+    /// plan saved to start next Monday, with Lower A's first slot swapped. Returns today as it was before the save.
+    private func laterPlanWaitingToStart() async throws -> (Env, Session, Store, DayLog) {
+        let (env, session, store) = try await legacySessionWithAnUnrecordedDay()
         store.update("2027-03-10") { $0.workout.session = "lowerA" }
         store.setReps("2027-03-10", exercise: "gsq", index: 0, value: 8)
         let today = store.day("2027-03-10")
         #expect(today.workout.exercises?.first?.id == "gsq")
-        // A new plan from next Monday, with Lower A's first slot swapped.
         var later = People.planA(start: "2027-03-15")
         later.training = TrainingBuilder.swapped(later.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
         await session.savePlan(later)
+        return (env, session, store, today)
+    }
+
+    @Test func aPlanStartingLaterLeavesTodaysRecord() async throws {
+        let (_, session, store, today) = try await laterPlanWaitingToStart()
         #expect(session.currentPlan.numbers.startKey == "2027-03-15")
+        #expect(store.day("2027-03-10") == today)
+    }
+
+    @Test func adjustNumbersAfterALaterStartLeavesTodaysRecord() async throws {
+        let (_, session, store, today) = try await laterPlanWaitingToStart()
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 1600
+        await session.saveNumbers(numbers)
+        #expect(session.currentPlan.numbers.kcal == 1600)
+        #expect(store.day("2027-03-10") == today)
+    }
+
+    @Test func aSwapInAWaitingPlanLeavesTodaysOldRecord() async throws {
+        let (_, session, store, today) = try await laterPlanWaitingToStart()
+        await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-3", to: "bwlunge")
+        #expect(session.currentPlan.session("lowerA").exercises[2].id == "bwlunge")
         #expect(store.day("2027-03-10") == today)
     }
 

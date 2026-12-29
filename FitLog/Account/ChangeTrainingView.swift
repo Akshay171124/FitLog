@@ -20,7 +20,7 @@ struct ChangeTrainingView: View {
         NavigationStack {
             TrainingQuestionsView(training: training,
                                   buttonTitle: saving ? "Saving…" : "Save training",
-                                  caption: "Your new week starts now. Days you’ve already logged keep their workouts.") { answers in
+                                  caption: "Your new week starts now. Days before today keep their workouts.") { answers in
                 save(answers)
             }
             .disabled(saving)

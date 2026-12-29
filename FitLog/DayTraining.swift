@@ -73,14 +73,25 @@ enum DayTraining {
     /// A recorded day whose session is a lift session in the new plan's week takes the new plan's exercises
     /// (a Swap on today, say). Logged sets stay. Any other day comes back unchanged.
     static func restamped(_ day: DayLog, plan: PersonalPlan) -> DayLog {
-        guard day.workout.exercises != nil else { return day }
-        let training = plan.trainingPlan
-        let key = sessionKey(day, training: training)
-        guard TrainingTemplates.kind(key) == .lift, training.week.contains(key) else { return day }
+        restamped(day, plan: plan, training: plan.trainingPlan)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
+    static func restamped(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> DayLog {
+        guard day.workout.exercises != nil, isPlanned(day, training: training) else { return day }
         var fresh = day
-        fresh.workout.session = key
+        fresh.workout.session = sessionKey(day, training: training)
         fresh.workout.exercises = nil
         return recording(fresh, shown(fresh, plan: plan, training: training))
+    }
+
+    /// True when the day's record is the one `plan` records for it: a lift session in the plan's week, with the
+    /// exercises and sets the plan shows that day. False for a day stamped under another plan, such as today kept
+    /// on the old plan while a new plan waits to start, and for a day without a record.
+    /// `training` is `plan.trainingPlan`, passed in so a loop over days builds it once.
+    static func recordShowsPlan(_ day: DayLog, plan: PersonalPlan, training: TrainingPlan) -> Bool {
+        guard day.workout.exercises != nil, isPlanned(day, training: training) else { return false }
+        return restamped(day, plan: plan, training: training) == day
     }
 
     // MARK: Session picker and finisher
@@ -141,6 +152,12 @@ enum DayTraining {
     }
 
     // MARK: Helpers
+
+    /// The day's session is a lift session in the training's week.
+    private static func isPlanned(_ day: DayLog, training: TrainingPlan) -> Bool {
+        let key = sessionKey(day, training: training)
+        return TrainingTemplates.kind(key) == .lift && training.week.contains(key)
+    }
 
     private static func needsStamp(_ day: DayLog) -> Bool {
         day.workout.exercises == nil && hasTrainingData(day.workout)

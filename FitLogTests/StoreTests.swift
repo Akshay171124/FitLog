@@ -186,12 +186,30 @@ struct StoreTests {
         calls.keys = []
         var swapped = legacy
         swapped.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
-        store.restamp(from: "2027-01-11", plan: swapped)
+        store.restamp(from: "2027-01-11", old: legacy, new: swapped)
         #expect(store.day("2027-01-04") == before["2027-01-04"])
         #expect(store.day("2027-01-11").workout.exercises?.first?.id == "legpress")
         #expect(store.day("2027-01-11").workout.sets["gsq"] != nil)
         #expect(store.day("2027-01-12") == before["2027-01-12"])
         #expect(calls.keys == ["2027-01-11"])
+    }
+
+    @Test func restampLeavesDaysStampedUnderAnEarlierPlan() throws {
+        let folder = Folder()
+        let (store, calls) = makeStore(folder)
+        let legacy = People.legacy()
+        store.planProvider = { legacy }
+        store.setReps("2027-01-11", exercise: "gsq", index: 0, value: 8)    // Monday, lowerA, stamped under legacy
+        let before = store.days
+        calls.keys = []
+        // The plan in use is a later one with Lower A's first slot swapped; the day doesn't show it.
+        var waiting = People.planA(start: "2027-01-18")
+        waiting.training = TrainingBuilder.swapped(waiting.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        var swapped = waiting
+        swapped.training = TrainingBuilder.swapped(waiting.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-3", to: "bwlunge")
+        store.restamp(from: "2027-01-04", old: waiting, new: swapped)
+        #expect(store.days == before)
+        #expect(calls.keys.isEmpty)
     }
 
     @Test func applyRemoteAndAdoptDoNotStamp() {
