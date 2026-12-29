@@ -139,4 +139,11 @@ struct SetupFlowRulesTests {
         #expect(plan.numbers.startKey == "2027-01-11")
         #expect(plan.setup == base.setup)
     }
+
+    @Test func adjustNumbersLeavesOutTheDietBreakOnlyForAPersonalPlan() {
+        #expect(SetupFlowRules.adjustFields(.signedOut) == PlanField.allCases)
+        let personal = SetupFlowRules.adjustFields(People.planA())
+        #expect(!personal.contains(.dietBreakKcal))
+        #expect(personal.count == PlanField.allCases.count - 1)
+    }
 }

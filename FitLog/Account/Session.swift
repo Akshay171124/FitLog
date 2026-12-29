@@ -10,7 +10,8 @@ nonisolated enum SessionPhase: Equatable, Sendable {
     case signingIn
     case confirmDiscard(email: String)
     case adopt(AdoptQuestion)
-    case needsPlan(PlanDraft)
+    /// Signed in to an account without a plan: the setup questions.
+    case setup(SetupStart)
     case ready
 }
 
@@ -29,12 +30,6 @@ nonisolated struct AdoptQuestion: Equatable, Sendable {
 nonisolated enum AdoptChoice: Equatable, Sendable {
     case skip
     case add(keepPhone: Bool)
-}
-
-nonisolated struct PlanDraft: Equatable, Sendable {
-    var numbers: PlanNumbers
-    let startChoices: [String]
-    let isNew: Bool
 }
 
 nonisolated enum SignOutResult: Equatable, Sendable {
@@ -163,7 +158,7 @@ final class Session: ObservableObject {
         self.deps = deps
     }
 
-    /// The plan in use, for the screen that edits them.
+    /// The plan in use, for the Account plan sheet.
     var currentPlan: PersonalPlan { deps.planBox.current }
 
     /// True when a log kept from before sign-in (`daily-log-before-sign-in*.json`) is on this phone.
@@ -207,7 +202,7 @@ final class Session: ObservableObject {
             phase = .ready
         } else {
             // An adopted log keeps its original start date, as it did when the sign-in finished.
-            phase = .needsPlan(newDraft(adopted: hasPreSignInCopy))
+            phase = .setup(newSetupStart(adopted: hasPreSignInCopy, files: files))
         }
         Task { await syncAndRefreshPlan(sync) }
     }
@@ -307,17 +302,18 @@ final class Session: ObservableObject {
     }
 
     /// Writes `account.json`, which tells the next launch the sign-in finished, then shows the account's plan,
-    /// or the plan screen for an account without one.
+    /// or setup for an account without one.
     private func finishSignIn() throws {
         guard let flow else { return }
         let user = flow.result.session.user
-        try AccountFiles(root: deps.accountsRoot, uid: user.uid).writeAccount(user)
+        let files = AccountFiles(root: deps.accountsRoot, uid: user.uid)
+        try files.writeAccount(user)
         self.flow = nil
         if let profile = flow.profile {
             deps.planBox.set(profile.personalPlan)
             phase = .ready
         } else {
-            phase = .needsPlan(newDraft(adopted: flow.adopted))
+            phase = .setup(newSetupStart(adopted: flow.adopted, files: files))
         }
     }
 
@@ -375,13 +371,14 @@ final class Session: ObservableObject {
         try fm.moveItem(at: legacy, to: kept)
     }
 
-    private func newDraft(adopted: Bool) -> PlanDraft {
+    /// Setup for an account without a plan: the saved draft (a fresh one if it's missing or unreadable),
+    /// part 1's start choices, and the log's latest weight. An adopted log can keep its original start.
+    private func newSetupStart(adopted: Bool, files: AccountFiles) -> SetupStart {
         let today = deps.today()
-        var numbers = PlanNumbers.placeholders
-        numbers.startKey = PlanNumbers.defaultStart(today: today, adoptedLog: adopted)
-        return PlanDraft(numbers: numbers,
-                         startChoices: PlanNumbers.startChoices(today: today, adoptedLog: adopted),
-                         isNew: true)
+        return SetupStart(draft: files.readSetupDraft() ?? SetupDraft(),
+                          startChoices: PlanNumbers.startChoices(today: today, adoptedLog: adopted),
+                          defaultStart: PlanNumbers.defaultStart(today: today, adoptedLog: adopted),
+                          weightHint: store?.latestAvg(asOf: today))
     }
 
     // MARK: The open account
@@ -427,7 +424,7 @@ final class Session: ObservableObject {
         user = nil
     }
 
-    /// Closes the account, removes its folder if asked, and returns to sign-in with the build's plan.
+    /// Closes the account, removes its folder if asked, and returns to sign-in with the signed-out plan.
     private func endAccount(_ files: AccountFiles?, removingFolder: Bool, message: SignInMessage?) {
         closeAccount()
         if removingFolder, let files {
@@ -443,16 +440,44 @@ final class Session: ObservableObject {
 
     // MARK: Plan
 
+    /// Saves setup's answers so far, so a kill resumes where it stopped. Only during setup; a failed write is ignored.
+    func saveSetupDraft(_ draft: SetupDraft) {
+        guard case .setup = phase, let files else { return }
+        try? files.writeSetupDraft(draft)
+    }
+
+    /// Makes `plan` the account's plan: in use now, cached and uploaded. Ends setup.
     func savePlan(_ plan: PersonalPlan) async {
         switch phase {
-        case .ready, .needsPlan: break
+        case .ready, .setup: break
         default: return
         }
         guard let sync, let files else { return }
         deps.planBox.set(plan)
         await sync.savePlan(deps.planBox.current, cacheURL: files.profile)
+        // A sign-out or rejected session during the upload closed this account: leave the new state alone.
+        guard self.sync === sync else { return }
+        // Only now: a kill before the plan was saved still resumes setup with its answers.
+        files.removeSetupDraft()
         store?.refreshAll()
-        if case .needsPlan = phase { phase = .ready }
+        if case .setup = phase { phase = .ready }
+    }
+
+    /// Start a new plan from the Account screen: the questions prefilled with this plan's answers (none for a
+    /// legacy plan) from About you, a Monday from this week to 4 weeks ahead, and the log's latest weight.
+    func newPlanStart() -> SetupStart {
+        let today = deps.today()
+        var draft = SetupDraft()
+        if let answers = currentPlan.setup?.answers {
+            draft.about = answers.about
+            draft.goalWeight = answers.goalWeight
+            draft.training = answers.training
+            draft.food = answers.food
+        }
+        return SetupStart(draft: draft,
+                          startChoices: PlanNumbers.newPlanStartChoices(today: today),
+                          defaultStart: PlanNumbers.defaultStart(today: today, adoptedLog: false),
+                          weightHint: store?.latestAvg(asOf: today))
     }
 
     // MARK: Account actions

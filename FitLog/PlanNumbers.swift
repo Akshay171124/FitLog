@@ -138,6 +138,13 @@ nonisolated struct PlanNumbers: Codable, Equatable, Sendable {
         return list
     }
 
+    /// The start choices for a new plan from the Account screen: this week’s Monday and the
+    /// four Mondays after it, oldest first. A new plan never starts in the past.
+    static func newPlanStartChoices(today: String) -> [String] {
+        let monday = defaultStart(today: today, adoptedLog: false)
+        return (0...4).map { DayKit.add(monday, days: 7 * $0) }
+    }
+
     static func defaultStart(today: String, adoptedLog: Bool) -> String {
         if adoptedLog { return originalStartKey }
         let weekday = DayKit.calendar.component(.weekday, from: DayKit.dateFor(today)) // 1 is Sunday

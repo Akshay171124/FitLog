@@ -122,9 +122,9 @@ struct SessionTests {
         }
     }
 
-    var newDraft: PlanDraft {
-        PlanDraft(numbers: { var n = PlanNumbers.placeholders; n.startKey = "2027-03-08"; return n }(),
-                  startChoices: PlanNumbers.startChoices(today: "2027-03-10", adoptedLog: false), isNew: true)
+    var newSetupStart: SetupStart {
+        SetupStart(draft: SetupDraft(), startChoices: PlanNumbers.startChoices(today: "2027-03-10", adoptedLog: false),
+                   defaultStart: "2027-03-08", weightHint: nil)
     }
 
     var accountPlan: PlanNumbers {
@@ -229,12 +229,12 @@ struct SessionTests {
         #expect(store.revision == revision)
     }
 
-    @Test func storedSessionWithoutProfileNeedsPlan() async throws {
+    @Test func storedSessionWithoutProfileGoesToSetup() async throws {
         let env = Env()
         try env.storeSession("u1")
         env.remote("u1").offline = true
         let session = makeSession(env)
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
         #expect(session.store != nil)
         await waitForLaunchSync(session)
         #expect(session.sync?.status == .waiting)
@@ -291,30 +291,30 @@ struct SessionTests {
         let first = makeSession(env)
         await signIn(first, env)
         await first.answerAdopt(.add(keepPhone: true))
-        guard case .needsPlan = first.phase else {
-            Issue.record("Expected the plan screen, got \(first.phase)")
+        guard case .setup = first.phase else {
+            Issue.record("Expected setup, got \(first.phase)")
             return
         }
         #expect(exists(env.keptLegacyURL))
-        // The app is killed on the plan screen, before Save. Today is 2027-03-10.
+        // The app is killed during setup, before Start. Today is 2027-03-10.
         let relaunched = makeSession(env)
-        guard case .needsPlan(let draft) = relaunched.phase else {
-            Issue.record("Expected the plan screen, got \(relaunched.phase)")
+        guard case .setup(let start) = relaunched.phase else {
+            Issue.record("Expected setup, got \(relaunched.phase)")
             return
         }
-        #expect(draft.numbers.startKey == "2026-12-28")
-        #expect(draft.startChoices.first == "2026-12-28")
+        #expect(start.defaultStart == "2026-12-28")
+        #expect(start.startChoices.first == "2026-12-28")
         // Let the launch sync finish before the test's folder goes.
         for _ in 0..<400 where relaunched.sync?.status != .saved { try await Task.sleep(for: .milliseconds(5)) }
     }
 
     // MARK: Sign-in
 
-    @Test func newAccountGoesToPlanWithBuildPrefill() async {
+    @Test func newAccountGoesToSetup() async {
         let env = Env()
         let session = makeSession(env)
         await signIn(session, env)
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
         #expect(env.vault.load() == Self.result("u1").session)
         #expect(env.auth.signInTokens == ["gid"])
         #expect(env.files("u1").readAccount() == Self.user("u1"))
@@ -452,13 +452,13 @@ struct SessionTests {
         let session = makeSession(env)
         await signIn(session, env)
         await session.answerAdopt(.add(keepPhone: true))
-        guard case .needsPlan(let draft) = session.phase else {
-            Issue.record("Expected the plan screen, got \(session.phase)")
+        guard case .setup(let start) = session.phase else {
+            Issue.record("Expected setup, got \(session.phase)")
             return
         }
-        #expect(draft.numbers.startKey == "2026-12-28")
-        #expect(draft.startChoices.first == "2026-12-28")
-        #expect(draft.isNew)
+        #expect(start.defaultStart == "2026-12-28")
+        #expect(start.startChoices.first == "2026-12-28")
+        #expect(start.draft == SetupDraft())
     }
 
     @Test func adoptKeepingTheAccountVersionSkipsDifferingDays() async throws {
@@ -504,7 +504,7 @@ struct SessionTests {
         #expect(session.sync?.hasPendingChanges == false)
         #expect(!exists(env.legacyURL))
         #expect(try Data(contentsOf: env.keptLegacyURL) == bytes)
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
     }
 
     @Test func legacyLogWithoutValidDaysIsLeftAlone() async throws {
@@ -513,7 +513,7 @@ struct SessionTests {
         try Data("not a log".utf8).write(to: env.legacyURL)
         let session = makeSession(env)
         await signIn(session, env)
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
         #expect(exists(env.legacyURL))
         #expect(!exists(env.keptLegacyURL))
     }
@@ -524,7 +524,7 @@ struct SessionTests {
         await signIn(session, env)
         await session.answerAdopt(.add(keepPhone: true))
         await session.answerDiscard(false)
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
         #expect(env.vault.load() != nil)
     }
 
@@ -544,6 +544,78 @@ struct SessionTests {
         #expect(env.remote("u1").profile?.plan == numbers)
         #expect(session.phase == .ready)
         #expect(session.store?.revision == revision + 1)
+    }
+
+    @Test func setupDraftResumesAfterRelaunch() async throws {
+        let env = Env()
+        let first = makeSession(env)
+        await signIn(first, env)
+        let draft = SetupDraft(step: .training, about: People.a, goalWeight: 80)
+        first.saveSetupDraft(draft)
+        let relaunched = makeSession(env)
+        guard case .setup(let start) = relaunched.phase else { Issue.record("\(relaunched.phase)"); return }
+        #expect(start.draft == draft)
+        await waitForLaunchSync(relaunched)
+    }
+
+    @Test func unreadableDraftStartsFresh() async throws {
+        let env = Env()
+        let first = makeSession(env)
+        await signIn(first, env)
+        try Data("garbage".utf8).write(to: env.files("u1").setupDraft)
+        let relaunched = makeSession(env)
+        #expect(relaunched.phase == .setup(newSetupStart))
+        await waitForLaunchSync(relaunched)
+    }
+
+    @Test func savePlanFromSetupGoesReadyAndKeepsTheAnswers() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.saveSetupDraft(SetupDraft(step: .review))
+        let plan = People.planA(start: "2027-03-08")
+        await session.savePlan(plan)
+        #expect(session.phase == .ready)
+        #expect(env.planBox.current == plan)
+        #expect(env.remote("u1").profile?.setup == plan.setup)
+        #expect(env.files("u1").readProfile()?.personalPlan == plan)
+        #expect(!exists(env.files("u1").setupDraft))
+    }
+
+    @Test func newPlanStartPrefillsAnswersAndTheLatestWeight() async throws {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.savePlan(People.planA(start: "2027-03-08"))
+        session.store?.update("2027-03-09") { $0.weight = 91.0 }
+        let start = session.newPlanStart()
+        #expect(start.draft.about == People.a && start.draft.goalWeight == 80 && start.draft.step == .about)
+        #expect(start.draft.startKey == nil)
+        #expect(start.weightHint == 91.0)
+        #expect(start.startChoices == ["2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05"])
+        #expect(start.defaultStart == "2027-03-08")
+    }
+
+    @Test func setupDraftIsOnlySavedDuringSetup() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        await session.savePlan(People.planA(start: "2027-03-08"))
+        #expect(session.phase == .ready)
+        session.saveSetupDraft(SetupDraft(step: .goal))
+        #expect(!exists(env.files("u1").setupDraft))
+    }
+
+    @Test func savePlanCutShortByARejectedSessionKeepsTheDraft() async {
+        let env = Env()
+        let session = makeSession(env)
+        await signIn(session, env)
+        session.saveSetupDraft(SetupDraft(step: .review))
+        env.remote("u1").failure = .sessionRejected
+        await session.savePlan(People.planA(start: "2027-03-08"))
+        #expect(session.phase == .signedOut(.sessionEnded))
+        // Signing in again as the same account resumes setup from the kept folder.
+        #expect(exists(env.files("u1").setupDraft))
     }
 
     @Test func signOutWithUnsentChangesAsksFirst() async {
@@ -671,7 +743,7 @@ struct SessionTests {
         await signIn(session, env, uid: "u1", email: "a@b.c")
         await session.answerDiscard(true)
         #expect(!exists(env.files("u0").folder))
-        #expect(session.phase == .needsPlan(newDraft))
+        #expect(session.phase == .setup(newSetupStart))
         #expect(env.vault.load()?.user.uid == "u1")
     }
 

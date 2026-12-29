@@ -50,6 +50,12 @@ struct PlanNumbersTests {
         #expect(PlanNumbers.defaultStart(today: "2027-03-10", adoptedLog: true) == "2026-12-28")
     }
 
+    @Test func newPlanStartChoicesRunFromThisWeekToFourWeeksAhead() {
+        #expect(PlanNumbers.newPlanStartChoices(today: "2027-03-10") ==
+            ["2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05"])
+        #expect(PlanNumbers.newPlanStartChoices(today: "2027-03-08").first == "2027-03-08")
+    }
+
     @Test func validDatesNoLongerDependOnThePlanStart() {
         #expect(DayKit.isValidKey("2025-12-28"))
         #expect(!DayKit.isValidKey("2025-12-27"))

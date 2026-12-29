@@ -66,10 +66,11 @@ struct ScreenForPhase: View {
             Theme.background.color.ignoresSafeArea()
         case .signedOut, .signingIn, .confirmDiscard, .adopt:
             SignInView(phase: session.phase)
-        case .needsPlan(let draft):
-            PlanNumbersView(draft: draft) { numbers in
-                await session.savePlan(.legacy(numbers))
-            }
+        case .setup(let start):
+            SetupFlowView(start: start, mode: .firstPlan,
+                          onDraft: { session.saveSetupDraft($0) },
+                          onStart: { await session.savePlan($0) },
+                          onSignOut: { await session.signOut(force: $0) })
         case .ready:
             if let store = session.store, let sync = session.sync {
                 RootView()

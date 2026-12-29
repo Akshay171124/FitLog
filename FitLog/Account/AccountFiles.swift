@@ -15,6 +15,8 @@ nonisolated struct AccountFiles: Sendable {
     var profile: URL { folder.appendingPathComponent("profile.json") }
     /// The signed-in user, a `FirebaseUser`, so a kept folder can name its account.
     var account: URL { folder.appendingPathComponent("account.json") }
+    /// Setup's answers so far, a `SetupDraft`, until the plan is saved. Stays on this phone.
+    var setupDraft: URL { folder.appendingPathComponent("setup-draft.json") }
 
     var exists: Bool { FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
 
@@ -60,5 +62,19 @@ nonisolated struct AccountFiles: Sendable {
 
     func writeProfile(_ p: RemoteProfile) throws {
         try JSONEncoder().encode(p).write(to: profile, options: .atomic)
+    }
+
+    /// nil when the file is missing or unreadable, so setup starts a fresh draft.
+    func readSetupDraft() -> SetupDraft? {
+        (try? Data(contentsOf: setupDraft)).flatMap { try? JSONDecoder().decode(SetupDraft.self, from: $0) }
+    }
+
+    func writeSetupDraft(_ draft: SetupDraft) throws {
+        try JSONEncoder().encode(draft).write(to: setupDraft, options: .atomic)
+    }
+
+    /// A draft that is already gone is not an error. One left behind only matters if setup runs again.
+    func removeSetupDraft() {
+        try? FileManager.default.removeItem(at: setupDraft)
     }
 }

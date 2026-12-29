@@ -7,7 +7,7 @@ struct AccountView: View {
     @EnvironmentObject private var sync: SyncEngine
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.dismiss) private var dismiss
-    @State private var editingPlan = false
+    @State private var showingPlan = false
     @State private var working = false
     @State private var confirmUnsent = false
     @State private var confirmDelete = false
@@ -35,7 +35,7 @@ struct AccountView: View {
                     .card()
 
                     VStack(spacing: 0) {
-                        actionRow("Your plan", role: nil) { editingPlan = true }
+                        actionRow("Your plan", role: nil) { showingPlan = true }
                         Divider().overlay(Theme.divider.color)
                         actionRow("Sign out", role: nil) { signOut(force: false) }
                         Divider().overlay(Theme.divider.color)
@@ -61,14 +61,8 @@ struct AccountView: View {
                 }
             }
         }
-        .sheet(isPresented: $editingPlan) {
-            PlanNumbersView(
-                draft: PlanDraft(numbers: session.currentPlan.numbers, startChoices: [], isNew: false),
-                onCancel: { editingPlan = false }
-            ) { numbers in
-                await session.savePlan(PersonalPlan(numbers: numbers, setup: session.currentPlan.setup))
-                editingPlan = false
-            }
+        .sheet(isPresented: $showingPlan) {
+            PlanSheet()
         }
         .unsentChangesAlert(isPresented: $confirmUnsent) { signOut(force: true) }
         .alert(deleteText, isPresented: $confirmDelete) {

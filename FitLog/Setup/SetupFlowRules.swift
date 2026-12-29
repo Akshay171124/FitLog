@@ -82,6 +82,11 @@ nonisolated enum SetupFlowRules {
         choices.contains(key) ? choices : [key] + choices
     }
 
+    /// The rows Adjust numbers shows. A personal plan’s diet-break target is computed live, so it isn’t typed in.
+    static func adjustFields(_ plan: PersonalPlan) -> [PlanField] {
+        plan.isLegacy ? PlanField.allCases : PlanField.allCases.filter { $0 != .dietBreakKcal }
+    }
+
     /// The plan the review screen shows and starts: built from the answers, with any numbers
     /// changed in Adjust numbers. The start date and the diet-break target (computed live) stay the plan’s own.
     static func reviewPlan(_ answers: SetupAnswers, startKey: String, adjusted: PlanNumbers?) -> PersonalPlan {

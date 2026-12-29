@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// The plan start and the eight plan numbers. A new account sees it full screen and picks a start date;
-/// the account sheet opens it again to change the numbers.
+/// Adjust numbers: the plan numbers, typed in. The review screen and the Account plan sheet open it.
+/// The start date passes through unchanged.
 struct PlanNumbersView: View {
-    let isNew: Bool
-    let startChoices: [String]
     /// The rows shown. A field left out keeps the value it opened with.
     let fields: [PlanField]
     let onSave: (PlanNumbers) async -> Void
@@ -13,20 +11,18 @@ struct PlanNumbersView: View {
     @State private var entered: [PlanField: Double?] = [:]
     @State private var saving = false
 
-    init(draft: PlanDraft, fields: [PlanField] = PlanField.allCases, onCancel: (() -> Void)? = nil,
+    init(numbers: PlanNumbers, fields: [PlanField] = PlanField.allCases, onCancel: (() -> Void)? = nil,
          onSave: @escaping (PlanNumbers) async -> Void) {
-        self.isNew = draft.isNew
-        self.startChoices = draft.startChoices
         self.fields = fields
         self.onSave = onSave
         self.onCancel = onCancel
-        _numbers = State(initialValue: draft.numbers)
+        _numbers = State(initialValue: numbers)
     }
 
     var body: some View {
         NavigationStack {
             form
-                .navigationTitle(isNew ? "Your plan" : "Adjust your plan")
+                .navigationTitle("Adjust your plan")
                 .navigationBarTitleDisplayMode(.large)
         }
     }
@@ -34,7 +30,6 @@ struct PlanNumbersView: View {
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                startCard
                 VStack(spacing: 12) {
                     ForEach(fields, id: \.self) { field in
                         row(field)
@@ -69,35 +64,6 @@ struct PlanNumbersView: View {
                 Button("Done") { hideKeyboard() }
             }
         }
-    }
-
-    @ViewBuilder
-    private var startCard: some View {
-        HStack {
-            if isNew && !startChoices.isEmpty {
-                Text("Start date")
-                    .foregroundStyle(Theme.text.color)
-                Spacer()
-                Picker("Start date", selection: $numbers.startKey) {
-                    ForEach(choices, id: \.self) { key in
-                        Text(DayKit.longDate(key)).tag(key)
-                    }
-                }
-                .labelsHidden()
-                .tint(TabTheme.progress.accentText.color)
-            } else {
-                Text("Started \(DayKit.longDate(numbers.startKey))")
-                    .foregroundStyle(Theme.text.color)
-                Spacer()
-            }
-        }
-        .font(.subheadline)
-        .card()
-    }
-
-    /// The choices, plus the draft’s own start if it isn’t among them, so the picker always has a match.
-    private var choices: [String] {
-        startChoices.contains(numbers.startKey) ? startChoices : [numbers.startKey] + startChoices
     }
 
     private func row(_ field: PlanField) -> some View {

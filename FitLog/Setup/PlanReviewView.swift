@@ -80,9 +80,8 @@ struct PlanReviewView: View {
         }
         .sheet(isPresented: $adjusting) {
             PlanNumbersView(
-                draft: PlanDraft(numbers: plan.numbers, startChoices: [], isNew: false),
-                // A personal plan’s diet-break target is computed live, so it isn’t typed in.
-                fields: plan.isLegacy ? PlanField.allCases : PlanField.allCases.filter { $0 != .dietBreakKcal },
+                numbers: plan.numbers,
+                fields: SetupFlowRules.adjustFields(plan),
                 onCancel: { adjusting = false }
             ) { numbers in
                 adjusted = numbers
