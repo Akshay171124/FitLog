@@ -28,6 +28,15 @@ struct PersonalPlanTests {
         #expect(PhaseRules(weeks: 10, learns: true, isLegacy: false).phase(14) == .push)
     }
 
+    @Test func noDeloadBeforeThePlanStarts() {
+        let r = PhaseRules(weeks: 29, learns: false, isLegacy: false)
+        #expect(r.phase(0) == .build)
+        #expect(r.phase(-13) == .build)
+        #expect(!r.isDeload(0))
+        #expect(!r.isDeload(-13))
+        #expect(r.phase(13) == .deload)
+    }
+
     @Test func legacyPhasesMatchToday() {
         let r = PersonalPlan.legacy(.placeholders).phases
         #expect(r == .legacy)

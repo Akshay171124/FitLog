@@ -10,7 +10,7 @@ nonisolated struct PhaseRules: Equatable, Sendable {
     static let legacy = PhaseRules(weeks: 26, learns: true, isLegacy: true)
 
     func isDeload(_ week: Int) -> Bool {
-        isLegacy ? week == 13 : (week % 13 == 0 && week < weeks)
+        isLegacy ? week == 13 : (week >= 13 && week % 13 == 0 && week < weeks)
     }
 
     func phase(_ week: Int) -> Phase {
