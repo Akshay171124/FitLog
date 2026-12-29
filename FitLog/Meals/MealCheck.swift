@@ -151,8 +151,10 @@ nonisolated enum MealCheck {
         if !meal.steps.contains(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
             found.append(.noSteps)
         }
+        // The rules are built once for the whole meal: each holds its safe phrases sorted.
+        let rules = BlockedWords.rules(for: context.food)
         for i in meal.ingredients {
-            if let why = BlockedWords.reason(i.name, food: context.food) {
+            if let why = BlockedWords.reason(i.name, rules: rules) {
                 found.append(.blocked(ingredient: i.name, because: why))
             }
         }
@@ -161,8 +163,7 @@ nonisolated enum MealCheck {
         if let note = meal.planAhead { texts.append(("plan ahead", note, true)) }
         for (n, step) in meal.steps.enumerated() { texts.append(("step \(n + 1)", step, true)) }
         for t in texts {
-            for why in BlockedWords.reasons(inText: t.text, beyond: lines, food: context.food,
-                                            instructions: t.instructions) {
+            for why in BlockedWords.reasons(inText: t.text, beyond: lines, rules: rules, instructions: t.instructions) {
                 found.append(.blocked(ingredient: t.label, because: why))
             }
         }
@@ -207,10 +208,28 @@ nonisolated extension Allergy {
 }
 
 nonisolated enum BlockedWords {
-    private struct Rule {
-        var words: [String]
-        var safe: [String]
-        var reason: String
+    fileprivate nonisolated struct Rule {
+        let words: [String]
+        let safe: [String]
+        let reason: String
+        /// The safe phrases that describe their whole part ("vegan", "gluten free", "rice paper"), as words.
+        let qualifiers: [[String]]
+        /// The safe phrases that name a food holding one of the blocked words ("peanut butter", "salmon steak"), as
+        /// words. One covers only the blocked words inside it, so "Peanut butter milk" still has milk.
+        let foodNames: [[String]]
+
+        init(words: [String], safe: [String], reason: String) {
+            self.words = words
+            self.safe = safe
+            self.reason = reason
+            let blocked = words.map(BlockedWords.words)
+            let split = safe.map(BlockedWords.words)
+            func isQualifier(_ s: [String]) -> Bool {
+                s.last == "free" || !blocked.contains { BlockedWords.matches($0, inWords: s) }
+            }
+            qualifiers = split.filter(isQualifier)
+            foodNames = split.filter { !isQualifier($0) }
+        }
     }
 
     static let meat = ["chicken", "beef", "pork", "lamb", "mutton", "goat", "turkey", "bacon", "ham", "sausage", "chorizo",
@@ -273,7 +292,7 @@ nonisolated enum BlockedWords {
     /// ("nuts" blocks almonds), with its safe phrases ("lactose" still allows almond milk).
     private static let allergyNames: [String: [Allergy]] = [
         "nut": [.treeNuts], "nuts": [.treeNuts], "tree nut": [.treeNuts], "tree nuts": [.treeNuts],
-        "peanut": [.peanuts], "peanuts": [.peanuts],
+        "peanut": [.peanuts], "peanuts": [.peanuts], "groundnut": [.peanuts], "groundnuts": [.peanuts],
         "dairy": [.milk], "milk": [.milk], "lactose": [.milk],
         "egg": [.eggs], "eggs": [.eggs],
         "gluten": [.gluten], "wheat": [.gluten], "celiac": [.gluten], "coeliac": [.gluten],
@@ -282,9 +301,27 @@ nonisolated enum BlockedWords {
         "sesame": [.sesame],
     ]
 
+    /// Words that say how a person reacts to an allergen, not which one ("lactose intolerance", "dairy products").
+    private static let allergyFiller: Set<String> = ["allergies", "intolerance", "intolerances", "disease", "sensitive",
+                                                     "sensitivity", "product", "products", "free", "severe"]
+
+    /// The allergen a free-text term names, as its key in `allergyNames`, with its filler words aside ("lactose
+    /// intolerance" gives "lactose") and a name split in two joined up ("sea food" gives "seafood").
+    private static func allergyName(_ term: String) -> String? {
+        var w = words(term)
+        var i = 0
+        while i + 1 < w.count {
+            guard allergyNames[w[i] + w[i + 1]] != nil else { i += 1; continue }
+            let second = w.remove(at: i + 1)
+            w[i] += second
+        }
+        let name = w.filter { !filler.contains($0) && !allergyFiller.contains($0) }.joined(separator: " ")
+        return allergyNames[name] == nil ? nil : name
+    }
+
     /// The allergies a free-text term names, its filler words aside ("lactose intolerant" names milk).
     static func namedAllergies(_ term: String) -> [Allergy] {
-        allergyNames[words(term).filter { !filler.contains($0) }.joined(separator: " ")] ?? []
+        allergyName(term).flatMap { allergyNames[$0] } ?? []
     }
 
     /// The words and safe phrases of a listed allergy.
@@ -304,7 +341,11 @@ nonisolated enum BlockedWords {
 
     /// Why the person can’t eat this ingredient, or nil when it’s fine. The first rule that applies wins.
     static func reason(_ ingredient: String, food: FoodAnswers) -> String? {
-        rules(for: food).first { flags(ingredient, $0) }?.reason
+        reason(ingredient, rules: rules(for: food))
+    }
+
+    fileprivate static func reason(_ ingredient: String, rules: [Rule]) -> String? {
+        rules.first { flags(ingredient, $0) }?.reason
     }
 
     private static let filler: Set<String> = ["i", "im", "am", "really", "very", "allergic", "allergy", "intolerant", "to", "of",
@@ -338,8 +379,13 @@ nonisolated enum BlockedWords {
     /// `instructions` (a step or the plan-ahead note) the cooking words don't count.
     static func reasons(inText text: String, beyond ingredients: [String], food: FoodAnswers,
                         instructions: Bool = false) -> [String] {
+        reasons(inText: text, beyond: ingredients, rules: rules(for: food), instructions: instructions)
+    }
+
+    fileprivate static func reasons(inText text: String, beyond ingredients: [String], rules: [Rule],
+                                    instructions: Bool) -> [String] {
         var out: [String] = []
-        for rule in rules(for: food) {
+        for rule in rules {
             let hit = rule.words.contains { word in
                 !(instructions && cookingWords.contains(word))
                     && blockedSegment(text, word: word, rule: rule) && !ingredients.contains { matches(word, in: $0) }
@@ -355,6 +401,12 @@ nonisolated enum BlockedWords {
             return true
         }
         return false
+    }
+
+    /// Where the phrase’s words start in the list, one after another.
+    private static func starts(_ p: [String], inWords n: [String]) -> [Int] {
+        guard !p.isEmpty, n.count >= p.count else { return [] }
+        return (0...(n.count - p.count)).filter { start in (0..<p.count).allSatisfy { sameWord(p[$0], n[start + $0]) } }
     }
 
     private static func words(_ s: String) -> [String] {
@@ -416,13 +468,20 @@ nonisolated enum BlockedWords {
         return ies(a, b) || ies(b, a)
     }
 
-    /// Whether some part of the text has this blocked word and no safe phrase of the rule.
+    /// Whether some part of the text has this blocked word where no safe phrase of the rule covers it: a qualifier
+    /// anywhere in the part ("vegan cheese"), a food name around the word ("peanut butter" around "butter") or a plainly
+    /// safe bracket after the part ("Oats (gluten-free)").
     private static func blockedSegment(_ text: String, word: String, rule: Rule) -> Bool {
         let w = words(word)
         // A rule with no safe phrases has nothing to split for: its words match across the whole text.
         if rule.safe.isEmpty { return matches(w, inWords: words(text)) }
         let (list, groups) = parts(text)
-        func safe(_ ws: [String]) -> Bool { rule.safe.contains { matches(words($0), inWords: ws) } }
+        func qualified(_ ws: [String]) -> Bool { rule.qualifiers.contains { matches($0, inWords: ws) } }
+        func covered(_ start: Int, in ws: [String]) -> Bool {
+            rule.foodNames.contains { name in
+                starts(name, inWords: ws).contains { $0 <= start && start + w.count <= $0 + name.count }
+            }
+        }
         func clears(_ g: Int) -> Bool {
             let gw = groups[g]
             let covering = rule.safe.map(words).filter { matches($0, inWords: gw) }
@@ -431,7 +490,8 @@ nonisolated enum BlockedWords {
             return gw.allSatisfy { w in allowed.contains { sameWord($0, w) } }
         }
         return list.contains { part in
-            matches(w, inWords: part.words) && !safe(part.words) && !part.groups.contains(where: clears)
+            matches(w, inWords: part.words) && starts(w, inWords: part.words).contains { !covered($0, in: part.words) }
+                && !qualified(part.words) && !part.groups.contains(where: clears)
         }
     }
 
@@ -439,7 +499,7 @@ nonisolated enum BlockedWords {
         rule.words.contains { blockedSegment(ingredient, word: $0, rule: rule) }
     }
 
-    private static func rules(for food: FoodAnswers) -> [Rule] {
+    fileprivate static func rules(for food: FoodAnswers) -> [Rule] {
         var list: [Rule] = []
         let meatRule = { (why: String) in Rule(words: meat, safe: meatSafe, reason: why) }
         let seafoodRule = { (why: String) in Rule(words: seafood, safe: seafoodSafe, reason: why) }
@@ -465,12 +525,14 @@ nonisolated enum BlockedWords {
             list.append(Rule(words: rule.words, safe: rule.safe, reason: "you’re allergic to \(a.checkText)"))
         }
         for t in terms(food.otherAllergies) {
-            let named = namedAllergies(t)
-            if named.isEmpty { list.append(Rule(words: [t], safe: [], reason: "you listed \(t)")) }
-            // The typed word itself blocks too, under the same safe phrases.
+            guard let name = allergyName(t), let named = allergyNames[name] else {
+                list.append(Rule(words: [t], safe: [], reason: "you listed \(t)"))
+                continue
+            }
+            // The allergen's own name blocks too ("lactose"), under the same safe phrases.
             for a in named {
                 let rule = allergyRule(a)
-                list.append(Rule(words: rule.words + [t], safe: rule.safe, reason: "you listed \(t)"))
+                list.append(Rule(words: rule.words + [name], safe: rule.safe, reason: "you listed \(t)"))
             }
         }
         for t in terms(food.dislikes) { list.append(Rule(words: [t], safe: [], reason: "you don’t like \(t)")) }
