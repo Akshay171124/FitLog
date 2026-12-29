@@ -12,15 +12,19 @@ struct TrainingTab: View {
     }
 
     var body: some View {
+        // Worked out once: the headline, the pills and the section below all show this workout.
         let day = store.day(key)
-        let session = sessionFor(day.workout.session ?? DayKit.plannedSession(key))
-        let count = store.exercisesDone(key)
-        let lift = session.kind == .lift && count.total > 0
+        let plan = Plan.current
+        let training = plan.trainingPlan
+        let shown = DayTraining.shown(day, plan: plan, training: training)
+        let count = store.exercisesDone(key, shown: shown)
+        let lift = shown.kind == .lift && count.total > 0
         let steps = day.steps.map { "👟 \(fmt($0)) steps" } ?? "👟 Add steps"
+        let week = plan.week(key)
         DayScreen(
             key: $key,
             tab: .training,
-            headline: Copy.trainingHeadline(session.key),
+            headline: Copy.trainingHeadline(shown.sessionKey),
             progress: lift ? Double(count.done) / Double(count.total) : nil
         ) {
             if lift {
@@ -28,12 +32,12 @@ struct TrainingTab: View {
             }
             Pill(steps, tab: .training)
         } content: {
-            Text("Week \(DayKit.week(key)). \(DayKit.phaseText(DayKit.phase(DayKit.week(key))))")
+            Text("Week \(week). \(DayKit.phaseText(plan.phases.phase(week)))")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText.color)
                 .padding(.horizontal, 2)
             StepsField(key: key)
-            TrainingSection(key: key)
+            TrainingSection(key: key, plan: plan, training: training, shown: shown)
         }
     }
 }
@@ -109,25 +113,40 @@ struct StepsField: View {
 // MARK: Training
 
 private struct ExerciseItem: Identifiable {
-    let index: Int
-    let exercise: Exercise
-    var id: String { exercise.id }
+    let id: String
+    let shown: ShownExercise
+
+    /// Keyed by exercise id, so a session change gives fresh set fields. A damaged record that lists an
+    /// exercise twice gets a distinct id for the repeat.
+    static func items(_ exercises: [ShownExercise]) -> [ExerciseItem] {
+        var seen: [String: Int] = [:]
+        return exercises.map { item in
+            let id = item.exercise.id
+            let n = seen[id, default: 0]
+            seen[id] = n + 1
+            return ExerciseItem(id: n == 0 ? id : "\(id)#\(n)", shown: item)
+        }
+    }
 }
 
+/// The day's session: the picker, then the exercises, walk, cardio or rest from `shown`, which is the day's
+/// record on a recorded day and the plan's session otherwise.
 struct TrainingSection: View {
     @EnvironmentObject private var store: Store
     let key: String
+    let plan: PersonalPlan
+    /// `plan.trainingPlan`, read once by the tab.
+    let training: TrainingPlan
+    let shown: ShownWorkout
 
     var body: some View {
         let day = store.day(key)
-        let planned = DayKit.plannedSession(key)
-        let current = sessionFor(day.workout.session ?? planned)
-        let week = DayKit.week(key)
-        let phase = DayKit.phase(week)
-        let intervals = week >= 14 && (current.key == "upperA" || current.key == "upperB")
-        let items = items(for: current)
+        let planned = DayTraining.plannedSession(key, training: training)
+        let choices = DayTraining.sessionChoices(training, current: shown.sessionKey)
+        let finisher = DayTraining.finisher(plan, sessionKey: shown.sessionKey, dayKey: key, training: training)
+        let items = ExerciseItem.items(shown.exercises)
         let firstOpen = items.first { item in
-            !Stats.isExerciseDone(day, exercise: item.exercise, planned: DayKit.setCount(item.exercise.sets, index: item.index, phase: phase))
+            !Stats.isExerciseDone(day, exercise: item.shown.exercise, planned: item.shown.setCount)
         }?.id
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
@@ -136,40 +155,42 @@ struct TrainingSection: View {
                     HStack {
                         Text("Session").font(.headline)
                         Spacer()
-                        sessionPicker(current.key)
+                        sessionPicker(shown.sessionKey, choices: choices)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Session").font(.headline)
-                        sessionPicker(current.key)
+                        sessionPicker(shown.sessionKey, choices: choices)
                     }
                 }
-                if current.key != planned {
-                    Text("Planned for today: \(sessionFor(planned).name).")
+                if shown.sessionKey != planned {
+                    Text("Planned for today: \(TrainingTemplates.name(planned)).")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText.color)
                 }
             }
             .card()
 
-            switch current.kind {
+            switch shown.kind {
             case .lift:
                 ForEach(items) { item in
                     ExerciseCard(
                         key: key,
-                        exercise: item.exercise,
-                        setCount: DayKit.setCount(item.exercise.sets, index: item.index, phase: phase),
+                        exercise: item.shown.exercise,
+                        setCount: item.shown.setCount,
                         highlight: item.id == firstOpen
                     )
                 }
-                CardioBlock(
-                    key: key,
-                    title: "Cardio finisher",
-                    target: intervals
-                        ? "Bike intervals: 30 sec hard, 90 sec easy, 5 rounds."
-                        : "10 min zone 2 on the incline treadmill, bike or elliptical.",
-                    types: ["Zone 2", "Intervals"],
-                    defaultType: intervals ? "Intervals" : "Zone 2"
-                )
+                if let finisher {
+                    CardioBlock(
+                        key: key,
+                        title: "Cardio finisher",
+                        target: finisher == .intervals
+                            ? "Bike intervals: 30 sec hard, 90 sec easy, 5 rounds."
+                            : "10 min zone 2 on the incline treadmill, bike or elliptical.",
+                        types: ["Zone 2", "Intervals"],
+                        defaultType: finisher == .intervals ? "Intervals" : "Zone 2"
+                    )
+                }
             case .walk:
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Easy walk plus 10 minutes of mobility:")
@@ -203,7 +224,7 @@ struct TrainingSection: View {
                     .card()
             }
 
-            if current.kind != .rest {
+            if shown.kind != .rest {
                 let done = day.workout.done
                 Button {
                     store.update(key) { $0.workout.done.toggle() }
@@ -224,22 +245,23 @@ struct TrainingSection: View {
         }
     }
 
-    private func sessionPicker(_ selected: String) -> some View {
+    /// The only place the view writes `workout.session`. A new session clears the day's record, so the
+    /// next stamp (right away when the day has training data) records the new session.
+    private func sessionPicker(_ selected: String, choices: [String]) -> some View {
         Picker("Session", selection: Binding(
             get: { selected },
-            set: { v in store.update(key) { $0.workout.session = v } }
+            set: { v in
+                guard v != selected else { return }
+                store.update(key) { $0.workout.session = v; $0.workout.exercises = nil }
+            }
         )) {
-            ForEach(sessionList, id: \.key) { s in
-                Text(s.name).tag(s.key)
+            ForEach(choices, id: \.self) { k in
+                Text(TrainingTemplates.name(k)).tag(k)
             }
         }
         .pickerStyle(.menu)
         .tint(TabTheme.training.accentText.color)
         .fixedSize()
-    }
-
-    private func items(for session: TrainingSession) -> [ExerciseItem] {
-        session.exercises.enumerated().map { ExerciseItem(index: $0.offset, exercise: $0.element) }
     }
 }
 

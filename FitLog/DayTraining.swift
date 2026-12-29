@@ -20,6 +20,9 @@ nonisolated struct ShownWorkout: Equatable, Sendable {
     let frozen: Bool
 }
 
+/// The cardio finisher after a lift session.
+nonisolated enum Finisher: Equatable, Sendable { case zone2, intervals }
+
 enum DayTraining {
     /// Any set with a weight or reps, done, cardio minutes or mobility.
     static func hasTrainingData(_ w: Workout) -> Bool {
@@ -80,18 +83,52 @@ enum DayTraining {
         return recording(fresh, shown(fresh, plan: plan, training: training))
     }
 
+    // MARK: Session picker and finisher
+
+    /// The plan's lift sessions in week order, then walk, cardio, rest; `current` added at the end if missing.
+    static func sessionChoices(_ plan: PersonalPlan, current: String) -> [String] {
+        sessionChoices(plan.trainingPlan, current: current)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a view reads it once.
+    static func sessionChoices(_ training: TrainingPlan, current: String) -> [String] {
+        var keys: [String] = []
+        for key in training.week where TrainingTemplates.kind(key) == .lift && !keys.contains(key) {
+            keys.append(key)
+        }
+        keys += ["walk", "cardio", "rest"]
+        if !keys.contains(current) { keys.append(current) }
+        return keys
+    }
+
+    /// nil on 45-minute plans; intervals in the Push phase on the plan's interval sessions; else zone 2.
+    static func finisher(_ plan: PersonalPlan, sessionKey: String, dayKey: String) -> Finisher? {
+        finisher(plan, sessionKey: sessionKey, dayKey: dayKey, training: plan.trainingPlan)
+    }
+
+    /// `training` is `plan.trainingPlan`, passed in so a view reads it once.
+    static func finisher(_ plan: PersonalPlan, sessionKey: String, dayKey: String, training: TrainingPlan) -> Finisher? {
+        guard TrainingBuilder.hasFinisher(minutes: plan.trainingAnswers.minutes) else { return nil }
+        let push = plan.phases.phase(plan.week(dayKey)) == .push
+        return push && TrainingBuilder.intervalSessions(training).contains(sessionKey) ? .intervals : .zone2
+    }
+
+    /// The week's entry for the day's weekday. Reads `training.week`, like `plan.plannedSession`, without
+    /// rebuilding the training on each call.
+    static func plannedSession(_ dayKey: String, training: TrainingPlan) -> String {
+        let index = DayKit.mondayIndex(dayKey)
+        return training.week.indices.contains(index) ? training.week[index] : "rest"
+    }
+
     // MARK: Helpers
 
     private static func needsStamp(_ day: DayLog) -> Bool {
         day.workout.exercises == nil && hasTrainingData(day.workout)
     }
 
-    /// The day's chosen session, else the week's entry for its weekday. Reads `training.week`, not
-    /// `plan.plannedSession`, which would rebuild the training for every day.
+    /// The day's chosen session, else the week's entry for its weekday.
     private static func sessionKey(_ day: DayLog, training: TrainingPlan) -> String {
-        if let chosen = day.workout.session { return chosen }
-        let index = DayKit.mondayIndex(day.date)
-        return training.week.indices.contains(index) ? training.week[index] : "rest"
+        day.workout.session ?? plannedSession(day.date, training: training)
     }
 
     /// The day with `shown` as its record, bounded like the decoder so the record reads back the same.

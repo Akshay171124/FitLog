@@ -84,6 +84,34 @@ struct DayTrainingTests {
         #expect(DayTraining.restamped(today, plan: People.planB()) == today)
     }
 
+    @Test func sessionChoicesFollowTheWeek() {
+        #expect(DayTraining.sessionChoices(legacy, current: "lowerA") == ["lowerA", "upperA", "lowerB", "upperB", "walk", "cardio", "rest"])
+        #expect(DayTraining.sessionChoices(People.planB(), current: "upperA") == ["fullA", "fullB", "walk", "cardio", "rest", "upperA"])
+    }
+
+    @Test func finisherFollowsMinutesPhaseAndDay() {
+        #expect(DayTraining.finisher(legacy, sessionKey: "upperA", dayKey: "2027-04-06") == .intervals)   // week 14
+        #expect(DayTraining.finisher(legacy, sessionKey: "upperA", dayKey: "2027-03-30") == .zone2)       // week 13, deload
+        #expect(DayTraining.finisher(legacy, sessionKey: "lowerA", dayKey: "2027-04-05") == .zone2)
+        var short = TrainingAnswers.legacy
+        short.minutes = 45
+        #expect(DayTraining.finisher(legacy.withTraining(short), sessionKey: "upperA", dayKey: "2027-04-06") == nil)
+    }
+
+    @Test func personalPlanDeloadsKeepTheEasyFinisher() {
+        var long = People.planA()
+        long.setup?.timeline.weeks = 52
+        let deload = DayKit.add(long.numbers.startKey, days: 7 * 25 + 1)   // week 26, the Tuesday
+        #expect(long.phases.isDeload(26))
+        #expect(DayTraining.finisher(long, sessionKey: "upperA", dayKey: deload) == .zone2)
+        #expect(DayTraining.finisher(long, sessionKey: "upperA", dayKey: DayKit.add(deload, days: 7)) == .intervals)
+    }
+
+    @Test func newSessionsHaveHeadlines() {
+        #expect(Copy.trainingHeadline("fullA") == "Full body A. Squat and push!")
+        #expect(Copy.trainingHeadline("fullC") == "Full body C. Legs and pull!")
+    }
+
     // Not in the brief: the day JSON leaves the key out until a day is stamped, and a record round-trips.
     @Test func exercisesKeyIsLeftOutUntilStamped() throws {
         let plain = String(decoding: try JSONEncoder().encode(day("2027-01-04") { $0.workout.done = true }), as: UTF8.self)

@@ -130,6 +130,7 @@ struct StatsTests {
         #expect(Copy.trainingHeadline("walk") == "Walk and stretch day")
         #expect(Copy.trainingHeadline("cardio") == "Cardio day. Get moving!")
         #expect(Copy.trainingHeadline("rest") == "Rest day. Recharge.")
+        #expect(Copy.trainingHeadline("fullB") == "Full body B. Hinge and press!")
     }
 
     @Test func trendHeadlinesMatchTheSpec() {

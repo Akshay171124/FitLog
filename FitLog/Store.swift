@@ -203,7 +203,10 @@ final class Store: ObservableObject {
 
     func daysLogged(through key: String) -> Int { Stats.daysLogged(days, through: key) }
     func workoutsDone(through key: String) -> Int { Stats.workoutsDone(days, through: key, plan: Plan.current) }
-    func exercisesDone(_ key: String) -> (done: Int, total: Int) { Stats.exercisesDone(day(key), plan: Plan.current) }
+    /// `shown` is what the day shows, worked out once by the Training tab.
+    func exercisesDone(_ key: String, shown: ShownWorkout) -> (done: Int, total: Int) {
+        Stats.exercisesDone(day(key), shown: shown)
+    }
     func trend(asOf key: String) -> Trend { Stats.trend(days, asOf: key, plan: Plan.current) }
     func weightProgress(asOf key: String) -> WeightProgress? { Stats.weightProgress(days, asOf: key, plan: Plan.current) }
     func latestAvg(asOf key: String) -> Double? { Stats.latestAvg(days, asOf: key) }

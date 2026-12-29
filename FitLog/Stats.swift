@@ -79,7 +79,11 @@ enum Stats {
 
     // An exercise is done when every set planned for the day has reps. The day's workout is the one it shows.
     static func exercisesDone(_ day: DayLog, plan: PersonalPlan) -> (done: Int, total: Int) {
-        let shown = DayTraining.shown(day, plan: plan)
+        exercisesDone(day, shown: DayTraining.shown(day, plan: plan))
+    }
+
+    /// `shown` is `DayTraining.shown` for the day, passed in so the Training tab works it out once.
+    static func exercisesDone(_ day: DayLog, shown: ShownWorkout) -> (done: Int, total: Int) {
         guard shown.kind == .lift else { return (0, 0) }
         let done = shown.exercises.filter { isExerciseDone(day, exercise: $0.exercise, planned: $0.setCount) }.count
         return (done, shown.exercises.count)

@@ -1,7 +1,7 @@
 import Foundation
 @testable import FitLog
 
-/// Today's four lift sessions, copied verbatim from `sessionList` in `FitLog/Plan.swift`: the reference the
+/// Today's four lift sessions, copied verbatim from the former `sessionList` in `FitLog/Plan.swift`: the reference the
 /// training builder must reproduce for the owner-like answers. Never edit it to make a test pass.
 enum LegacyTraining {
     static let sessions: [TrainingSession] = [
@@ -41,6 +41,6 @@ enum LegacyTraining {
         ])
     ]
 
-    /// Today's week, Monday first (`weekdayPlan` in Plan.swift starts on Sunday).
+    /// Today's week, Monday first (the former `weekdayPlan` in Plan.swift started on Sunday).
     static let weekMondayFirst = ["lowerA", "upperA", "walk", "lowerB", "upperB", "cardio", "rest"]
 }

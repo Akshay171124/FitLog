@@ -109,7 +109,7 @@ struct PlanReviewView: View {
 
 /// The plan at a glance: goal and timeline, daily targets, the training week and the meals.
 /// The review screen shows it, and so does the Account plan sheet. A legacy plan keeps today’s
-/// sessions and meal presets, so it shows no coming-soon lines and no Meals card.
+/// meal presets, so it shows no Meals card.
 struct PlanSummaryCards: View {
     let plan: PersonalPlan
 
@@ -173,27 +173,32 @@ struct PlanSummaryCards: View {
         .font(.subheadline)
     }
 
-    /// Monday to Sunday. `weekdayPlan` is indexed from Sunday, so Sunday (0) comes last.
+    /// Monday to Sunday from the plan’s own week. Each lift day lists its exercises underneath.
     private var weekCard: some View {
-        let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        // Read once: a plan without stored training rebuilds it on every read.
+        let training = plan.trainingPlan
+        let dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
         return VStack(alignment: .leading, spacing: 8) {
             QuestionTitle("Your week")
-            ForEach([1, 2, 3, 4, 5, 6, 0], id: \.self) { i in
+            ForEach(dayNames.indices, id: \.self) { i in
+                let key = training.week.indices.contains(i) ? training.week[i] : "rest"
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(dayNames[i])
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.text.color)
                         .frame(minWidth: 96, alignment: .leading)
-                    Text(sessionFor(weekdayPlan[i]).name)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText.color)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(TrainingTemplates.name(key))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondaryText.color)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if TrainingTemplates.kind(key) == .lift {
+                            QuestionCaption(TrainingBuilder.session(key, in: training).exercises
+                                .map(\.name).joined(separator: ", "))
+                        }
+                    }
                     Spacer(minLength: 0)
                 }
-            }
-            if !plan.isLegacy {
-                QuestionCaption("Coming soon: a week built from your training answers.")
-                    .padding(.top, 2)
             }
         }
         .card()
