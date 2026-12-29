@@ -157,6 +157,9 @@ final class MealWriting: ObservableObject {
 
     /// Merges a result into the meals with its generation, setup's first, then lets the job go. The key leaves
     /// `inFlight` only after the merge, so nothing in flight means every result has landed.
+    /// An offline result doesn't kick: the path monitor can say online while every request fails offline (captive
+    /// Wi-Fi, a DNS outage), and kicking would retry in a tight loop. The slot stays pending until `resume()`
+    /// (a reconnect or a return to the app), a meal action, or another slot's result kicks.
     private func finish(generation: String, slotId: String, result: MealJobResult) async {
         let key = Self.key(generation, slotId)
         if result.error == .offline { online = false }
@@ -176,7 +179,11 @@ final class MealWriting: ObservableObject {
         jobs[key] = nil
         inFlight.remove(key)
         let resumed = pausedKeys.remove(key) != nil
-        if result.error != .cancelled || resumed { kick() }
+        switch result.error {
+        case .offline: break
+        case .cancelled: if resumed { kick() }
+        default: kick()
+        }
     }
 
     /// Cancels the jobs of setup's meals, unless the plan has the same meals (after Start), whose jobs carry on.

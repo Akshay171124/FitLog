@@ -8,16 +8,6 @@ final class MealCounter: @unchecked Sendable {
     func next() -> Int { lock.withLock { n += 1; return n } }
 }
 
-/// The phone's connection as `MealWriting` sees it, settable from the writer's thread.
-private final class OnlineSwitch: @unchecked Sendable {
-    private let lock = NSLock()
-    private var on = true
-    var value: Bool {
-        get { lock.withLock { on } }
-        set { lock.withLock { on = newValue } }
-    }
-}
-
 /// Made-up meals and writer answers for the meal writing tests. Every option passes `MealCheck` for `People.food`.
 enum MealSamples {
     private static let names = MealCounter()
@@ -94,7 +84,8 @@ extension MealPlan {
 private final class TestBed {
     let folder = StoreTests.Folder()
     let writer = FakeMealWriter()
-    let net = OnlineSwitch()
+    /// What the path monitor says.
+    var online = true
     var planMeals: MealPlan?
     var mergeCalls = 0
     /// The jobs in flight when `mergeIntoPlan` last ran.
@@ -106,11 +97,6 @@ private final class TestBed {
     private(set) var writing: MealWriting!
 
     var files: AccountFiles { AccountFiles(root: folder.url, uid: "u1") }
-
-    var online: Bool {
-        get { net.value }
-        set { net.value = newValue }
-    }
 
     init() {
         try? files.create()
@@ -126,7 +112,7 @@ private final class TestBed {
     private func make() -> MealWriting {
         MealWriting(
             writer: writer, models: MealModels.chain, setupURL: files.setupMeals,
-            isOnline: { [net] in net.value },
+            isOnline: { [weak self] in self?.online ?? false },
             sleep: { _ in },
             newID: { [ids] in "g\(ids.next())" },
             planMeals: { [weak self] in self?.planMeals },
@@ -310,18 +296,32 @@ struct MealWritingTests {
         let t = TestBed()
         let planned = MealSamples.full(generation: "p1").emptied("lunch")
         t.planMeals = planned
-        let net = t.net
-        t.writer.answerWith = { _ in
-            // The phone thought it was online until the request failed.
-            net.value = false
-            return .failure(.offline)
-        }
+        // The path monitor still says online: the request fails anyway, and it isn't tried again on its own.
+        t.writer.answerWith = { _ in .failure(.offline) }
         t.writing.kick()
         await t.waitUntilIdle()
         #expect(!t.writing.online)
         #expect(t.writer.calls.count == 1)
         #expect(t.planMeals == planned)
         #expect(t.mergeCalls == 0)
+    }
+
+    @Test func anOfflineResultWaitsForResumeEvenWhileTheMonitorSaysOnline() async throws {
+        let t = TestBed()
+        // Captive-portal Wi-Fi or a DNS outage: the path monitor says online while every request fails offline.
+        t.writer.answerWith = { _ in .failure(.offline) }
+        t.writing.prepareSetup(food: People.food, kcal: 2000, protein: 150)
+        await t.waitUntilIdle()
+        #expect(t.writer.calls.count == 3)
+        #expect(!t.writing.online)
+        #expect(t.writing.setupMeals?.slots.allSatisfy { $0.wanted == 3 && !$0.failed } == true)
+        // A reconnect or a return to the app tries each slot once more.
+        t.writing.resume()
+        #expect(t.writing.online)
+        await t.waitUntilIdle()
+        #expect(t.writer.calls.count == 6)
+        #expect(!t.writing.online)
+        #expect(t.writing.setupMeals?.slots.allSatisfy { $0.wanted == 3 && !$0.failed } == true)
     }
 
     @Test func backgroundCancelsAndActiveResumes() async throws {
