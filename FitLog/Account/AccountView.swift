@@ -12,6 +12,8 @@ struct AccountView: View {
     @State private var confirmUnsent = false
     @State private var confirmDelete = false
     @State private var message: String?
+    /// This device’s App Check token, read once: nil hides the Meal writing card (meal writing isn’t set up).
+    @State private var deviceToken: String?
 
     init() {}
 
@@ -43,6 +45,10 @@ struct AccountView: View {
                     }
                     .card(padding: 0)
 
+                    if let deviceToken {
+                        MealDeviceCard(token: deviceToken, check: { await FirebaseSetup.checkDevice() })
+                    }
+
                     if working { ProgressView().frame(maxWidth: .infinity) }
                     if let message {
                         Text(message)
@@ -53,6 +59,7 @@ struct AccountView: View {
                 .padding(14)
             }
             .background(Theme.background.color.ignoresSafeArea())
+            .onAppear { if deviceToken == nil { deviceToken = FirebaseSetup.deviceToken() } }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
