@@ -157,11 +157,12 @@ nonisolated enum MealCheck {
             }
         }
         let lines = meal.ingredients.map(\.name)
-        var texts: [(label: String, text: String)] = [(meal.name, meal.name)]
-        if let note = meal.planAhead { texts.append(("plan ahead", note)) }
-        for (n, step) in meal.steps.enumerated() { texts.append(("step \(n + 1)", step)) }
+        var texts: [(label: String, text: String, instructions: Bool)] = [(meal.name, meal.name, false)]
+        if let note = meal.planAhead { texts.append(("plan ahead", note, true)) }
+        for (n, step) in meal.steps.enumerated() { texts.append(("step \(n + 1)", step, true)) }
         for t in texts {
-            for why in BlockedWords.reasons(inText: t.text, beyond: lines, food: context.food) {
+            for why in BlockedWords.reasons(inText: t.text, beyond: lines, food: context.food,
+                                            instructions: t.instructions) {
                 found.append(.blocked(ingredient: t.label, because: why))
             }
         }
@@ -216,10 +217,15 @@ nonisolated enum BlockedWords {
                        "salami", "pepperoni", "prosciutto", "veal", "duck", "venison", "gelatin", "gelatine", "lard", "suet",
                        "meat", "mince", "keema", "steak", "pancetta", "jerky"]
     /// The fish steaks keep the meat rule off a pescatarian's tuna steak; the seafood rule still blocks them for a
-    /// vegetarian.
+    /// vegetarian. The plant steaks are vegetarian dishes.
     static let meatSafe = ["vegan", "vegetarian", "plant based", "meatless", "meat free", "soy mince", "soya mince",
                            "veggie mince", "soya keema", "mushroom jerky", "tuna steak", "salmon steak", "swordfish steak",
-                           "halibut steak", "cod steak", "fish steak"]
+                           "halibut steak", "cod steak", "fish steak", "cauliflower steak", "tofu steak", "mushroom steak",
+                           "paneer steak"]
+
+    /// Words that are also cooking verbs or kitchen nouns ("Mince the garlic", "Wrap in foil"). They count in a meal's
+    /// name and ingredient lines, never in its steps or plan-ahead note.
+    static let cookingWords: Set<String> = ["mince", "wrap"]
 
     static let seafood = ["fish", "salmon", "tuna", "cod", "tilapia", "sardine", "anchovy", "anchovies", "mackerel", "trout",
                           "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "prawn",
@@ -328,12 +334,15 @@ nonisolated enum BlockedWords {
         matches(words(phrase), inWords: words(name))
     }
 
-    /// The reasons that apply to words in this text (a meal name, note or step) that no ingredient line names.
-    static func reasons(inText text: String, beyond ingredients: [String], food: FoodAnswers) -> [String] {
+    /// The reasons that apply to words in this text (a meal name, note or step) that no ingredient line names. In
+    /// `instructions` (a step or the plan-ahead note) the cooking words don't count.
+    static func reasons(inText text: String, beyond ingredients: [String], food: FoodAnswers,
+                        instructions: Bool = false) -> [String] {
         var out: [String] = []
         for rule in rules(for: food) {
             let hit = rule.words.contains { word in
-                blockedSegment(text, word: word, rule: rule) && !ingredients.contains { matches(word, in: $0) }
+                !(instructions && cookingWords.contains(word))
+                    && blockedSegment(text, word: word, rule: rule) && !ingredients.contains { matches(word, in: $0) }
             }
             if hit && !out.contains(rule.reason) { out.append(rule.reason) }
         }

@@ -397,6 +397,53 @@ struct MealCheckTests {
         #expect(BlockedWords.reason(ingredient, food: food) == nil)
     }
 
+    @Test func cookingVerbsInStepsDontBlockAMeal() throws {
+        // "Mince" and "wrap" are cooking verbs in nearly every recipe: in steps and the plan-ahead note they block nothing.
+        var veg = try one(MealFixtures.congee)
+        veg.steps[0] = "Mince the garlic and ginger."
+        veg.steps[1] = "Wrap the mushrooms in foil and bake for 10 minutes."
+        veg.planAhead = "Mince the garlic the night before."
+        let vegetarian = MealCheckContext(food: food(.vegetarianEggs), kcal: 375, protein: 34, takenNames: [])
+        #expect(MealCheck.problems(veg, vegetarian) == [])
+
+        var fish = try one(MealFixtures.tunaSalad)
+        fish.steps[2] = "Wrap the tuna in foil and bake for 12 minutes."
+        #expect(MealCheck.problems(fish, MealFixtures.pescatarianCeliac) == [])
+    }
+
+    @Test func cookingVerbsStillCountInTheNameAndIngredients() throws {
+        func blocked(_ meal: WrittenMeal, _ context: MealCheckContext) -> [String] {
+            MealCheck.problems(meal, context).compactMap { if case .blocked(let n, _) = $0 { return n }; return nil }
+        }
+        let vegetarian = MealCheckContext(food: food(.vegetarianEggs), kcal: 375, protein: 34, takenNames: [])
+        var pav = try one(MealFixtures.congee)
+        pav.name = "Keema pav"
+        #expect(blocked(pav, vegetarian) == ["Keema pav"])
+        var curry = try one(MealFixtures.congee)
+        curry.name = "Mince curry"
+        #expect(blocked(curry, vegetarian) == ["Mince curry"])
+        var line = try one(MealFixtures.congee)
+        line.ingredients[0].name = "200 g mince"
+        line.steps[0] = "Brown the mince."
+        #expect(blocked(line, vegetarian) == ["200 g mince"])
+
+        let celiac = MealFixtures.pescatarianCeliac
+        var wraps = try one(MealFixtures.tunaSalad)
+        wraps.ingredients[1].name = "2 wheat wraps"
+        #expect(blocked(wraps, celiac) == ["2 wheat wraps"])
+        var named = try one(MealFixtures.tunaSalad)
+        named.name = "Chicken wrap"
+        #expect(blocked(named, celiac).contains("Chicken wrap"))
+        named.name = "Tuna wrap"
+        #expect(blocked(named, celiac) == ["Tuna wrap"])
+    }
+
+    @Test(arguments: ["Cauliflower steak", "Tofu steaks", "Mushroom steak", "Paneer steak"])
+    func aPlantSteakIsVegetarian(_ name: String) {
+        #expect(BlockedWords.reason(name, food: food(.vegetarianEggs)) == nil)
+        #expect(BlockedWords.reason("Beef steak", food: food(.vegetarianEggs)) != nil)
+    }
+
     @Test func aFishSteakIsPescatarianButNotVegetarian() {
         // "Raw Yellowfin Tuna Steak" is in a real answer (MealFixtures.tunaSalad).
         for name in ["Raw Yellowfin Tuna Steak", "Salmon steak", "Swordfish steaks"] {
