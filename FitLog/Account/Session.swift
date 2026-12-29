@@ -511,9 +511,14 @@ final class Session: ObservableObject {
     }
 
     /// Adjust numbers: the numbers go into the plan in use at the time of the Save, keeping its setup and
-    /// training, so a plan downloaded while the sheet was open, or during the save's sync, is never reverted.
+    /// training and its own start date (Adjust numbers never edits the start), so a plan downloaded while the
+    /// sheet was open, or during the save's sync, is never reverted.
     func saveNumbers(_ numbers: PlanNumbers) async {
-        await savePlan { $0.withNumbers(numbers) }
+        await savePlan { plan in
+            var adjusted = numbers
+            adjusted.startKey = plan.numbers.startKey
+            return plan.withNumbers(adjusted)
+        }
     }
 
     /// Swap on an exercise: the slot's choice goes into the training of the plan in use at the time of the save

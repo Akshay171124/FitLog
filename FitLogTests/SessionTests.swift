@@ -557,6 +557,33 @@ struct SessionTests {
         #expect(env.remote("u1").profile?.training == training)
     }
 
+    @Test func saveNumbersKeepsThePlanInUsesStart() async throws {
+        let env = Env()
+        try env.storeSession("u1")
+        try JSONEncoder().encode(RemoteProfile(plan: accountPlan, updatedAt: t0.addingTimeInterval(-120)))
+            .write(to: env.files("u1").profile)
+        env.remote("u1").offline = true
+        let session = makeSession(env)
+        await waitForLaunchSync(session)
+        // The sheet opened on the old start, then a plan with a newer start arrives.
+        var numbers = session.currentPlan.numbers
+        numbers.kcal = 1600
+        let oldStart = numbers.startKey
+        let downloaded = People.planB(start: "2027-03-15")
+        #expect(downloaded.numbers.startKey != oldStart)
+        env.remote("u1").profile = RemoteProfile(plan: downloaded.numbers, setup: downloaded.setup,
+                                                 training: downloaded.training, updatedAt: t0.addingTimeInterval(-60))
+        env.remote("u1").offline = false
+        await session.appBecameActive()
+        #expect(env.planBox.current.numbers.startKey == "2027-03-15")
+        await session.saveNumbers(numbers)
+        var expected = numbers
+        expected.startKey = "2027-03-15"
+        #expect(env.planBox.current.numbers == expected)
+        #expect(env.planBox.current.setup == downloaded.setup)
+        #expect(env.remote("u1").profile?.plan == expected)
+    }
+
     @Test func savePlanSetsTheBoxCachesAndUploads() async {
         let env = Env()
         let session = makeSession(env)
@@ -626,7 +653,8 @@ struct SessionTests {
         var swapped = session.currentPlan
         swapped.training = TrainingBuilder.swapped(swapped.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
         await session.savePlan(swapped)
-        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "legpress")
+        // gsq has a logged set, so it stays (without its slot) before the swapped-in exercise.
+        #expect(store.day("2027-03-10").workout.exercises?.map(\.id).prefix(2) == ["gsq", "legpress"])
         #expect(store.day("2027-03-10").workout.sets["gsq"] != nil)
         // The past day was frozen with the old plan first.
         #expect(store.day("2027-01-04").workout.exercises?.first?.id == "gsq")
@@ -739,7 +767,8 @@ struct SessionTests {
         #expect(store.day("2027-03-10").workout.exercises?.first?.id == "gsq")
         await session.swapExercise(sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
         #expect(session.currentPlan.numbers.startKey == "2027-03-29")
-        #expect(store.day("2027-03-10").workout.exercises?.first?.id == "legpress")
+        // gsq has a logged set, so it stays (without its slot) before the swapped-in exercise.
+        #expect(store.day("2027-03-10").workout.exercises?.map(\.id).prefix(2) == ["gsq", "legpress"])
         #expect(store.day("2027-03-10").workout.sets["gsq"] != nil)
     }
 
