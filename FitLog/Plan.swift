@@ -104,11 +104,11 @@ let portionChoices: [PortionChoice] = [
 
 // MARK: Training
 
-enum SessionKind {
+nonisolated enum SessionKind: Equatable, Sendable {
     case lift, walk, cardio, rest
 }
 
-struct Exercise: Identifiable {
+nonisolated struct Exercise: Identifiable, Equatable, Sendable {
     let id: String
     let name: String
     let sets: Int
@@ -116,9 +116,11 @@ struct Exercise: Identifiable {
     let rest: String
     var load: Bool = true
     var timed: Bool = false
+    /// The plan slot this came from; nil for a frozen day's record without one.
+    var slot: String? = nil
 }
 
-struct TrainingSession {
+nonisolated struct TrainingSession: Equatable, Sendable {
     let key: String
     let name: String
     let kind: SessionKind
