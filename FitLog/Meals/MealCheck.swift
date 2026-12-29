@@ -213,8 +213,13 @@ nonisolated enum BlockedWords {
     }
 
     static let meat = ["chicken", "beef", "pork", "lamb", "mutton", "goat", "turkey", "bacon", "ham", "sausage", "chorizo",
-                       "salami", "pepperoni", "prosciutto", "veal", "duck", "venison", "gelatin", "gelatine", "lard", "suet"]
-    static let meatSafe = ["vegan", "vegetarian", "plant based", "meatless", "meat free"]
+                       "salami", "pepperoni", "prosciutto", "veal", "duck", "venison", "gelatin", "gelatine", "lard", "suet",
+                       "meat", "mince", "keema", "steak", "pancetta", "jerky"]
+    /// The fish steaks keep the meat rule off a pescatarian's tuna steak; the seafood rule still blocks them for a
+    /// vegetarian.
+    static let meatSafe = ["vegan", "vegetarian", "plant based", "meatless", "meat free", "soy mince", "soya mince",
+                           "veggie mince", "soya keema", "mushroom jerky", "tuna steak", "salmon steak", "swordfish steak",
+                           "halibut steak", "cod steak", "fish steak"]
 
     static let seafood = ["fish", "salmon", "tuna", "cod", "tilapia", "sardine", "anchovy", "anchovies", "mackerel", "trout",
                           "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "prawn",
@@ -237,16 +242,19 @@ nonisolated enum BlockedWords {
                          "rye", "farro", "spelt", "semolina", "sooji", "suji", "rava", "maida", "atta", "seitan", "soy sauce",
                          "pita", "naan", "roti", "chapati", "paratha", "phulka", "thepla", "puri", "orzo", "freekeh", "oat",
                          "oats", "oatmeal", "tortilla", "cracker", "breadcrumb", "panko", "malt", "beer", "bun", "bagel",
-                         "croissant", "muesli", "granola"]
+                         "croissant", "muesli", "granola", "pav", "dalia", "vermicelli", "sevai", "khakhra", "rusk",
+                         "biscuit", "pastry", "pizza", "wrap", "ramen", "udon", "dumpling"]
     static let glutenSafe = ["gluten free", "rice flour", "almond flour", "chickpea flour", "gram flour", "soy flour",
                              "coconut flour", "corn flour", "tapioca flour", "buckwheat", "sorghum", "jowar", "bajra", "ragi",
                              "millet", "cassava flour", "potato flour", "rice noodle", "glass noodle", "rice cracker",
-                             "corn tortilla", "tamari", "rice rava"]
+                             "corn tortilla", "tamari", "rice rava", "lettuce wrap", "rice paper", "rice noodles",
+                             "chickpea pasta", "lentil pasta", "rice pasta", "zucchini noodles", "shirataki",
+                             "rice vermicelli", "rice sevai"]
 
     static let peanuts = ["peanut", "groundnut"]
     static let treeNuts = ["almond", "cashew", "walnut", "pecan", "pistachio", "hazelnut", "macadamia", "brazil nut", "pine nut",
                            "chestnut", "praline", "marzipan", "nut"]
-    static let soy = ["soy", "soya", "tofu", "tempeh", "edamame", "miso", "tamari", "natto", "bean curd", "tvp",
+    static let soy = ["soy", "soya", "soybean", "tofu", "tempeh", "edamame", "miso", "tamari", "natto", "bean curd", "tvp",
                       "textured vegetable protein", "yuba"]
     static let fish = ["fish", "salmon", "tuna", "cod", "tilapia", "sardine", "anchovy", "anchovies", "mackerel", "trout",
                        "halibut", "haddock", "pollock", "snapper", "swordfish", "herring", "catfish", "bass", "seafood", "bonito", "dashi",
@@ -254,6 +262,39 @@ nonisolated enum BlockedWords {
     static let shellfish = ["prawn", "shrimp", "crab", "lobster", "mussel", "clam", "oyster", "scallop", "squid", "calamari",
                             "octopus", "crayfish", "crawfish", "langoustine", "seafood", "shellfish"]
     static let sesame = ["sesame", "tahini", "tahina", "gomasio", "zaatar", "halvah"]
+
+    /// The listed allergies a word typed under "Anything else" names. Such a word covers the allergy's foods too
+    /// ("nuts" blocks almonds), with its safe phrases ("lactose" still allows almond milk).
+    private static let allergyNames: [String: [Allergy]] = [
+        "nut": [.treeNuts], "nuts": [.treeNuts], "tree nut": [.treeNuts], "tree nuts": [.treeNuts],
+        "peanut": [.peanuts], "peanuts": [.peanuts],
+        "dairy": [.milk], "milk": [.milk], "lactose": [.milk],
+        "egg": [.eggs], "eggs": [.eggs],
+        "gluten": [.gluten], "wheat": [.gluten], "celiac": [.gluten], "coeliac": [.gluten],
+        "soy": [.soy], "soya": [.soy],
+        "fish": [.fish], "shellfish": [.shellfish], "seafood": [.fish, .shellfish],
+        "sesame": [.sesame],
+    ]
+
+    /// The allergies a free-text term names, its filler words aside ("lactose intolerant" names milk).
+    static func namedAllergies(_ term: String) -> [Allergy] {
+        allergyNames[words(term).filter { !filler.contains($0) }.joined(separator: " ")] ?? []
+    }
+
+    /// The words and safe phrases of a listed allergy.
+    private static func allergyRule(_ allergy: Allergy) -> (words: [String], safe: [String]) {
+        switch allergy {
+        case .peanuts: return (peanuts, ["peanut free"])
+        case .treeNuts: return (treeNuts, ["nut free", "water chestnut"])
+        case .milk: return (dairy, dairySafe)
+        case .eggs: return (egg, eggSafe)
+        case .gluten: return (gluten, glutenSafe)
+        case .soy: return (soy, ["soy free"])
+        case .fish: return (fish, ["fish free", "vegan"])
+        case .shellfish: return (shellfish, ["shellfish free", "vegan", "vegetarian", "oyster mushroom"])
+        case .sesame: return (sesame, ["sesame free"])
+        }
+    }
 
     /// Why the person can’t eat this ingredient, or nil when it’s fine. The first rule that applies wins.
     static func reason(_ ingredient: String, food: FoodAnswers) -> String? {
@@ -411,21 +452,18 @@ nonisolated enum BlockedWords {
             break
         }
         for a in food.allergies {
-            let why = "you’re allergic to \(a.checkText)"
-            switch a {
-            case .peanuts: list.append(Rule(words: peanuts, safe: ["peanut free"], reason: why))
-            case .treeNuts: list.append(Rule(words: treeNuts, safe: ["nut free", "water chestnut"], reason: why))
-            case .milk: list.append(Rule(words: dairy, safe: dairySafe, reason: why))
-            case .eggs: list.append(Rule(words: egg, safe: eggSafe, reason: why))
-            case .gluten: list.append(Rule(words: gluten, safe: glutenSafe, reason: why))
-            case .soy: list.append(Rule(words: soy, safe: ["soy free"], reason: why))
-            case .fish: list.append(Rule(words: fish, safe: ["fish free", "vegan"], reason: why))
-            case .shellfish:
-                list.append(Rule(words: shellfish, safe: ["shellfish free", "vegan", "vegetarian", "oyster mushroom"], reason: why))
-            case .sesame: list.append(Rule(words: sesame, safe: ["sesame free"], reason: why))
+            let rule = allergyRule(a)
+            list.append(Rule(words: rule.words, safe: rule.safe, reason: "you’re allergic to \(a.checkText)"))
+        }
+        for t in terms(food.otherAllergies) {
+            let named = namedAllergies(t)
+            if named.isEmpty { list.append(Rule(words: [t], safe: [], reason: "you listed \(t)")) }
+            // The typed word itself blocks too, under the same safe phrases.
+            for a in named {
+                let rule = allergyRule(a)
+                list.append(Rule(words: rule.words + [t], safe: rule.safe, reason: "you listed \(t)"))
             }
         }
-        for t in terms(food.otherAllergies) { list.append(Rule(words: [t], safe: [], reason: "you listed \(t)")) }
         for t in terms(food.dislikes) { list.append(Rule(words: [t], safe: [], reason: "you don’t like \(t)")) }
         return list
     }

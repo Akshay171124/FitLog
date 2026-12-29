@@ -319,6 +319,93 @@ struct MealCheckTests {
         #expect(BlockedWords.terms("beans in sauce") == ["beans in sauce"])
     }
 
+    // MARK: final review: category words typed as allergies (F3)
+
+    @Test(arguments: [
+        ("nuts", "Almonds"), ("nuts", "Cashews"), ("tree nuts", "Pistachios"), ("allergic to nuts", "Walnut halves"),
+        ("nut allergy", "Cashew butter"),
+        ("lactose", "Greek yogurt"), ("lactose", "Paneer"), ("lactose intolerant", "Paneer"), ("dairy", "Ghee"),
+        ("milk", "Paneer"),
+        ("seafood", "Prawns"), ("seafood", "Salmon"), ("fish", "Anchovies"), ("shellfish", "Crab"),
+        ("peanuts", "Groundnut oil"), ("eggs", "Mayonnaise"), ("soya", "Tofu"), ("sesame", "Tahini"),
+        ("gluten", "Semolina"), ("wheat", "Couscous"), ("celiac", "Whole wheat roti"), ("coeliac", "Sourdough bread"),
+    ])
+    func aCategoryWordTypedAsAnAllergyCoversItsFoods(_ typed: String, _ ingredient: String) {
+        #expect(BlockedWords.reason(ingredient, food: food(.meat, other: typed)) != nil)
+    }
+
+    @Test(arguments: [
+        ("lactose", "Almond milk"), ("dairy", "Coconut milk"), ("milk", "Almond milk"), ("dairy", "Peanut butter"),
+        ("nuts", "Water chestnuts"), ("nuts", "Nutmeg"), ("nuts", "Butternut squash"), ("nuts", "Coconut"),
+        ("peanuts", "Peanut-free granola"), ("seafood", "Oyster mushrooms"), ("eggs", "Eggplant"),
+        ("gluten", "Rice flour"), ("celiac", "Gluten-free oats"),
+    ])
+    func aCategoryWordKeepsItsSafePhrases(_ typed: String, _ ingredient: String) {
+        #expect(BlockedWords.reason(ingredient, food: food(.meat, other: typed)) == nil)
+    }
+
+    @Test func aCategoryWordSaysWhatWasTyped() throws {
+        #expect(BlockedWords.reason("Almonds", food: food(.meat, other: "nuts")) == "you listed nuts")
+        // A word that names no listed allergen still blocks only itself.
+        #expect(BlockedWords.reason("Kiwi", food: food(.meat, other: "kiwi")) == "you listed kiwi")
+        #expect(BlockedWords.reason("Almonds", food: food(.meat, other: "kiwi")) == nil)
+        var meal = try one(MealFixtures.congee)
+        meal.steps[0] = "Top with toasted almonds."
+        let nuts = MealCheckContext(food: food(.meat, other: "nuts"), kcal: 375, protein: 34, takenNames: [])
+        #expect(MealCheck.problems(meal, nuts).contains(.blocked(ingredient: "step 1", because: "you listed nuts")))
+    }
+
+    // MARK: final review: word-list gaps and celiac false positives (F4)
+
+    @Test(arguments: [
+        ("Chicken keema", Diet.vegetarianEggs), ("Keema", .vegetarianEggs), ("Lean beef mince", .vegan), ("Lean mince", .pescatarian),
+        ("Sirloin steak", .vegetarianNoEggs), ("Pancetta", .pescatarian), ("Jerky", .vegetarianEggs), ("Meat stock", .vegan),
+    ])
+    func moreMeatWordsBlock(_ ingredient: String, _ diet: Diet) {
+        #expect(BlockedWords.reason(ingredient, food: food(diet)) != nil)
+    }
+
+    @Test(arguments: [
+        ("Vermicelli upma", Allergy.gluten), ("Pav bhaji", .gluten), ("Pav", .gluten), ("Dalia", .gluten), ("Sevai", .gluten),
+        ("Khakhra", .gluten), ("Rusk", .gluten), ("Digestive biscuits", .gluten), ("Puff pastry", .gluten),
+        ("Pizza base", .gluten), ("Low-carb wrap", .gluten), ("Ramen", .gluten), ("Udon", .gluten),
+        ("Vegetable dumplings", .gluten), ("Roasted soybeans", .soy),
+    ])
+    func moreAllergyWordsBlock(_ ingredient: String, _ allergy: Allergy) {
+        #expect(BlockedWords.reason(ingredient, food: food(.meat, allergies: [allergy])) != nil)
+    }
+
+    @Test(arguments: [
+        ("Soya keema", FoodAnswers.defaults.with(.vegetarianEggs)),
+        ("Soy mince", FoodAnswers.defaults.with(.vegan)),
+        ("Soya mince", FoodAnswers.defaults.with(.vegetarianNoEggs)),
+        ("Veggie mince", FoodAnswers.defaults.with(.pescatarian)),
+        ("Mushroom jerky", FoodAnswers.defaults.with(.vegan)),
+        ("Chickpea pasta", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Lentil pasta", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Rice pasta", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Zucchini noodles", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Shirataki noodles", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Lettuce wraps", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Rice paper wraps", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Rice noodles", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        // Vermicelli and sevai are blocked now, and both are also made from rice.
+        ("Rice vermicelli", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+        ("Rice sevai", FoodAnswers.defaults.with(.meat, allergies: [.gluten])),
+    ])
+    func plainPlantFormsStayAllowed(_ ingredient: String, _ food: FoodAnswers) {
+        #expect(BlockedWords.reason(ingredient, food: food) == nil)
+    }
+
+    @Test func aFishSteakIsPescatarianButNotVegetarian() {
+        // "Raw Yellowfin Tuna Steak" is in a real answer (MealFixtures.tunaSalad).
+        for name in ["Raw Yellowfin Tuna Steak", "Salmon steak", "Swordfish steaks"] {
+            #expect(BlockedWords.reason(name, food: food(.pescatarian)) == nil, "\(name)")
+            #expect(BlockedWords.reason(name, food: food(.vegetarianEggs)) != nil, "\(name)")
+        }
+        #expect(BlockedWords.reason("Tuna steak and beef steak", food: food(.pescatarian)) != nil)
+    }
+
     // MARK: decoding
 
     @Test func decodingToleratesMissingAndExtraFields() throws {
