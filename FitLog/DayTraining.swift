@@ -126,7 +126,8 @@ enum DayTraining {
 
     // MARK: Swap
 
-    /// Swap shows on today or later, for an exercise with a slot that the plan's session still has.
+    /// Swap shows on today or later, for an exercise with a slot that the plan's session still has and whose
+    /// current exercise is the one on the card, so a pick changes the card.
     static func canSwap(_ exercise: Exercise, sessionKey: String, dayKey: String, today: String, plan: PersonalPlan) -> Bool {
         canSwap(exercise, sessionKey: sessionKey, dayKey: dayKey, today: today, training: plan.trainingPlan)
     }
@@ -135,7 +136,7 @@ enum DayTraining {
     static func canSwap(_ exercise: Exercise, sessionKey: String, dayKey: String, today: String,
                         training: TrainingPlan) -> Bool {
         guard dayKey >= today, let slotId = exercise.slot else { return false }
-        return plannedSlot(training, sessionKey: sessionKey, slotId: slotId) != nil
+        return plannedSlot(training, sessionKey: sessionKey, slotId: slotId)?.exercise == exercise.id
     }
 
     /// The slot as the training stores it. Unlike `TrainingBuilder.session`, never builds a session the

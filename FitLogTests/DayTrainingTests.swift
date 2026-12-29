@@ -89,6 +89,17 @@ struct DayTrainingTests {
         #expect(!DayTraining.canSwap(e, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: People.planB()))
     }
 
+    @Test func swapHidesOnACardThePickWouldNotChange() {
+        let e = legacy.session("lowerA").exercises[0]
+        var waiting = legacy
+        waiting.training = TrainingBuilder.swapped(legacy.trainingPlan, sessionKey: "lowerA", slotId: "lowerA-1", to: "legpress")
+        // Today's card still shows the old plan's exercise while the waiting plan's slot holds another.
+        #expect(!DayTraining.canSwap(e, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: waiting))
+        let matching = waiting.session("lowerA").exercises[0]
+        #expect(matching.id == "legpress")
+        #expect(DayTraining.canSwap(matching, sessionKey: "lowerA", dayKey: "2027-01-04", today: "2027-01-04", plan: waiting))
+    }
+
     @Test func restampLeavesASessionTheNewPlanLacks() {
         let today = DayTraining.stamped(day("2027-01-05") { $0.workout.done = true }, plan: legacy)   // Tuesday, upperA
         #expect(DayTraining.restamped(today, plan: People.planB()) == today)
