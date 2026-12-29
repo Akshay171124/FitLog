@@ -208,6 +208,12 @@ enum DayKit {
         calendar.dateComponents([.day], from: dateFor(a), to: dateFor(b)).day ?? 0
     }
 
+    /// The day's weekday, Monday first: 0 is Monday, 6 is Sunday.
+    nonisolated static func mondayIndex(_ key: String) -> Int {
+        let weekday = calendar.component(.weekday, from: dateFor(key)) // 1 is Sunday
+        return (weekday + 5) % 7
+    }
+
     static var today: String { keyFor(Date()) }
 
     // MARK: Day navigation. Pure, so the rules are unit tested; Store passes in the earliest logged day.

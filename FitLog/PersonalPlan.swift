@@ -24,9 +24,11 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     var numbers: PlanNumbers
     /// nil for a legacy plan.
     var setup: PlanSetup?
+    /// nil: built from the answers when read (a legacy plan uses TrainingAnswers.legacy).
+    var training: TrainingPlan?
 
     static func legacy(_ numbers: PlanNumbers) -> PersonalPlan {
-        PersonalPlan(numbers: numbers, setup: nil)
+        PersonalPlan(numbers: numbers, setup: nil, training: nil)
     }
 
     static let signedOut = PersonalPlan.legacy(.placeholders)
@@ -36,9 +38,9 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     var weeks: Int { setup?.timeline.weeks ?? 26 }
 
     var phases: PhaseRules {
-        guard let setup else { return .legacy }
-        return PhaseRules(weeks: setup.timeline.weeks,
-                          learns: setup.answers.training.experience == .new, isLegacy: false)
+        let learns = trainingAnswers.experience == .new
+        guard let setup else { return PhaseRules(weeks: 26, learns: learns, isLegacy: true) }
+        return PhaseRules(weeks: setup.timeline.weeks, learns: learns, isLegacy: false)
     }
 
     var trendBand: ClosedRange<Double> {
@@ -53,6 +55,44 @@ nonisolated struct PersonalPlan: Equatable, Sendable {
     }
 
     func sanitized() -> PersonalPlan {
-        PersonalPlan(numbers: numbers.sanitized(), setup: setup)
+        PersonalPlan(numbers: numbers.sanitized(), setup: setup, training: training)
+    }
+
+    // MARK: Training
+
+    var trainingAnswers: TrainingAnswers {
+        setup?.answers.training ?? training?.answers ?? .legacy
+    }
+
+    /// The stored training when it's usable, else one built from the answers.
+    var trainingPlan: TrainingPlan {
+        if let training, training.isUsable { return training }
+        return TrainingBuilder.build(trainingAnswers)
+    }
+
+    /// The week's entry for the weekday of the day key.
+    func plannedSession(_ key: String) -> String {
+        let week = trainingPlan.week
+        let index = DayKit.mondayIndex(key)
+        return week.indices.contains(index) ? week[index] : "rest"
+    }
+
+    func session(_ key: String) -> TrainingSession {
+        TrainingBuilder.session(key, in: trainingPlan)
+    }
+
+    var intervalSessions: [String] { TrainingBuilder.intervalSessions(trainingPlan) }
+
+    /// New numbers; the setup and training stay as they are.
+    func withNumbers(_ numbers: PlanNumbers) -> PersonalPlan {
+        PersonalPlan(numbers: numbers, setup: setup, training: training)
+    }
+
+    /// Training built fresh from the answers, never carrying swaps over: slot ids depend on the minutes, so a
+    /// swap kept by id could land in the wrong slot. A personal plan's setup answers change to match.
+    func withTraining(_ answers: TrainingAnswers) -> PersonalPlan {
+        var newSetup = setup
+        newSetup?.answers.training = answers
+        return PersonalPlan(numbers: numbers, setup: newSetup, training: TrainingBuilder.build(answers))
     }
 }

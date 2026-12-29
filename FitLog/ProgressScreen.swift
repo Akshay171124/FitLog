@@ -44,12 +44,13 @@ nonisolated enum AdjustmentCard {
     }
 }
 
-/// What the adjust sheet opens with, read when the button is tapped, and the plan week it was opened in.
+/// What the adjust sheet opens with, read when the button is tapped, the plan it adjusts (a Save keeps its
+/// setup and training) and the plan week it was opened in.
 struct AdjustSheet: Identifiable {
     let id = UUID()
     let numbers: PlanNumbers
     let fields: [PlanField]
-    let setup: PlanSetup?
+    let plan: PersonalPlan
     let week: Int
 }
 
@@ -163,7 +164,7 @@ struct ProgressScreen: View {
                             onCancel: { adjustSheet = nil }) { n in
                 // Stored first, so the card doesn't come back with a new suggestion while the plan saves.
                 accepted = AdjustmentCard.acceptedKey(startKey: sheet.numbers.startKey, week: sheet.week)
-                await session.savePlan(PersonalPlan(numbers: n, setup: sheet.setup))
+                await session.savePlan(sheet.plan.withNumbers(n))
                 adjustSheet = nil
             }
         }
@@ -218,7 +219,7 @@ struct ProgressScreen: View {
         guard let numbers = AdjustmentCard.proposedNumbers(a, plan: plan) else { return }
         adjustSheet = AdjustSheet(numbers: numbers,
                                   fields: SetupFlowRules.adjustFields(plan),
-                                  setup: plan.setup,
+                                  plan: plan,
                                   week: plan.week(DayKit.today))
     }
 

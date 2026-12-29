@@ -32,4 +32,9 @@ enum People {
     static func planB(start: String = "2027-01-04") -> PersonalPlan {
         PlanRules.makePlan(answers(b, days: 2, goal: 57), startKey: start)
     }
+    static func legacy(start: String = "2027-01-04") -> PersonalPlan {
+        var n = PlanNumbers.placeholders
+        n.startKey = start
+        return .legacy(n)
+    }
 }

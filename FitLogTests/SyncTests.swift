@@ -459,6 +459,27 @@ struct SyncEngineTests {
         #expect(!engine.hasPendingChanges)
     }
 
+    @Test func profileCacheKeepsTraining() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        remote.offline = true
+        let plan = People.planB()
+        let training = try #require(plan.training)
+        await engine.savePlan(plan, cacheURL: cacheURL)
+        let cached = try JSONDecoder().decode(RemoteProfile.self, from: Data(contentsOf: cacheURL))
+        #expect(cached.training == training)
+        #expect(cached.personalPlan.training == training)
+        remote.offline = false
+        #expect(await engine.uploadPending())
+        #expect(remote.profile?.training == training)
+    }
+
+    @Test func aWrongTypedCachedTrainingReadsAsNil() throws {
+        let json = #"{"plan":{"startKey":"2027-01-04","kcal":1800,"protein":120,"carbs":200,"fat":60,"goalWeight":70,"dietBreakKcal":2400,"reducedKcal":1700,"reducedKcalWeight":75},"training":7,"updatedAt":0}"#
+        let p = try JSONDecoder().decode(RemoteProfile.self, from: Data(json.utf8))
+        #expect(p.training == nil)
+        #expect(p.plan.kcal == 1800 && p.plan.startKey == "2027-01-04")
+    }
+
     @Test func pendingPlanUploadsAfterRestart() async {
         do {
             let (engine, _) = makeEngine()

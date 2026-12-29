@@ -211,13 +211,53 @@ struct FirestoreTests {
         #expect(fields["setupJson"] == nil)
     }
 
-    private func profileDoc(setupJson: String?) -> String {
+    @Test func savesTrainingAsAJsonString() async throws {
+        let t = FakeTransport()
+        t.queue(200, "{}")
+        t.queue(200, "{}")
+        let training = TrainingBuilder.build(.legacy)
+        try await client(t).saveProfile(RemoteProfile(plan: .placeholders, training: training, updatedAt: Date()))
+        try await client(t).saveProfile(RemoteProfile(plan: .placeholders, updatedAt: Date()))
+        let requests = t.requests
+        try #require(requests.count == 2)
+        let withTraining = try #require((writes(requests[0]).first?["update"] as? [String: Any])?["fields"] as? [String: Any])
+        let without = try #require((writes(requests[1]).first?["update"] as? [String: Any])?["fields"] as? [String: Any])
+        let text = try #require((withTraining["trainingJson"] as? [String: Any])?["stringValue"] as? String)
+        #expect(try JSONDecoder().decode(TrainingPlan.self, from: Data(text.utf8)) == training)
+        #expect(without["trainingJson"] == nil)
+    }
+
+    private func profileDoc(setupJson: String?, trainingJson: String? = nil) -> String {
         let setupField = setupJson.map { #","setupJson":{"stringValue":\#(quoted($0))}"# } ?? ""
+        let trainingField = trainingJson.map { #","trainingJson":{"stringValue":\#(quoted($0))}"# } ?? ""
         return #"""
         {"name":"\#(names)/users/u1","fields":{
           "plan":{"mapValue":{"fields":{"startKey":{"stringValue":"2027-01-04"},"kcal":{"doubleValue":1850}}}},
-          "updatedAt":{"timestampValue":"2026-12-28T10:00:00Z"}\#(setupField)}}
+          "updatedAt":{"timestampValue":"2026-12-28T10:00:00Z"}\#(setupField)\#(trainingField)}}
         """#
+    }
+
+    @Test func readsTrainingJson() async throws {
+        let training = People.planB().trainingPlan
+        let text = String(decoding: try JSONEncoder().encode(training), as: UTF8.self)
+        let t = FakeTransport()
+        t.queue(200, profileDoc(setupJson: nil, trainingJson: text))
+        let p = try #require(try await client(t).fetchProfile())
+        #expect(p.training == training)
+        #expect(p.personalPlan.training == training)
+        #expect(p.plan.kcal == 1850)
+    }
+
+    @Test func damagedTrainingJsonKeepsThePlan() async throws {
+        let setup = try #require(People.planA().setup)
+        let setupText = String(decoding: try JSONEncoder().encode(setup), as: UTF8.self)
+        let t = FakeTransport()
+        t.queue(200, profileDoc(setupJson: setupText, trainingJson: "not json"))
+        let p = try #require(try await client(t).fetchProfile())
+        #expect(p.training == nil)
+        #expect(p.setup == setup)
+        #expect(p.plan.kcal == 1850)
+        #expect(p.plan.startKey == "2027-01-04")
     }
 
     @Test func fetchProfileReadsSetupJson() async throws {

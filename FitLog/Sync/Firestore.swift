@@ -23,20 +23,22 @@ nonisolated struct DayUpload: Equatable, Sendable {
 nonisolated struct RemoteProfile: Codable, Equatable, Sendable {
     var plan: PlanNumbers
     var setup: PlanSetup? = nil
+    var training: TrainingPlan? = nil
     var updatedAt: Date
 
-    var personalPlan: PersonalPlan { PersonalPlan(numbers: plan, setup: setup) }
+    var personalPlan: PersonalPlan { PersonalPlan(numbers: plan, setup: setup, training: training) }
 }
 
 nonisolated extension RemoteProfile {
-    private enum CodingKeys: String, CodingKey { case plan, setup, updatedAt }
+    private enum CodingKeys: String, CodingKey { case plan, setup, training, updatedAt }
 
-    /// `plan` and `updatedAt` are strict. A `setup` that isn't a readable object is dropped, never fatal,
-    /// so a damaged copy can't hide the account's plan numbers.
+    /// `plan` and `updatedAt` are strict. A `setup` or `training` that isn't a readable object is dropped,
+    /// never fatal, so a damaged copy can't hide the account's plan numbers.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         plan = try c.decode(PlanNumbers.self, forKey: .plan)
         setup = c.lenient(.setup)
+        training = c.lenient(.training)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
 }
@@ -163,7 +165,15 @@ nonisolated struct FirestoreClient: RemoteStore {
                 Logger(subsystem: "FitLog", category: "Sync").error("The account's setup answers could not be read")
             }
         }
-        return RemoteProfile(plan: plan, setup: setup, updatedAt: updatedAt)
+        var training: TrainingPlan?
+        if let text = (fields["trainingJson"] as? [String: Any])?["stringValue"] as? String {
+            training = try? JSONDecoder().decode(TrainingPlan.self, from: Data(text.utf8))
+            if training == nil {
+                // Never the content: it holds the person's answers.
+                Logger(subsystem: "FitLog", category: "Sync").error("The account's training could not be read")
+            }
+        }
+        return RemoteProfile(plan: plan, setup: setup, training: training, updatedAt: updatedAt)
     }
 
     func saveProfile(_ p: RemoteProfile) async throws {
@@ -176,6 +186,9 @@ nonisolated struct FirestoreClient: RemoteStore {
         ]
         if let setup = p.setup, let data = try? JSONEncoder().encode(setup) {
             fields["setupJson"] = ["stringValue": String(decoding: data, as: UTF8.self)]
+        }
+        if let training = p.training, let data = try? JSONEncoder().encode(training) {
+            fields["trainingJson"] = ["stringValue": String(decoding: data, as: UTF8.self)]
         }
         let write: [String: Any] = ["update": ["name": userName, "fields": fields] as [String: Any]]
         _ = try await post(":commit", ["writes": [write]])

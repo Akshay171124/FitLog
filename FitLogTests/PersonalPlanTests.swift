@@ -9,14 +9,14 @@ struct PersonalPlanTests {
     }
 
     @Test func phasesForABeginnerWithDeloadsEvery13Weeks() {
-        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29)).phases
+        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29), training: nil).phases
         let expected: [Int: Phase] = [1: .learn, 2: .learn, 3: .build, 12: .build, 13: .deload,
                                       14: .push, 25: .push, 26: .deload, 27: .push, 29: .push]
         for (w, p) in expected { #expect(r.phase(w) == p, "week \(w)") }
     }
 
     @Test func experiencedSkipsLearn() {
-        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, experience: .experienced)).phases
+        let r = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, experience: .experienced), training: nil).phases
         #expect(r.phase(1) == .build)
         #expect(r.phase(2) == .build)
     }
@@ -47,7 +47,7 @@ struct PersonalPlanTests {
     @Test func legacyAndPersonalPlanValues() {
         let legacy = PersonalPlan.legacy(.placeholders)
         #expect(legacy.isLegacy && legacy.weeks == 26 && legacy.trendBand == 0.35...0.5)
-        let personal = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, pace: 0.5))
+        let personal = PersonalPlan(numbers: .placeholders, setup: setup(weeks: 29, pace: 0.5), training: nil)
         #expect(!personal.isLegacy && personal.weeks == 29)
         #expect(abs(personal.trendBand.lowerBound - 0.4) < 1e-9 && abs(personal.trendBand.upperBound - 0.6) < 1e-9)
         #expect(PersonalPlan.signedOut == .legacy(.placeholders))
@@ -61,6 +61,67 @@ struct PersonalPlanTests {
         #expect(plan.week("2027-01-10") == 1)
         #expect(plan.week("2027-01-11") == 2)
         #expect(plan.week("2027-01-03") == 0)
+    }
+
+    @Test func legacyPlanResolvesTheOwnerLikeTraining() {
+        #expect(People.legacy().training == nil)
+        #expect(People.legacy().trainingPlan == TrainingBuilder.build(.legacy))
+    }
+
+    @Test func makePlanBuildsTheTrainingFromTheAnswers() {
+        #expect(People.planA().training == TrainingBuilder.build(People.training(days: 4)))
+        #expect(People.planB().trainingPlan.week.filter { TrainingTemplates.kind($0) == .lift }.count == 2)
+    }
+
+    @Test func aPlanWithoutStoredTrainingBuildsItFromTheAnswers() {
+        var p = People.planB()
+        p.training = nil
+        #expect(p.trainingPlan == TrainingBuilder.build(p.setup!.answers.training))
+    }
+
+    @Test func unusableStoredTrainingRebuilds() {
+        var p = People.planA()
+        p.training = TrainingPlan(version: 1, answers: .legacy, week: ["lowerA"], sessions: [])
+        #expect(p.trainingPlan == TrainingBuilder.build(p.trainingAnswers))
+    }
+
+    @Test func plannedSessionFollowsTheWeek() {
+        #expect(People.legacy().plannedSession("2027-01-04") == "lowerA")   // a Monday
+        #expect(People.legacy().plannedSession("2027-01-06") == "walk")     // Wednesday
+        #expect(People.legacy().plannedSession("2027-01-10") == "rest")     // Sunday
+        #expect(People.planB().plannedSession("2027-01-04") == "fullA")
+    }
+
+    @Test func mondayIndexRunsMondayToSunday() {
+        let days = (0..<7).map { DayKit.mondayIndex(DayKit.add("2027-01-04", days: $0)) }   // from a Monday
+        #expect(days == [0, 1, 2, 3, 4, 5, 6])
+        #expect(DayKit.mondayIndex("2027-01-11") == 0)
+    }
+
+    @Test func phasesLearnFromTheTrainingAnswers() {
+        var exp = TrainingAnswers.legacy
+        exp.experience = .experienced
+        let legacy = People.legacy().withTraining(exp)
+        #expect(legacy.isLegacy)
+        #expect(legacy.phases.phase(1) == .build)
+        #expect(legacy.phases.isDeload(13) && !legacy.phases.isDeload(26))
+        #expect(People.legacy().phases.phase(1) == .learn)
+    }
+
+    @Test func withNumbersKeepsSetupAndTraining() {
+        let p = People.planA().withTraining(People.training(days: 3))
+        var n = p.numbers
+        n.kcal -= 100
+        let q = p.withNumbers(n)
+        #expect(q.numbers.kcal == p.numbers.kcal - 100 && q.setup == p.setup && q.training == p.training)
+    }
+
+    @Test func withTrainingRebuildsTrainingOnly() {
+        let p = People.planA()
+        let q = p.withTraining(People.training(days: 2))
+        #expect(q.numbers == p.numbers && q.setup?.timeline == p.setup?.timeline)
+        #expect(q.setup?.answers.training == People.training(days: 2))
+        #expect(q.training == TrainingBuilder.build(People.training(days: 2)))
     }
 
     @Test func setupRoundTripsThroughJSON() throws {
