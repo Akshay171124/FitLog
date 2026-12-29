@@ -1,0 +1,670 @@
+{
+ "profile": {
+  "id": "p6",
+  "sex": "female",
+  "age": 46,
+  "height": 157,
+  "weight": 84,
+  "goal": 70,
+  "activity": 1.2,
+  "meals": 3,
+  "diet": "halal (no pork, no alcohol)",
+  "cuisine": "Middle Eastern",
+  "allergies": "none",
+  "dislikes": "mushrooms, eggplant",
+  "budget": "moderate",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 1716,
+  "kcal": 1290,
+  "protein": 126,
+  "fat": 36,
+  "carbs": 116,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 387,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 451,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 451,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 424.7,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 5976,
+  "totalTokenCount": 12896,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "thoughtsTokenCount": 6566,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.6-flash",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Middle Eastern Egg White & Feta Scramble with Pita",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Egg whites",
+        "grams": 250,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 130,
+        "protein": 27.25,
+        "carbs": 1.83,
+        "fat": 0.43
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 88.5,
+        "protein": 15.3,
+        "carbs": 5.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Whole Wheat Pita Bread",
+        "grams": 45,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 116.1,
+        "protein": 4.41,
+        "carbs": 23.4,
+        "fat": 0.77
+       },
+       {
+        "name": "Fresh Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.65,
+        "carbs": 3.63,
+        "fat": 0.11
+       },
+       {
+        "name": "Extra Virgin Olive Oil",
+        "grams": 3,
+        "usda_description": "Oil, olive",
+        "kcal": 26.5,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 3
+       }
+      ],
+      "steps": [
+       "Whisk egg whites with cumin, salt, and black pepper.",
+       "Heat olive oil in a non-stick skillet over medium heat.",
+       "Pour in egg whites and scramble gently until fully set.",
+       "Dice cucumber and tomato, mixing with nonfat Greek yogurt as a side labneh-style dip.",
+       "Serve scrambled egg whites warm with toasted whole wheat pita and fresh salad dip."
+      ],
+      "kcal": 394.1,
+      "protein": 48.51,
+      "carbs": 38.16,
+      "fat": 5.11
+     },
+     {
+      "name": "Chicken Breast Shakshuka with Whole Wheat Pita",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Raw Chicken Breast",
+        "grams": 120,
+        "usda_description": "Chicken, broilers or fryers, breast, meat only, raw",
+        "kcal": 144,
+        "protein": 27,
+        "carbs": 0,
+        "fat": 3.12
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 71.5,
+        "protein": 6.3,
+        "carbs": 0.35,
+        "fat": 4.75
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.73,
+        "fat": 0.17
+       },
+       {
+        "name": "Canned Tomato Sauce",
+        "grams": 150,
+        "usda_description": "Tomato sauce, canned, plain",
+        "kcal": 36,
+        "protein": 1.92,
+        "carbs": 8.3,
+        "fat": 0.33
+       },
+       {
+        "name": "Whole Wheat Pita Bread",
+        "grams": 35,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 90.3,
+        "protein": 3.43,
+        "carbs": 18.2,
+        "fat": 0.6
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 1,
+        "usda_description": "Oil, olive",
+        "kcal": 8.8,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 1
+       }
+      ],
+      "steps": [
+       "Dice chicken breast finely and saute in olive oil over medium heat until browned.",
+       "Pour tomato sauce into skillet with paprika, cumin, and garlic powder; bring to a simmer.",
+       "Make small wells in sauce and add whole egg plus egg whites.",
+       "Cover pan and simmer on low heat for 5-7 minutes until egg whites are set.",
+       "Serve hot directly from pan with warm whole wheat pita bread."
+      ],
+      "kcal": 402.6,
+      "protein": 49.55,
+      "carbs": 27.58,
+      "fat": 9.97
+     },
+     {
+      "name": "High-Protein Spiced Ful Medames Bowl",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Canned Fava Beans",
+        "grams": 150,
+        "usda_description": "Broadbeans (fava beans), mature seeds, canned",
+        "kcal": 109.5,
+        "protein": 7.5,
+        "carbs": 19.5,
+        "fat": 0.6
+       },
+       {
+        "name": "Low-Fat Cottage Cheese",
+        "grams": 200,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 144,
+        "protein": 24.8,
+        "carbs": 5.4,
+        "fat": 2.0
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.73,
+        "fat": 0.17
+       },
+       {
+        "name": "Whole Wheat Pita Bread",
+        "grams": 30,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 77.4,
+        "protein": 2.94,
+        "carbs": 15.6,
+        "fat": 0.51
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 1,
+        "usda_description": "Oil, olive",
+        "kcal": 8.8,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Warm fava beans in a small pot with cumin, lemon juice, and a splash of water, then gently mash.",
+       "Scramble egg whites in a non-stick skillet using olive oil.",
+       "Blend cottage cheese with a pinch of garlic powder and salt until smooth.",
+       "Layer warm mashed fava beans, scrambled egg whites, and whipped cottage cheese in a bowl.",
+       "Serve warm with toasted whole wheat pita bread."
+      ],
+      "kcal": 391.7,
+      "protein": 46.14,
+      "carbs": 41.23,
+      "fat": 4.28
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Grilled Chicken Shish Tawook with Rice & Salad",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Raw Chicken Breast",
+        "grams": 220,
+        "usda_description": "Chicken, broilers or fryers, breast, meat only, raw",
+        "kcal": 264,
+        "protein": 49.5,
+        "carbs": 0,
+        "fat": 5.72
+       },
+       {
+        "name": "Raw Long Grain White Rice",
+        "grams": 35,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 127.75,
+        "protein": 2.5,
+        "carbs": 27.98,
+        "fat": 0.23
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.65,
+        "carbs": 3.63,
+        "fat": 0.11
+       },
+       {
+        "name": "Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 3,
+        "usda_description": "Oil, olive",
+        "kcal": 26.5,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 3.0
+       },
+       {
+        "name": "Lemon Juice",
+        "grams": 15,
+        "usda_description": "Lemon juice, raw",
+        "kcal": 3.3,
+        "protein": 0.05,
+        "carbs": 1.03,
+        "fat": 0.04
+       }
+      ],
+      "steps": [
+       "Cut chicken breast into cubes and marinate with garlic, lemon juice, sumac, and spices.",
+       "Rinse rice and simmer in 70ml water until cooked through.",
+       "Thread chicken cubes onto skewers and grill or pan-sear with olive oil over medium-high heat.",
+       "Chop cucumber and tomatoes, tossing with remaining lemon juice, salt, and dried mint.",
+       "Serve grilled chicken over steaming rice with fresh side salad."
+      ],
+      "kcal": 454.55,
+      "protein": 53.6,
+      "carbs": 36.54,
+      "fat": 9.3
+     },
+     {
+      "name": "Lean Beef Kofta with Bulgur & Mint Tzatziki",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Lean Ground Beef 95/5",
+        "grams": 180,
+        "usda_description": "Beef, ground, 95% lean meat / 5% fat, raw",
+        "kcal": 246.6,
+        "protein": 38.52,
+        "carbs": 0,
+        "fat": 9.0
+       },
+       {
+        "name": "Dry Bulgur",
+        "grams": 40,
+        "usda_description": "Bulgur, dry",
+        "kcal": 136.8,
+        "protein": 4.92,
+        "carbs": 30.35,
+        "fat": 0.53
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59,
+        "protein": 10.2,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Cucumber",
+        "grams": 50,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 7.5,
+        "protein": 0.33,
+        "carbs": 1.82,
+        "fat": 0.06
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 1,
+        "usda_description": "Oil, olive",
+        "kcal": 8.8,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Mix ground beef with parsley, cumin, coriander, salt, and onion powder; form into kofta patties.",
+       "Soak dry bulgur in boiling water for 15 minutes, then drain excess water.",
+       "Grate cucumber and stir into nonfat Greek yogurt with salt and dry mint to make tzatziki.",
+       "Pan-grill beef kofta in olive oil over medium-high heat until fully cooked.",
+       "Serve kofta over warm bulgur alongside cucumber tzatziki."
+      ],
+      "kcal": 458.7,
+      "protein": 53.97,
+      "carbs": 35.77,
+      "fat": 10.99
+     },
+     {
+      "name": "Turkey Breast Shawarma Bowl with Couscous",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Raw Turkey Breast Meat",
+        "grams": 220,
+        "usda_description": "Turkey, young hen, breast, meat only, raw",
+        "kcal": 250.8,
+        "protein": 52.14,
+        "carbs": 0,
+        "fat": 1.54
+       },
+       {
+        "name": "Dry Couscous",
+        "grams": 40,
+        "usda_description": "Couscous, dry",
+        "kcal": 150.4,
+        "protein": 5.12,
+        "carbs": 30.96,
+        "fat": 0.26
+       },
+       {
+        "name": "Red Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.55,
+        "carbs": 4.67,
+        "fat": 0.05
+       },
+       {
+        "name": "Tomatoes",
+        "grams": 80,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 14.4,
+        "protein": 0.72,
+        "carbs": 3.12,
+        "fat": 0.16
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 2,
+        "usda_description": "Oil, olive",
+        "kcal": 17.7,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Thinly slice turkey breast and toss with shawarma spices (allspice, cumin, turmeric, garlic).",
+       "Pour boiling water over dry couscous, cover, and let fluff after 5 minutes.",
+       "Heat olive oil in a skillet and saut\u00e9 turkey slices with onions until cooked through.",
+       "Dice tomatoes and mix with extra shawarma seasoning.",
+       "Assemble bowl with fluffy couscous, warm turkey shawarma, onions, and fresh tomato."
+      ],
+      "kcal": 453.3,
+      "protein": 58.53,
+      "carbs": 38.75,
+      "fat": 4.01
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Baked Cod Sayadieh with Spiced Rice",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Raw Atlantic Cod Fillet",
+        "grams": 250,
+        "usda_description": "Fish, cod, Atlantic, raw",
+        "kcal": 205,
+        "protein": 44.5,
+        "carbs": 0,
+        "fat": 1.7
+       },
+       {
+        "name": "Raw Long Grain White Rice",
+        "grams": 45,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 164.25,
+        "protein": 3.21,
+        "carbs": 35.98,
+        "fat": 0.3
+       },
+       {
+        "name": "Yellow Onion",
+        "grams": 60,
+        "usda_description": "Onions, raw",
+        "kcal": 24,
+        "protein": 0.66,
+        "carbs": 5.6,
+        "fat": 0.06
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive",
+        "kcal": 44.2,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5.0
+       },
+       {
+        "name": "Lemon Juice",
+        "grams": 15,
+        "usda_description": "Lemon juice, raw",
+        "kcal": 3.3,
+        "protein": 0.05,
+        "carbs": 1.03,
+        "fat": 0.04
+       }
+      ],
+      "steps": [
+       "Caramelize sliced onions in 3g olive oil until deep golden brown.",
+       "Add spices (cumin, coriander, cinnamon) and rice to onions, cover with water, and simmer.",
+       "Season cod fillet with lemon juice, salt, and cumin, brush with remaining olive oil.",
+       "Bake cod in preheated oven at 200\u00b0C (400\u00b0F) for 12-15 minutes until flaky.",
+       "Plate spiced Sayadieh rice topped with baked cod fillet."
+      ],
+      "kcal": 440.75,
+      "protein": 48.42,
+      "carbs": 42.61,
+      "fat": 7.1
+     },
+     {
+      "name": "Syrian Chicken & Red Lentil Soup with Pita",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Raw Chicken Breast",
+        "grams": 180,
+        "usda_description": "Chicken, broilers or fryers, breast, meat only, raw",
+        "kcal": 216,
+        "protein": 40.5,
+        "carbs": 0,
+        "fat": 4.68
+       },
+       {
+        "name": "Dry Red Lentils",
+        "grams": 35,
+        "usda_description": "Lentils, pink or red, raw",
+        "kcal": 125.3,
+        "protein": 8.37,
+        "carbs": 22.19,
+        "fat": 0.76
+       },
+       {
+        "name": "Whole Wheat Pita Bread",
+        "grams": 30,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 77.4,
+        "protein": 2.94,
+        "carbs": 15.6,
+        "fat": 0.51
+       },
+       {
+        "name": "Carrots",
+        "grams": 50,
+        "usda_description": "Carrots, raw",
+        "kcal": 20.5,
+        "protein": 0.47,
+        "carbs": 4.8,
+        "fat": 0.12
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 2,
+        "usda_description": "Oil, olive",
+        "kcal": 17.7,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Dice chicken breast and saut\u00e9 in olive oil in a soup pot.",
+       "Add diced carrots, red lentils, cumin, salt, and broth/water to pot.",
+       "Simmer for 15-20 minutes until lentils break down and chicken is fully cooked.",
+       "Blend half the soup for a creamy texture, then mix back together.",
+       "Serve hot soup with toasted whole wheat pita bread."
+      ],
+      "kcal": 456.9,
+      "protein": 52.28,
+      "carbs": 42.59,
+      "fat": 8.07
+     },
+     {
+      "name": "Deconstructed Kibbeh Bowl with Mint Yogurt",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Lean Ground Beef 95/5",
+        "grams": 150,
+        "usda_description": "Beef, ground, 95% lean meat / 5% fat, raw",
+        "kcal": 205.5,
+        "protein": 32.1,
+        "carbs": 0,
+        "fat": 7.5
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 88.5,
+        "protein": 15.3,
+        "carbs": 5.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Dry Bulgur",
+        "grams": 35,
+        "usda_description": "Bulgur, dry",
+        "kcal": 119.7,
+        "protein": 4.3,
+        "carbs": 26.55,
+        "fat": 0.47
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.65,
+        "carbs": 3.63,
+        "fat": 0.11
+       },
+       {
+        "name": "Fresh Spearmint",
+        "grams": 5,
+        "usda_description": "Spearmint, fresh",
+        "kcal": 2.2,
+        "protein": 0.16,
+        "carbs": 0.42,
+        "fat": 0.05
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 2,
+        "usda_description": "Oil, olive",
+        "kcal": 17.7,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Soak bulgur wheat in hot water for 15 minutes, then fluff with a fork.",
+       "Brown lean ground beef in skillet with olive oil, seven-spice mix, and salt.",
+       "Dice cucumber and chop fresh mint leaves finely.",
+       "Combine Greek yogurt, diced cucumber, and spearmint in a bowl.",
+       "Layer soaked bulgur, spiced cooked beef, and cucumber mint yogurt in a serving bowl."
+      ],
+      "kcal": 448.6,
+      "protein": 52.51,
+      "carbs": 36.0,
+      "fat": 10.73
+     }
+    ]
+   }
+  ]
+ }
+}

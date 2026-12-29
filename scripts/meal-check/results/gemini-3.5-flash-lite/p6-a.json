@@ -1,0 +1,507 @@
+{
+ "profile": {
+  "id": "p6",
+  "sex": "female",
+  "age": 46,
+  "height": 157,
+  "weight": 84,
+  "goal": 70,
+  "activity": 1.2,
+  "meals": 3,
+  "diet": "halal (no pork, no alcohol)",
+  "cuisine": "Middle Eastern",
+  "allergies": "none",
+  "dislikes": "mushrooms, eggplant",
+  "budget": "moderate",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 1716,
+  "kcal": 1290,
+  "protein": 126,
+  "fat": 36,
+  "carbs": 116,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 387,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 451,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 451,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 8.3,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 4217,
+  "totalTokenCount": 4571,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.5-flash-lite",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Shakshuka with Egg Whites and Lean Beef",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Lean Ground Beef (96/4)",
+        "grams": 80,
+        "usda_description": "Beef, grass-fed, ground, raw",
+        "kcal": 137,
+        "protein": 17.6,
+        "carbs": 0.0,
+        "fat": 7.0
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 200,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 104,
+        "protein": 21.8,
+        "carbs": 1.5,
+        "fat": 0.4
+       },
+       {
+        "name": "Canned Crushed Tomatoes",
+        "grams": 150,
+        "usda_description": "Tomatoes, canned, red, ripe, crushed",
+        "kcal": 36,
+        "protein": 1.8,
+        "carbs": 7.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Pita Bread, Whole Wheat",
+        "grams": 50,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 138,
+        "protein": 5.0,
+        "carbs": 26.6,
+        "fat": 1.2
+       }
+      ],
+      "steps": [
+       "Brown the ground beef in a skillet over medium-high heat until fully cooked.",
+       "Pour in the crushed tomatoes and let simmer for 5 minutes with spices.",
+       "Stir in the liquid egg whites gently to create a protein-rich scramble texture.",
+       "Serve hot alongside the whole wheat pita bread."
+      ],
+      "kcal": 415,
+      "protein": 46.2,
+      "carbs": 35.6,
+      "fat": 8.9
+     },
+     {
+      "name": "Labneh and Turkey Bacon Breakfast Bowl",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Strained Yogurt (Labneh Style)",
+        "grams": 200,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 118,
+        "protein": 20.4,
+        "carbs": 7.6,
+        "fat": 0.8
+       },
+       {
+        "name": "Halal Turkey Bacon",
+        "grams": 60,
+        "usda_description": "Turkey bacon, cooked",
+        "kcal": 191,
+        "protein": 14.7,
+        "carbs": 1.2,
+        "fat": 14.1
+       },
+       {
+        "name": "Whole Wheat Flatbread",
+        "grams": 45,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 124,
+        "protein": 4.5,
+        "carbs": 23.9,
+        "fat": 1.1
+       }
+      ],
+      "steps": [
+       "Cook the turkey bacon in a skillet until crispy, then chop.",
+       "Place the nonfat Greek yogurt (Labneh style) in a bowl.",
+       "Top the yogurt with the crispy turkey bacon pieces.",
+       "Serve with whole wheat flatbread on the side."
+      ],
+      "kcal": 433,
+      "protein": 39.6,
+      "carbs": 32.7,
+      "fat": 16.0
+     },
+     {
+      "name": "Middle Eastern Egg and Cottage Cheese Scramble",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Whole Eggs",
+        "grams": 100,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.4,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Low-Fat Cottage Cheese",
+        "grams": 120,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 99,
+        "protein": 14.5,
+        "carbs": 4.3,
+        "fat": 2.4
+       },
+       {
+        "name": "Whole Wheat Pita",
+        "grams": 40,
+        "usda_description": "Bread, pita, whole-wheat",
+        "kcal": 110,
+        "protein": 4.0,
+        "carbs": 21.3,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Whisk whole eggs and egg whites together in a bowl.",
+       "Pour into a non-stick pan over medium heat and fold gently.",
+       "Stir in the low-fat cottage cheese during the final minute of cooking.",
+       "Serve warm with whole wheat pita."
+      ],
+      "kcal": 430,
+      "protein": 47.5,
+      "carbs": 27.4,
+      "fat": 13.2
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Chicken Shish Tawook with Bulgur",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Chicken Breast, Raw",
+        "grams": 140,
+        "usda_description": "Chicken, breast, meat only, raw",
+        "kcal": 231,
+        "protein": 43.4,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Bulgur, Dry",
+        "grams": 50,
+        "usda_description": "Bulgur, dry",
+        "kcal": 172,
+        "protein": 6.5,
+        "carbs": 38.3,
+        "fat": 0.7
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Cut chicken breast into cubes, marinate with lemon, garlic, and spices.",
+       "Cook bulgur in boiling water until tender.",
+       "Pan-sear the marinated chicken in olive oil until fully cooked and charred.",
+       "Serve the chicken shish tawook over a bed of warm bulgur."
+      ],
+      "kcal": 447,
+      "protein": 49.9,
+      "carbs": 38.3,
+      "fat": 10.7
+     },
+     {
+      "name": "Lean Kefta Beef Wrap with Salad",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Lean Ground Beef (96/4)",
+        "grams": 120,
+        "usda_description": "Beef, grass-fed, ground, raw",
+        "kcal": 205,
+        "protein": 26.4,
+        "carbs": 0.0,
+        "fat": 10.4
+       },
+       {
+        "name": "Plain Nonfat Greek Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59,
+        "protein": 10.2,
+        "carbs": 3.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Whole Wheat Lavash Bread",
+        "grams": 50,
+        "usda_description": "Bread, flatbread, whole wheat",
+        "kcal": 139,
+        "protein": 6.0,
+        "carbs": 24.0,
+        "fat": 2.0
+       },
+       {
+        "name": "Cucumber, Raw",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Mix lean ground beef with parsley, onions, and Middle Eastern spices, then shape into skewers.",
+       "Grill or pan-cook the kefta skewers until cooked through.",
+       "Mix nonfat Greek yogurt with diced cucumber for a quick tzatziki sauce.",
+       "Wrap the kefta and sauce inside the whole wheat lavash bread."
+      ],
+      "kcal": 418,
+      "protein": 43.3,
+      "carbs": 31.4,
+      "fat": 12.9
+     },
+     {
+      "name": "Middle Eastern Lentil and Chicken Soup Bowl",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Chicken Breast, Raw",
+        "grams": 120,
+        "usda_description": "Chicken, breast, meat only, raw",
+        "kcal": 198,
+        "protein": 37.2,
+        "carbs": 0.0,
+        "fat": 4.3
+       },
+       {
+        "name": "Red Lentils, Dry",
+        "grams": 50,
+        "usda_description": "Lentils, red, dry",
+        "kcal": 176,
+        "protein": 12.3,
+        "carbs": 30.1,
+        "fat": 1.1
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Onions, Raw",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Saut\u00e9 chopped onions in olive oil in a pot until translucent.",
+       "Add dry red lentils, water, cumin, and salt, then simmer until soft.",
+       "Poach the chicken breast separately, shred it, and add to the soup.",
+       "Blend slightly for a hearty texture and serve hot."
+      ],
+      "kcal": 438,
+      "protein": 50.1,
+      "carbs": 34.7,
+      "fat": 10.5
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Baked White Fish with Spiced Couscous",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Tilapia Fillet, Raw",
+        "grams": 200,
+        "usda_description": "Fish, tilapia, raw",
+        "kcal": 192,
+        "protein": 40.2,
+        "carbs": 0.0,
+        "fat": 3.4
+       },
+       {
+        "name": "Couscous, Dry",
+        "grams": 50,
+        "usda_description": "Couscous, dry",
+        "kcal": 184,
+        "protein": 6.4,
+        "carbs": 36.8,
+        "fat": 0.1
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Rub tilapia fillets with Middle Eastern spices and olive oil, then bake at 200C for 15 minutes.",
+       "Prepare dry couscous by pouring boiling water over it and covering for 5 minutes.",
+       "Fluff the couscous with a fork and season with herbs.",
+       "Serve the baked fish over the spiced couscous."
+      ],
+      "kcal": 420,
+      "protein": 46.6,
+      "carbs": 36.8,
+      "fat": 8.5
+     },
+     {
+      "name": "Grilled Shrimp and Chickpea Salad",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Shrimp, Raw",
+        "grams": 200,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 198,
+        "protein": 47.5,
+        "carbs": 0.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Canned Chickpeas",
+        "grams": 100,
+        "usda_description": "Chickpeas, mature seeds, canned",
+        "kcal": 139,
+        "protein": 7.4,
+        "carbs": 23.3,
+        "fat": 2.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 6,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       },
+       {
+        "name": "Tomatoes, Raw",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Season shrimp with garlic, cumin, and lemon juice.",
+       "Cook the shrimp in a skillet with olive oil for 3 minutes per side.",
+       "Toss the canned chickpeas, diced tomatoes, and cooked shrimp together.",
+       "Serve fresh in a bowl."
+      ],
+      "kcal": 408,
+      "protein": 55.8,
+      "carbs": 27.6,
+      "fat": 9.0
+     },
+     {
+      "name": "Ground Turkey and Rice Stuffed Zucchini Alternative (Bowls)",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Lean Ground Turkey, Raw",
+        "grams": 150,
+        "usda_description": "Turkey, ground, raw",
+        "kcal": 219,
+        "protein": 29.3,
+        "carbs": 0.0,
+        "fat": 10.8
+       },
+       {
+        "name": "White Rice, Dry",
+        "grams": 40,
+        "usda_description": "Rice, white, medium-grain, raw",
+        "kcal": 144,
+        "protein": 2.8,
+        "carbs": 31.7,
+        "fat": 0.3
+       },
+       {
+        "name": "Tomato Paste",
+        "grams": 30,
+        "usda_description": "Tomato paste, canned, without salt added",
+        "kcal": 24,
+        "protein": 1.3,
+        "carbs": 5.7,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Cook the dry white rice in water until fluffy.",
+       "Brown the ground turkey in a skillet with Middle Eastern spices.",
+       "Stir in the tomato paste and a splash of water to form a sauce.",
+       "Combine the seasoned turkey and cooked rice together in a bowl and serve."
+      ],
+      "kcal": 387,
+      "protein": 33.4,
+      "carbs": 37.4,
+      "fat": 11.2
+     }
+    ]
+   }
+  ]
+ }
+}

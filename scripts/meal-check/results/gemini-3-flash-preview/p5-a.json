@@ -1,0 +1,625 @@
+{
+ "profile": {
+  "id": "p5",
+  "sex": "male",
+  "age": 21,
+  "height": 177,
+  "weight": 76,
+  "goal": 70,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, eggs are fine",
+  "cuisine": "South Indian",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal (student)",
+  "cook_minutes": "15"
+ },
+ "targets": {
+  "maintenance": 2429,
+  "kcal": 1930,
+  "protein": 126,
+  "fat": 54,
+  "carbs": 235,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 579,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 676,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 676,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 36.1,
+ "usage": {
+  "promptTokenCount": 353,
+  "candidatesTokenCount": 3295,
+  "totalTokenCount": 9001,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 353
+   }
+  ],
+  "thoughtsTokenCount": 5353,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Spicy Egg Bhurji with Whole Wheat Toast",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Large Eggs",
+        "grams": 150,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 215,
+        "protein": 18.9,
+        "carbs": 1.1,
+        "fat": 14.3
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.7,
+        "fat": 0.2
+       },
+       {
+        "name": "Whole Wheat Bread",
+        "grams": 90,
+        "usda_description": "Bread, whole-wheat, commercially prepared",
+        "kcal": 222,
+        "protein": 10.8,
+        "carbs": 37.8,
+        "fat": 3.1
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       },
+       {
+        "name": "Onions and Tomatoes",
+        "grams": 100,
+        "usda_description": "Onions, raw",
+        "kcal": 40,
+        "protein": 1.1,
+        "carbs": 9.3,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Saut\u00e9 chopped onions and tomatoes in oil until soft.",
+       "Whisk whole eggs and egg whites together with salt and turmeric.",
+       "Pour eggs into the pan and scramble over medium heat until cooked.",
+       "Toast the whole wheat bread until crisp and serve with the bhurji."
+      ],
+      "kcal": 573,
+      "protein": 41.7,
+      "carbs": 48.9,
+      "fat": 22.2
+     },
+     {
+      "name": "Moong Dal Chilla with Paneer Filling",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Split Mung Beans",
+        "grams": 80,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 278,
+        "protein": 19.1,
+        "carbs": 50.1,
+        "fat": 0.9
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 180,
+        "protein": 18.0,
+        "carbs": 2.0,
+        "fat": 11.0
+       },
+       {
+        "name": "Low Fat Plain Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, lowfat",
+        "kcal": 63,
+        "protein": 9.0,
+        "carbs": 3.5,
+        "fat": 1.8
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       },
+       {
+        "name": "Green Chilies and Ginger",
+        "grams": 20,
+        "usda_description": "Peppers, hot chili, green, raw",
+        "kcal": 20,
+        "protein": 0.4,
+        "carbs": 4.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Grind soaked moong dal with ginger and chilies into a smooth batter.",
+       "Heat a non-stick tawa and grease with oil.",
+       "Spread batter into a thin circle and cook until golden.",
+       "Stuff with crumbled paneer and serve with yogurt on the side."
+      ],
+      "kcal": 585,
+      "protein": 46.5,
+      "carbs": 60.2,
+      "fat": 18.3
+     },
+     {
+      "name": "High-Protein Soy and Egg White Poha",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Rice Flakes (Poha)",
+        "grams": 80,
+        "usda_description": "Rice, white, long-grain, raw",
+        "kcal": 280,
+        "protein": 5.0,
+        "carbs": 62.0,
+        "fat": 1.0
+       },
+       {
+        "name": "Soy Chunks",
+        "grams": 40,
+        "usda_description": "Soy flour, textured, low-fat",
+        "kcal": 136,
+        "protein": 20.8,
+        "carbs": 12.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 120,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 65,
+        "protein": 13.1,
+        "carbs": 0.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Raw Peanuts",
+        "grams": 10,
+        "usda_description": "Peanuts, all types, raw",
+        "kcal": 57,
+        "protein": 2.6,
+        "carbs": 1.6,
+        "fat": 4.9
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       }
+      ],
+      "steps": [
+       "Soak soy chunks in hot water for 5 mins, squeeze dry, and mince.",
+       "Wash poha and set aside; saut\u00e9 peanuts and soy chunks in oil.",
+       "Add egg whites to the pan and scramble until firm.",
+       "Mix in poha, salt, and turmeric, and cook for 2 minutes on low heat."
+      ],
+      "kcal": 582,
+      "protein": 41.5,
+      "carbs": 77.2,
+      "fat": 11.0
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Toor Dal and Egg Curry with Brown Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Brown Rice",
+        "grams": 60,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 217,
+        "protein": 4.5,
+        "carbs": 46.0,
+        "fat": 1.7
+       },
+       {
+        "name": "Split Pigeon Peas (Toor Dal)",
+        "grams": 50,
+        "usda_description": "Pigeon peas (red gram), mature seeds, raw",
+        "kcal": 171,
+        "protein": 10.8,
+        "carbs": 31.4,
+        "fat": 0.7
+       },
+       {
+        "name": "Large Eggs",
+        "grams": 100,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.3,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       },
+       {
+        "name": "Curry Vegetables",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw, year round",
+        "kcal": 20,
+        "protein": 0.5,
+        "carbs": 4.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Pressure cook dal and brown rice in separate containers for 10 minutes.",
+       "While cooking, scramble egg whites and boil whole eggs.",
+       "Tadka: Heat oil, add spices and tomatoes, then stir in the cooked dal.",
+       "Serve dal and eggs over the cooked brown rice."
+      ],
+      "kcal": 673,
+      "protein": 44.7,
+      "carbs": 83.8,
+      "fat": 16.8
+     },
+     {
+      "name": "Soy Chunk and Yogurt Curry with Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Soy Chunks",
+        "grams": 70,
+        "usda_description": "Soy flour, textured, low-fat",
+        "kcal": 238,
+        "protein": 36.4,
+        "carbs": 22.4,
+        "fat": 0.7
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 70,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 254,
+        "protein": 5.3,
+        "carbs": 53.7,
+        "fat": 2.0
+       },
+       {
+        "name": "Low Fat Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, lowfat",
+        "kcal": 95,
+        "protein": 7.5,
+        "carbs": 10.5,
+        "fat": 3.0
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 10,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       }
+      ],
+      "steps": [
+       "Boil soy chunks for 5 minutes and squeeze out excess water.",
+       "Pressure cook brown rice for 12 minutes.",
+       "Heat oil, add soy chunks and spices, then stir in whisked yogurt.",
+       "Simmer the curry for 5 minutes and serve hot with the rice."
+      ],
+      "kcal": 675,
+      "protein": 49.2,
+      "carbs": 86.6,
+      "fat": 15.7
+     },
+     {
+      "name": "Chickpea and Paneer Stir-fry with Curd Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Dry Chickpeas",
+        "grams": 60,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+        "kcal": 227,
+        "protein": 12.3,
+        "carbs": 36.4,
+        "fat": 3.6
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 180,
+        "protein": 18.0,
+        "carbs": 2.0,
+        "fat": 11.0
+       },
+       {
+        "name": "White Rice",
+        "grams": 40,
+        "usda_description": "Rice, white, long-grain, raw",
+        "kcal": 145,
+        "protein": 2.8,
+        "carbs": 31.9,
+        "fat": 0.3
+       },
+       {
+        "name": "Low Fat Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, lowfat",
+        "kcal": 95,
+        "protein": 7.5,
+        "carbs": 10.5,
+        "fat": 3.0
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       }
+      ],
+      "steps": [
+       "Pressure cook pre-soaked chickpeas and rice.",
+       "Saut\u00e9 paneer cubes and chickpeas in oil with South Indian spices.",
+       "Mash rice slightly and mix with yogurt and salt to make curd rice.",
+       "Serve the spicy stir-fry alongside the curd rice."
+      ],
+      "kcal": 691,
+      "protein": 40.6,
+      "carbs": 80.8,
+      "fat": 22.4
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Masoor Dal and Egg Scramble with Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Red Lentils (Masoor)",
+        "grams": 60,
+        "usda_description": "Lentils, raw",
+        "kcal": 211,
+        "protein": 14.8,
+        "carbs": 37.8,
+        "fat": 0.6
+       },
+       {
+        "name": "Large Eggs",
+        "grams": 100,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 120,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 65,
+        "protein": 13.1,
+        "carbs": 0.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 60,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 217,
+        "protein": 4.5,
+        "carbs": 46.0,
+        "fat": 1.7
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       }
+      ],
+      "steps": [
+       "Pressure cook lentils and rice together with turmeric and salt.",
+       "Whisk eggs and egg whites, and scramble in a pan with oil.",
+       "Mix the egg scramble into the cooked dal and rice mixture.",
+       "Garnish with fresh coriander and serve hot."
+      ],
+      "kcal": 680,
+      "protein": 45.0,
+      "carbs": 85.3,
+      "fat": 16.5
+     },
+     {
+      "name": "Matar Paneer with Whole Wheat Roti",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 75,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 255,
+        "protein": 9.8,
+        "carbs": 54.0,
+        "fat": 1.8
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 180,
+        "protein": 18.0,
+        "carbs": 2.0,
+        "fat": 11.0
+       },
+       {
+        "name": "Green Peas",
+        "grams": 80,
+        "usda_description": "Peas, green, raw",
+        "kcal": 65,
+        "protein": 4.3,
+        "carbs": 11.6,
+        "fat": 0.3
+       },
+       {
+        "name": "Low Fat Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, lowfat",
+        "kcal": 95,
+        "protein": 7.5,
+        "carbs": 10.5,
+        "fat": 3.0
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 7,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 62,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.3
+       }
+      ],
+      "steps": [
+       "Knead flour with water, roll into thin rotis, and cook on a tawa.",
+       "Saut\u00e9 peas and paneer in oil with cumin and garam masala.",
+       "Add yogurt and a splash of water to form a thick curry sauce.",
+       "Simmer for 5 minutes and serve with the hot rotis."
+      ],
+      "kcal": 657,
+      "protein": 39.6,
+      "carbs": 78.1,
+      "fat": 22.4
+     },
+     {
+      "name": "South Indian Tofu and Peanut Scramble",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Extra Firm Tofu",
+        "grams": 250,
+        "usda_description": "Tofu, extra firm, prepared with nigari",
+        "kcal": 208,
+        "protein": 22.0,
+        "carbs": 5.0,
+        "fat": 12.0
+       },
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 81,
+        "protein": 16.5,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 60,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 217,
+        "protein": 4.5,
+        "carbs": 46.0,
+        "fat": 1.7
+       },
+       {
+        "name": "Raw Peanuts",
+        "grams": 20,
+        "usda_description": "Peanuts, all types, raw",
+        "kcal": 114,
+        "protein": 5.2,
+        "carbs": 3.2,
+        "fat": 9.8
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.5
+       }
+      ],
+      "steps": [
+       "Pressure cook the brown rice.",
+       "Crumble tofu and saut\u00e9 with peanuts in oil until lightly browned.",
+       "Pour in egg whites and scramble until fully cooked and integrated.",
+       "Season with curry leaves and mustard seeds, then serve over rice."
+      ],
+      "kcal": 664,
+      "protein": 48.2,
+      "carbs": 55.3,
+      "fat": 28.3
+     }
+    ]
+   }
+  ]
+ }
+}

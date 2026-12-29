@@ -1,0 +1,706 @@
+{
+ "profile": {
+  "id": "p5",
+  "sex": "male",
+  "age": 21,
+  "height": 177,
+  "weight": 76,
+  "goal": 70,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, eggs are fine",
+  "cuisine": "South Indian",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal (student)",
+  "cook_minutes": "15"
+ },
+ "targets": {
+  "maintenance": 2429,
+  "kcal": 1930,
+  "protein": 126,
+  "fat": 54,
+  "carbs": 235,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 579,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 676,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 676,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 128.7,
+ "usage": {
+  "promptTokenCount": 353,
+  "candidatesTokenCount": 6060,
+  "totalTokenCount": 13715,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 353
+   }
+  ],
+  "thoughtsTokenCount": 7302,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.6-flash",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "High-Protein Pesarattu with Egg White Podimas",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Moong dal (dry green gram)",
+        "grams": 90,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 312,
+        "protein": 21.6,
+        "carbs": 56.7,
+        "fat": 1.1
+       },
+       {
+        "name": "Egg whites",
+        "grams": 200,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 104,
+        "protein": 21.8,
+        "carbs": 1.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Whole egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Coconut oil",
+        "grams": 8,
+        "usda_description": "Oil, coconut",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       },
+       {
+        "name": "Tomato",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 9,
+        "protein": 0.4,
+        "carbs": 2,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Blend pre-soaked moong dal with green chillies, ginger, and salt into a smooth batter.",
+       "Heat a pan with 4g coconut oil, saut\u00e9 chopped onion and tomato, then scramble the whole egg and egg whites.",
+       "Heat a tawa with remaining oil, spread the pesarattu batter into thin crepes, and cook both sides.",
+       "Serve warm green gram crepes stuffed with the spicy egg podimas."
+      ],
+      "kcal": 587,
+      "protein": 50.7,
+      "carbs": 65.2,
+      "fat": 14.5
+     },
+     {
+      "name": "South Indian Soya Chunks & Egg Poha",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Soya chunks (dry)",
+        "grams": 35,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 121,
+        "protein": 18.2,
+        "carbs": 11.6,
+        "fat": 0.2
+       },
+       {
+        "name": "Flattened rice (Poha)",
+        "grams": 70,
+        "usda_description": "Rice flakes",
+        "kcal": 245,
+        "protein": 4.6,
+        "carbs": 53.9,
+        "fat": 1
+       },
+       {
+        "name": "Whole egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Egg whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.4,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Mustard oil",
+        "grams": 6,
+        "usda_description": "Oil, mustard",
+        "kcal": 53,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 6
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Boil soya chunks for 5 minutes, squeeze out excess water, and coarsely chop.",
+       "Rinse poha in water and drain completely.",
+       "Heat mustard oil in a skillet, splutter mustard seeds, saut\u00e9 onions, add soya chunks and scrambled eggs.",
+       "Toss in poha with turmeric, salt, and curry leaves; stir for 2 minutes and serve hot."
+      ],
+      "kcal": 589,
+      "protein": 46.1,
+      "carbs": 71.7,
+      "fat": 12.4
+     },
+     {
+      "name": "Besan Egg-White Cheela Stuffed with Low-Fat Paneer",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Chickpea flour (Besan)",
+        "grams": 75,
+        "usda_description": "Chickpea flour (besan)",
+        "kcal": 290,
+        "protein": 16.5,
+        "carbs": 43.5,
+        "fat": 5
+       },
+       {
+        "name": "Egg whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.4,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Low-fat Paneer",
+        "grams": 80,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 120,
+        "protein": 20,
+        "carbs": 2.4,
+        "fat": 4
+       },
+       {
+        "name": "Vegetable oil",
+        "grams": 7,
+        "usda_description": "Oil, vegetable, general",
+        "kcal": 62,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 7
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       },
+       {
+        "name": "Tomato",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 9,
+        "protein": 0.4,
+        "carbs": 2,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Whisk besan with egg whites, water, salt, carom seeds, and chopped onion/tomato into a smooth batter.",
+       "Crumble low-fat paneer with turmeric and green chillies for the filling.",
+       "Heat oil on a skillet, pour batter, cook pancakes on medium heat until golden brown.",
+       "Stuff pancake with paneer mixture, fold, and serve hot."
+      ],
+      "kcal": 579,
+      "protein": 53.9,
+      "carbs": 53.7,
+      "fat": 16.5
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "South Indian Egg & Soya Curry with Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "White Rice (raw)",
+        "grams": 80,
+        "usda_description": "Rice, white, long-grain, regular, raw",
+        "kcal": 286,
+        "protein": 5.7,
+        "carbs": 63.2,
+        "fat": 0.5
+       },
+       {
+        "name": "Soya Chunks (dry)",
+        "grams": 40,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 138,
+        "protein": 20.8,
+        "carbs": 13.2,
+        "fat": 0.2
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 100,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.7,
+        "fat": 0.2
+       },
+       {
+        "name": "Sunflower oil",
+        "grams": 6,
+        "usda_description": "Oil, sunflower",
+        "kcal": 53,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 6
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       },
+       {
+        "name": "Tomato",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 9,
+        "protein": 0.4,
+        "carbs": 2,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Cook white rice using a quick pot or microwave method.",
+       "Boil soya chunks and hard-boil whole eggs; whisk egg whites into curry gravy or boil together.",
+       "Saut\u00e9 onion, tomato, curry powder, and oil in a pan until fragrant.",
+       "Add soya chunks, eggs, water, simmer for 5 minutes, and serve hot over cooked rice."
+      ],
+      "kcal": 701,
+      "protein": 51,
+      "carbs": 84.5,
+      "fat": 16.6
+     },
+     {
+      "name": "High-Protein Toor Dal Sambar with Paneer & Brown Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Toor Dal (dry pigeon peas)",
+        "grams": 60,
+        "usda_description": "Pigeon peas, red gram, mature seeds, raw",
+        "kcal": 201,
+        "protein": 13,
+        "carbs": 37.6,
+        "fat": 0.9
+       },
+       {
+        "name": "Low-fat Paneer",
+        "grams": 120,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 180,
+        "protein": 30,
+        "carbs": 3.6,
+        "fat": 6
+       },
+       {
+        "name": "Brown Rice (raw)",
+        "grams": 70,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 253,
+        "protein": 5.5,
+        "carbs": 53.6,
+        "fat": 2
+       },
+       {
+        "name": "Coconut oil",
+        "grams": 5,
+        "usda_description": "Oil, coconut",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       },
+       {
+        "name": "Mixed Vegetables (Carrot, Eggplant)",
+        "grams": 100,
+        "usda_description": "Vegetables, mixed, raw",
+        "kcal": 30,
+        "protein": 1,
+        "carbs": 7,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Pressure-cook toor dal with mixed vegetables, sambar powder, and tamarind juice.",
+       "Quick-cook brown rice in a pressure cooker.",
+       "Temper coconut oil with mustard seeds, curry leaves, then stir cubed low-fat paneer into the warm sambar.",
+       "Serve hot protein-rich sambar over warm brown rice."
+      ],
+      "kcal": 708,
+      "protein": 49.5,
+      "carbs": 101.8,
+      "fat": 14.1
+     },
+     {
+      "name": "Chana Sundal Stir-fry with Scrambled Egg & Chapati",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Whole Wheat Flour (Atta)",
+        "grams": 70,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 238,
+        "protein": 9.6,
+        "carbs": 50.4,
+        "fat": 1.2
+       },
+       {
+        "name": "Chickpeas (dry)",
+        "grams": 50,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+        "kcal": 182,
+        "protein": 9.5,
+        "carbs": 30.5,
+        "fat": 3
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 200,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 104,
+        "protein": 21.8,
+        "carbs": 1.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Vegetable oil",
+        "grams": 8,
+        "usda_description": "Oil, vegetable, general",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Mix whole wheat flour with water, knead, roll into chapatis, and cook on tawa.",
+       "Pressure-cook pre-soaked chickpeas until tender.",
+       "Heat oil in skillet, add mustard seeds, curry leaves, onion, cooked chickpeas, and season with salt and chili.",
+       "Scramble egg whites and whole egg directly into the chickpea stir-fry until cooked, serve with chapatis."
+      ],
+      "kcal": 686,
+      "protein": 47.8,
+      "carbs": 87.4,
+      "fat": 17.5
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Chettinad Paneer & Egg Pepper Fry with Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "White Rice (raw)",
+        "grams": 75,
+        "usda_description": "Rice, white, long-grain, regular, raw",
+        "kcal": 268,
+        "protein": 5.3,
+        "carbs": 59.3,
+        "fat": 0.4
+       },
+       {
+        "name": "Low-fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 150,
+        "protein": 25,
+        "carbs": 3,
+        "fat": 5
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.7,
+        "fat": 0.2
+       },
+       {
+        "name": "Coconut oil",
+        "grams": 8,
+        "usda_description": "Oil, coconut",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       },
+       {
+        "name": "Capsicum & Onion",
+        "grams": 100,
+        "usda_description": "Peppers, sweet, green, raw",
+        "kcal": 30,
+        "protein": 1.1,
+        "carbs": 7,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Boil white rice in a pot until fluffy.",
+       "Heat coconut oil in a wok, stir-fry sliced capsicum, onions, black pepper, and curry leaves.",
+       "Add low-fat paneer cubes along with whole egg and egg whites to fry until lightly browned and cooked.",
+       "Serve spicy pepper paneer egg stir-fry alongside steamed rice."
+      ],
+      "kcal": 642,
+      "protein": 48.6,
+      "carbs": 70.4,
+      "fat": 18.6
+     },
+     {
+      "name": "South Indian Soya & Egg White Kurma with Chapati",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Whole Wheat Flour (Atta)",
+        "grams": 80,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 272,
+        "protein": 11,
+        "carbs": 57.6,
+        "fat": 1.4
+       },
+       {
+        "name": "Soya Chunks (dry)",
+        "grams": 45,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 155,
+        "protein": 23.4,
+        "carbs": 14.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.4,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Coconut oil",
+        "grams": 7,
+        "usda_description": "Oil, coconut",
+        "kcal": 62,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 7
+       },
+       {
+        "name": "Onion & Tomato mix",
+        "grams": 75,
+        "usda_description": "Onions, raw",
+        "kcal": 25,
+        "protein": 0.8,
+        "carbs": 5.8,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Prepare dough and cook chapatis on a hot skillet.",
+       "Rehydrate soya chunks in boiling water for 4 minutes, drain and squeeze.",
+       "Saut\u00e9 onion, tomato, coconut oil, fennel seeds, and kurma spice powder.",
+       "Simmer soya chunks and poached whole egg/egg whites in gravy for 5 minutes; serve with warm chapatis."
+      ],
+      "kcal": 664,
+      "protein": 57.9,
+      "carbs": 79.8,
+      "fat": 13.8
+     },
+     {
+      "name": "Moong Dal Khichdi with Ghee & Scrambled Egg Whites",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "White Rice (raw)",
+        "grams": 60,
+        "usda_description": "Rice, white, long-grain, regular, raw",
+        "kcal": 214,
+        "protein": 4.3,
+        "carbs": 47.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Split Moong Dal (dry)",
+        "grams": 50,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 174,
+        "protein": 12,
+        "carbs": 31.5,
+        "fat": 0.6
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 200,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 104,
+        "protein": 21.8,
+        "carbs": 1.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Ghee",
+        "grams": 8,
+        "usda_description": "Butter oil, anhydrous (ghee)",
+        "kcal": 71,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       },
+       {
+        "name": "Low-fat Paneer",
+        "grams": 60,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 90,
+        "protein": 15,
+        "carbs": 1.8,
+        "fat": 3
+       },
+       {
+        "name": "Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Pressure-cook white rice and split moong dal together with turmeric, cumin, and salt for 10 minutes.",
+       "In a skillet, scramble egg whites and paneer with chopped onions.",
+       "Temper khichdi with ghee, cumin seeds, and curry leaves.",
+       "Top warm khichdi with egg white scramble and serve."
+      ],
+      "kcal": 673,
+      "protein": 53.7,
+      "carbs": 86.8,
+      "fat": 12.5
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,526 @@
+{
+ "profile": {
+  "id": "p6",
+  "sex": "female",
+  "age": 46,
+  "height": 157,
+  "weight": 84,
+  "goal": 70,
+  "activity": 1.2,
+  "meals": 3,
+  "diet": "halal (no pork, no alcohol)",
+  "cuisine": "Middle Eastern",
+  "allergies": "none",
+  "dislikes": "mushrooms, eggplant",
+  "budget": "moderate",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 1716,
+  "kcal": 1290,
+  "protein": 126,
+  "fat": 36,
+  "carbs": 116,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 387,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 451,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 451,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 35.8,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 2918,
+  "totalTokenCount": 10565,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "thoughtsTokenCount": 7293,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Chicken and Egg White Shakshuka",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Egg white, raw, fresh",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.35,
+        "carbs": 1.05,
+        "fat": 0.26
+       },
+       {
+        "name": "Chicken breast, meat only, raw",
+        "grams": 100,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 120,
+        "protein": 22.5,
+        "carbs": 0,
+        "fat": 2.62
+       },
+       {
+        "name": "Tomatoes, red, ripe, raw",
+        "grams": 150,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 27,
+        "protein": 1.32,
+        "carbs": 5.84,
+        "fat": 0.3
+       },
+       {
+        "name": "Whole wheat pita bread",
+        "grams": 50,
+        "usda_description": "Bread, whole-wheat, commercially prepared",
+        "kcal": 116,
+        "protein": 4.56,
+        "carbs": 22.48,
+        "fat": 1.02
+       },
+       {
+        "name": "Olive oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       }
+      ],
+      "steps": [
+       "Heat olive oil in a pan and saut\u00e9 diced chicken breast until cooked through.",
+       "Add diced tomatoes and simmer until they soften into a thick sauce.",
+       "Pour in the egg whites, cover the pan, and cook on low heat until set.",
+       "Season with cumin and paprika, then serve with the whole wheat pita."
+      ],
+      "kcal": 385,
+      "protein": 44.73,
+      "carbs": 29.37,
+      "fat": 9.2
+     },
+     {
+      "name": "Savory Middle Eastern Yogurt Bowl",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Nonfat Greek yogurt",
+        "grams": 300,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 177,
+        "protein": 30.6,
+        "carbs": 10.8,
+        "fat": 1.2
+       },
+       {
+        "name": "Chicken breast, meat only, raw",
+        "grams": 80,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 96,
+        "protein": 18,
+        "carbs": 0,
+        "fat": 2.1
+       },
+       {
+        "name": "Cucumber, with peel, raw",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.65,
+        "carbs": 3.63,
+        "fat": 0.11
+       },
+       {
+        "name": "Whole wheat pita bread",
+        "grams": 50,
+        "usda_description": "Bread, whole-wheat, commercially prepared",
+        "kcal": 116,
+        "protein": 4.56,
+        "carbs": 22.48,
+        "fat": 1.02
+       }
+      ],
+      "steps": [
+       "Pan-sear chicken breast strips until fully cooked.",
+       "Spread the Greek yogurt into a bowl and top with sliced cucumbers.",
+       "Season with za'atar and a pinch of salt.",
+       "Serve with toasted whole wheat pita on the side."
+      ],
+      "kcal": 404,
+      "protein": 53.81,
+      "carbs": 36.91,
+      "fat": 4.43
+     },
+     {
+      "name": "Fava Bean Ful with Turkey",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Broadbeans (fava beans), dry",
+        "grams": 50,
+        "usda_description": "Broadbeans (fava beans), mature seeds, raw",
+        "kcal": 171,
+        "protein": 13.06,
+        "carbs": 29.15,
+        "fat": 0.77
+       },
+       {
+        "name": "Ground turkey, 93% lean",
+        "grams": 140,
+        "usda_description": "Turkey, ground, 93% lean, 7% fat, raw",
+        "kcal": 210,
+        "protein": 26.04,
+        "carbs": 0,
+        "fat": 11.62
+       },
+       {
+        "name": "Tomatoes, red, ripe, raw",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.88,
+        "carbs": 3.89,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Boil the dry fava beans in water until tender, then mash slightly.",
+       "Brown the ground turkey in a separate pan until cooked through.",
+       "Stir the turkey and diced tomatoes into the fava beans.",
+       "Season with garlic and lemon juice before serving."
+      ],
+      "kcal": 399,
+      "protein": 39.98,
+      "carbs": 33.04,
+      "fat": 12.59
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Chicken Kabobs with Tabbouleh",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Chicken breast, meat only, raw",
+        "grams": 200,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 240,
+        "protein": 45,
+        "carbs": 0,
+        "fat": 5.24
+       },
+       {
+        "name": "Bulgur, dry",
+        "grams": 40,
+        "usda_description": "Bulgur, dry",
+        "kcal": 137,
+        "protein": 4.92,
+        "carbs": 30.44,
+        "fat": 0.53
+       },
+       {
+        "name": "Fresh parsley",
+        "grams": 100,
+        "usda_description": "Parsley, fresh, raw",
+        "kcal": 36,
+        "protein": 2.97,
+        "carbs": 6.33,
+        "fat": 0.79
+       },
+       {
+        "name": "Tomatoes, red, ripe, raw",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.88,
+        "carbs": 3.89,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive oil",
+        "grams": 2,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 18,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 2
+       }
+      ],
+      "steps": [
+       "Skewer chicken breast cubes and grill until fully cooked.",
+       "Soak bulgur in hot water for 15 minutes, then drain.",
+       "Finely chop parsley and tomatoes, then mix with bulgur and olive oil.",
+       "Serve the grilled kabobs over the fresh tabbouleh salad."
+      ],
+      "kcal": 449,
+      "protein": 53.77,
+      "carbs": 40.66,
+      "fat": 8.76
+     },
+     {
+      "name": "Lean Beef Kofta with Roasted Peppers",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Ground beef, 95% lean",
+        "grams": 180,
+        "usda_description": "Beef, ground, 95% lean meat / 5% fat, raw",
+        "kcal": 247,
+        "protein": 38.54,
+        "carbs": 0,
+        "fat": 9.05
+       },
+       {
+        "name": "Chickpeas, dry",
+        "grams": 50,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+        "kcal": 182,
+        "protein": 10.24,
+        "carbs": 30.13,
+        "fat": 3.02
+       },
+       {
+        "name": "Red bell pepper, raw",
+        "grams": 100,
+        "usda_description": "Peppers, sweet, red, raw",
+        "kcal": 31,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3
+       }
+      ],
+      "steps": [
+       "Mix ground beef with Middle Eastern spices and form into logs (kofta).",
+       "Bake the beef kofta and sliced bell peppers in the oven at 200C.",
+       "Cook the dry chickpeas in boiling water until tender.",
+       "Serve the kofta alongside the chickpeas and roasted peppers."
+      ],
+      "kcal": 460,
+      "protein": 49.77,
+      "carbs": 36.16,
+      "fat": 12.37
+     },
+     {
+      "name": "Red Lentil and Shrimp Soup",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Red lentils, dry",
+        "grams": 60,
+        "usda_description": "Lentils, raw",
+        "kcal": 212,
+        "protein": 14.36,
+        "carbs": 37.81,
+        "fat": 0.65
+       },
+       {
+        "name": "Shrimp, mixed species, raw",
+        "grams": 200,
+        "usda_description": "Shrimp, mixed species, raw",
+        "kcal": 170,
+        "protein": 37.6,
+        "carbs": 0,
+        "fat": 1.44
+       },
+       {
+        "name": "Onions, raw",
+        "grams": 100,
+        "usda_description": "Onions, raw",
+        "kcal": 40,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1
+       },
+       {
+        "name": "Carrots, raw",
+        "grams": 100,
+        "usda_description": "Carrots, raw",
+        "kcal": 41,
+        "protein": 0.93,
+        "carbs": 9.58,
+        "fat": 0.24
+       }
+      ],
+      "steps": [
+       "Simmer red lentils, onions, and carrots in water until the lentils break down.",
+       "Blend the soup until smooth or leave chunky as preferred.",
+       "Add raw shrimp to the simmering soup and cook until pink (3-4 minutes).",
+       "Season with lemon juice and serve hot."
+      ],
+      "kcal": 463,
+      "protein": 53.99,
+      "carbs": 56.73,
+      "fat": 2.43
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Lamb and Okra Bamya Stew",
+      "prep_minutes": 45,
+      "ingredients": [
+       {
+        "name": "Lamb leg, lean only, raw",
+        "grams": 180,
+        "usda_description": "Lamb, domestic, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4\" fat, choice, raw",
+        "kcal": 288,
+        "protein": 45.02,
+        "carbs": 0,
+        "fat": 10.87
+       },
+       {
+        "name": "Okra, raw",
+        "grams": 200,
+        "usda_description": "Okra, raw",
+        "kcal": 66,
+        "protein": 3.86,
+        "carbs": 15.06,
+        "fat": 0.38
+       },
+       {
+        "name": "Tomato paste, canned",
+        "grams": 100,
+        "usda_description": "Tomato products, canned, paste, without added salt",
+        "kcal": 82,
+        "protein": 4.31,
+        "carbs": 18.91,
+        "fat": 0.47
+       }
+      ],
+      "steps": [
+       "Cube the lamb and brown in a pot until sealed.",
+       "Add okra and tomato paste along with 2 cups of water.",
+       "Simmer on low heat for 35 minutes until the lamb is tender.",
+       "Season with garlic, coriander, and salt before serving."
+      ],
+      "kcal": 436,
+      "protein": 53.19,
+      "carbs": 33.97,
+      "fat": 11.72
+     },
+     {
+      "name": "Spiced Fish Sayadieh",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Cod, Atlantic, raw",
+        "grams": 250,
+        "usda_description": "Fish, cod, Atlantic, raw",
+        "kcal": 205,
+        "protein": 44.53,
+        "carbs": 0,
+        "fat": 1.68
+       },
+       {
+        "name": "Basmati rice, dry",
+        "grams": 60,
+        "usda_description": "Rice, white, long-grain, parboiled, enriched, dry",
+        "kcal": 210,
+        "protein": 4.46,
+        "carbs": 46.04,
+        "fat": 0.32
+       },
+       {
+        "name": "Onions, raw",
+        "grams": 100,
+        "usda_description": "Onions, raw",
+        "kcal": 40,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Thinly slice onions and saut\u00e9 in a non-stick pan with a splash of water until dark brown.",
+       "Add rice and spices to the onions, then cover with water and boil.",
+       "Place cod fillets on top of the rice, cover, and steam until fish flakes easily.",
+       "Serve the fish over the caramelized onion rice."
+      ],
+      "kcal": 455,
+      "protein": 50.09,
+      "carbs": 55.38,
+      "fat": 2.1
+     },
+     {
+      "name": "Chicken Mujadara",
+      "prep_minutes": 40,
+      "ingredients": [
+       {
+        "name": "Lentils, dry",
+        "grams": 40,
+        "usda_description": "Lentils, raw",
+        "kcal": 141,
+        "protein": 9.57,
+        "carbs": 25.21,
+        "fat": 0.43
+       },
+       {
+        "name": "Basmati rice, dry",
+        "grams": 30,
+        "usda_description": "Rice, white, long-grain, parboiled, enriched, dry",
+        "kcal": 105,
+        "protein": 2.23,
+        "carbs": 23.02,
+        "fat": 0.16
+       },
+       {
+        "name": "Chicken breast, meat only, raw",
+        "grams": 180,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 180,
+        "protein": 33.75,
+        "carbs": 0,
+        "fat": 3.93
+       },
+       {
+        "name": "Onions, raw",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.55,
+        "carbs": 4.67,
+        "fat": 0.05
+       }
+      ],
+      "steps": [
+       "Boil lentils in water for 15 minutes, then add rice and cook until tender.",
+       "Dice and pan-sear chicken breast until golden and cooked through.",
+       "Saut\u00e9 onions in a dry non-stick pan until caramelized.",
+       "Mix the chicken into the rice and lentils, then top with caramelized onions."
+      ],
+      "kcal": 446,
+      "protein": 46.1,
+      "carbs": 52.9,
+      "fat": 4.57
+     }
+    ]
+   }
+  ]
+ }
+}

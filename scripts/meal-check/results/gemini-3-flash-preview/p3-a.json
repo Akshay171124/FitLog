@@ -1,0 +1,832 @@
+{
+ "profile": {
+  "id": "p3",
+  "sex": "male",
+  "age": 42,
+  "height": 186,
+  "weight": 102,
+  "goal": 88,
+  "activity": 1.55,
+  "meals": 4,
+  "diet": "eats meat",
+  "cuisine": "Mexican",
+  "allergies": "lactose intolerant (no milk, cheese, yogurt, cream unless lactose-free)",
+  "dislikes": "none",
+  "budget": "no limit",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 3065,
+  "kcal": 2570,
+  "protein": 158,
+  "fat": 71,
+  "carbs": 325,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 642,
+    "protein": 40
+   },
+   {
+    "slot": "lunch",
+    "kcal": 771,
+    "protein": 47
+   },
+   {
+    "slot": "snack",
+    "kcal": 386,
+    "protein": 24
+   },
+   {
+    "slot": "dinner",
+    "kcal": 771,
+    "protein": 47
+   }
+  ]
+ },
+ "seconds": 43.0,
+ "usage": {
+  "promptTokenCount": 378,
+  "candidatesTokenCount": 7323,
+  "totalTokenCount": 12053,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 378
+   }
+  ],
+  "thoughtsTokenCount": 4352,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Mexican Turkey and Egg Scramble",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Eggs",
+        "grams": 100,
+        "usda_description": "Eggs, Grade A, Large, egg whole",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Ground Turkey",
+        "grams": 110,
+        "usda_description": "Turkey, ground, 93% lean, 7% fat, raw",
+        "kcal": 165,
+        "protein": 20.4,
+        "carbs": 0.0,
+        "fat": 9.4
+       },
+       {
+        "name": "Corn Tortillas",
+        "grams": 50,
+        "usda_description": "Tortillas, ready-to-bake or -fry, corn",
+        "kcal": 104,
+        "protein": 2.8,
+        "carbs": 22.4,
+        "fat": 1.1
+       },
+       {
+        "name": "Black Beans",
+        "grams": 100,
+        "usda_description": "Beans, black, mature seeds, canned, low sodium",
+        "kcal": 132,
+        "protein": 8.9,
+        "carbs": 23.7,
+        "fat": 0.5
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Avocado",
+        "grams": 30,
+        "usda_description": "Avocado, raw, all commercial varieties",
+        "kcal": 48,
+        "protein": 0.6,
+        "carbs": 2.6,
+        "fat": 4.4
+       },
+       {
+        "name": "Salsa",
+        "grams": 50,
+        "usda_description": "Sauce, salsa, ready-to-serve",
+        "kcal": 18,
+        "protein": 0.7,
+        "carbs": 3.5,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "In a non-stick skillet, heat olive oil over medium heat and brown the ground turkey until fully cooked.",
+       "Whisk the eggs and pour into the skillet with the turkey, scrambling until set.",
+       "Warm the black beans in a separate small pot or microwave.",
+       "Heat the corn tortillas in a dry pan until soft and pliable.",
+       "Serve the scramble inside the tortillas, topped with sliced avocado and salsa."
+      ],
+      "kcal": 654,
+      "protein": 46.0,
+      "carbs": 52.9,
+      "fat": 30.0
+     },
+     {
+      "name": "Mexican Potato and Pork Hash",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Lean Pork Loin",
+        "grams": 150,
+        "usda_description": "Pork, fresh, loin, tenderloin, separable lean only, raw",
+        "kcal": 180,
+        "protein": 31.2,
+        "carbs": 0.0,
+        "fat": 5.3
+       },
+       {
+        "name": "White Potato",
+        "grams": 220,
+        "usda_description": "Potatoes, white, flesh and skin, raw",
+        "kcal": 152,
+        "protein": 4.4,
+        "carbs": 34.3,
+        "fat": 0.2
+       },
+       {
+        "name": "Corn",
+        "grams": 100,
+        "usda_description": "Corn, sweet, yellow, frozen, kernels cut off cob, unprepared",
+        "kcal": 88,
+        "protein": 3.3,
+        "carbs": 19.0,
+        "fat": 1.1
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Black Beans",
+        "grams": 100,
+        "usda_description": "Beans, black, mature seeds, canned, low sodium",
+        "kcal": 132,
+        "protein": 8.9,
+        "carbs": 23.7,
+        "fat": 0.5
+       }
+      ],
+      "steps": [
+       "Dice the pork loin and potatoes into small, uniform cubes.",
+       "Heat olive oil in a large skillet over medium-high heat; add potatoes and cook until they begin to soften.",
+       "Add the pork to the skillet and cook until browned and the potatoes are crispy.",
+       "Stir in the corn and black beans, cooking for another 3 minutes until heated through.",
+       "Season with salt, pepper, and chili powder before serving."
+      ],
+      "kcal": 640,
+      "protein": 47.8,
+      "carbs": 77.0,
+      "fat": 17.1
+     },
+     {
+      "name": "Lean Chicken Breakfast Burrito",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Flour Tortilla",
+        "grams": 80,
+        "usda_description": "Tortillas, ready-to-bake or -fry, flour",
+        "kcal": 238,
+        "protein": 6.3,
+        "carbs": 40.0,
+        "fat": 5.6
+       },
+       {
+        "name": "Chicken Breast",
+        "grams": 120,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 144,
+        "protein": 27.7,
+        "carbs": 0.0,
+        "fat": 3.1
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 100,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 52,
+        "protein": 10.9,
+        "carbs": 0.7,
+        "fat": 0.2
+       },
+       {
+        "name": "Pinto Beans",
+        "grams": 100,
+        "usda_description": "Beans, pinto, mature seeds, canned, solids and liquids",
+        "kcal": 107,
+        "protein": 6.7,
+        "carbs": 19.3,
+        "fat": 0.4
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Salsa",
+        "grams": 50,
+        "usda_description": "Sauce, salsa, ready-to-serve",
+        "kcal": 18,
+        "protein": 0.7,
+        "carbs": 3.5,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Thinly slice the chicken breast and saut\u00e9 in 5g of olive oil until cooked through.",
+       "Remove chicken, add remaining 5g oil, and scramble the egg whites in the same pan.",
+       "Warm the flour tortilla and pinto beans.",
+       "Assemble the burrito by layering beans, chicken, eggs, and salsa in the center of the tortilla.",
+       "Fold in the sides and roll tightly to serve."
+      ],
+      "kcal": 647,
+      "protein": 52.3,
+      "carbs": 63.5,
+      "fat": 19.4
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Chicken Fajita Brown Rice Bowl",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Chicken Breast",
+        "grams": 180,
+        "usda_description": "Chicken, broiler or fryers, breast, meat only, raw",
+        "kcal": 216,
+        "protein": 41.5,
+        "carbs": 0.0,
+        "fat": 4.7
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 70,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 253,
+        "protein": 5.2,
+        "carbs": 53.4,
+        "fat": 2.0
+       },
+       {
+        "name": "Pinto Beans",
+        "grams": 120,
+        "usda_description": "Beans, pinto, mature seeds, canned, solids and liquids",
+        "kcal": 128,
+        "protein": 8.0,
+        "carbs": 23.2,
+        "fat": 0.5
+       },
+       {
+        "name": "Bell Peppers",
+        "grams": 150,
+        "usda_description": "Peppers, sweet, red, raw",
+        "kcal": 47,
+        "protein": 1.5,
+        "carbs": 9.0,
+        "fat": 0.5
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Avocado",
+        "grams": 25,
+        "usda_description": "Avocado, raw, all commercial varieties",
+        "kcal": 40,
+        "protein": 0.5,
+        "carbs": 2.1,
+        "fat": 3.7
+       }
+      ],
+      "steps": [
+       "Boil the brown rice in water (ratio 1:2) until tender, then drain.",
+       "Slice chicken and bell peppers into strips.",
+       "Saut\u00e9 chicken and peppers in olive oil over high heat until browned and cooked.",
+       "Warm the pinto beans in a small saucepan.",
+       "Assemble the bowl with a base of rice, topped with beans, fajita mix, and sliced avocado."
+      ],
+      "kcal": 772,
+      "protein": 56.7,
+      "carbs": 87.7,
+      "fat": 21.4
+     },
+     {
+      "name": "Beef Flank Tacos with Refried Beans",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Beef Flank Steak",
+        "grams": 180,
+        "usda_description": "Beef, loin, flank steak, separable lean only, trimmed to 0\" fat, choice, raw",
+        "kcal": 281,
+        "protein": 38.6,
+        "carbs": 0.0,
+        "fat": 13.0
+       },
+       {
+        "name": "Corn Tortillas",
+        "grams": 75,
+        "usda_description": "Tortillas, ready-to-bake or -fry, corn",
+        "kcal": 156,
+        "protein": 4.3,
+        "carbs": 33.5,
+        "fat": 1.7
+       },
+       {
+        "name": "Fat-Free Refried Beans",
+        "grams": 150,
+        "usda_description": "Refried beans, canned, fat-free",
+        "kcal": 138,
+        "protein": 9.3,
+        "carbs": 24.3,
+        "fat": 0.0
+       },
+       {
+        "name": "White Rice",
+        "grams": 30,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 109,
+        "protein": 2.1,
+        "carbs": 24.0,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       }
+      ],
+      "steps": [
+       "Boil the white rice until tender.",
+       "Rub the flank steak with salt and cumin, then sear in 5g olive oil for 4 minutes per side.",
+       "Let the steak rest, then slice thinly against the grain.",
+       "Warm the refried beans and tortillas.",
+       "Serve the beef in tortillas with a side of rice and refried beans."
+      ],
+      "kcal": 772,
+      "protein": 54.3,
+      "carbs": 81.8,
+      "fat": 24.9
+     },
+     {
+      "name": "Shrimp and Chickpea Tostadas",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Shrimp",
+        "grams": 250,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 212,
+        "protein": 50.2,
+        "carbs": 0.0,
+        "fat": 0.7
+       },
+       {
+        "name": "Tostada Shells",
+        "grams": 40,
+        "usda_description": "Taco shells, baked",
+        "kcal": 190,
+        "protein": 2.4,
+        "carbs": 24.8,
+        "fat": 9.2
+       },
+       {
+        "name": "Chickpeas",
+        "grams": 120,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, solids and liquids",
+        "kcal": 143,
+        "protein": 5.8,
+        "carbs": 22.1,
+        "fat": 2.4
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Avocado",
+        "grams": 80,
+        "usda_description": "Avocado, raw, all commercial varieties",
+        "kcal": 128,
+        "protein": 1.6,
+        "carbs": 6.8,
+        "fat": 11.7
+       },
+       {
+        "name": "Salsa",
+        "grams": 30,
+        "usda_description": "Sauce, salsa, ready-to-serve",
+        "kcal": 11,
+        "protein": 0.4,
+        "carbs": 2.1,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Saut\u00e9 the shrimp in olive oil with garlic and lime juice until pink.",
+       "Mash the avocado with a fork and season with salt.",
+       "Drain and rinse the chickpeas, then lightly season with chili powder.",
+       "Spread mashed avocado onto the tostada shells.",
+       "Layer shrimp, chickpeas, and salsa on top of the avocado and serve."
+      ],
+      "kcal": 772,
+      "protein": 60.4,
+      "carbs": 55.8,
+      "fat": 34.1
+     }
+    ]
+   },
+   {
+    "slot": "snack",
+    "options": [
+     {
+      "name": "Mexican Tuna and Crackers",
+      "prep_minutes": 5,
+      "ingredients": [
+       {
+        "name": "Canned Tuna",
+        "grams": 160,
+        "usda_description": "Fish, tuna, light, canned in water, drained solids",
+        "kcal": 138,
+        "protein": 30.6,
+        "carbs": 0.0,
+        "fat": 1.3
+       },
+       {
+        "name": "Saltine Crackers",
+        "grams": 40,
+        "usda_description": "Crackers, saltines (includes oyster, soda, soup)",
+        "kcal": 170,
+        "protein": 3.7,
+        "carbs": 28.1,
+        "fat": 4.5
+       },
+       {
+        "name": "Avocado",
+        "grams": 40,
+        "usda_description": "Avocado, raw, all commercial varieties",
+        "kcal": 64,
+        "protein": 0.8,
+        "carbs": 3.4,
+        "fat": 5.8
+       },
+       {
+        "name": "Salsa",
+        "grams": 30,
+        "usda_description": "Sauce, salsa, ready-to-serve",
+        "kcal": 11,
+        "protein": 0.4,
+        "carbs": 2.1,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Drain the tuna and place it in a small bowl.",
+       "Mix in the salsa and mashed avocado with the tuna.",
+       "Serve the tuna mixture on top of the saltine crackers."
+      ],
+      "kcal": 383,
+      "protein": 35.5,
+      "carbs": 33.6,
+      "fat": 11.7
+     },
+     {
+      "name": "Protein Jerky and Fruit Plate",
+      "prep_minutes": 2,
+      "ingredients": [
+       {
+        "name": "Beef Jerky",
+        "grams": 80,
+        "usda_description": "Snacks, beef jerky, chopped and formed",
+        "kcal": 217,
+        "protein": 24.1,
+        "carbs": 24.5,
+        "fat": 2.2
+       },
+       {
+        "name": "Apple",
+        "grams": 150,
+        "usda_description": "Apples, raw, with skin",
+        "kcal": 78,
+        "protein": 0.4,
+        "carbs": 20.7,
+        "fat": 0.3
+       },
+       {
+        "name": "Almonds",
+        "grams": 15,
+        "usda_description": "Nuts, almonds",
+        "kcal": 87,
+        "protein": 3.2,
+        "carbs": 3.2,
+        "fat": 7.5
+       }
+      ],
+      "steps": [
+       "Slice the apple into wedges.",
+       "Portion out the jerky and almonds.",
+       "Arrange all items on a plate for a quick, high-protein snack."
+      ],
+      "kcal": 382,
+      "protein": 27.7,
+      "carbs": 48.4,
+      "fat": 10.0
+     },
+     {
+      "name": "Mexican Chocolate Protein Shake",
+      "prep_minutes": 5,
+      "ingredients": [
+       {
+        "name": "Whey Protein Isolate",
+        "grams": 40,
+        "usda_description": "Beverages, protein powder whey base",
+        "kcal": 150,
+        "protein": 36.0,
+        "carbs": 1.0,
+        "fat": 0.5
+       },
+       {
+        "name": "Banana",
+        "grams": 150,
+        "usda_description": "Bananas, raw",
+        "kcal": 133,
+        "protein": 1.6,
+        "carbs": 34.3,
+        "fat": 0.5
+       },
+       {
+        "name": "Unsweetened Almond Milk",
+        "grams": 250,
+        "usda_description": "Beverages, almond milk, unsweetened, shelf stable",
+        "kcal": 38,
+        "protein": 1.4,
+        "carbs": 1.5,
+        "fat": 3.0
+       },
+       {
+        "name": "Peanut Butter",
+        "grams": 10,
+        "usda_description": "Peanut butter, smooth style, without salt",
+        "kcal": 59,
+        "protein": 2.4,
+        "carbs": 2.2,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Add almond milk and banana to a blender.",
+       "Add the protein powder, peanut butter, and a pinch of cinnamon.",
+       "Blend until smooth and creamy."
+      ],
+      "kcal": 380,
+      "protein": 41.4,
+      "carbs": 39.0,
+      "fat": 9.0
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Carne Asada with Rice and Beans",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Top Sirloin Steak",
+        "grams": 200,
+        "usda_description": "Beef, top sirloin, steak, separable lean only, trimmed to 0\" fat, select, raw",
+        "kcal": 240,
+        "protein": 42.8,
+        "carbs": 0.0,
+        "fat": 6.7
+       },
+       {
+        "name": "White Rice",
+        "grams": 80,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 288,
+        "protein": 5.7,
+        "carbs": 63.8,
+        "fat": 0.5
+       },
+       {
+        "name": "Black Beans",
+        "grams": 100,
+        "usda_description": "Beans, black, mature seeds, canned, low sodium",
+        "kcal": 132,
+        "protein": 8.9,
+        "carbs": 23.7,
+        "fat": 0.5
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Bell Peppers",
+        "grams": 100,
+        "usda_description": "Peppers, sweet, green, raw",
+        "kcal": 20,
+        "protein": 0.9,
+        "carbs": 4.6,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Cook the rice in 160ml water until soft.",
+       "Rub steak with lime juice and spices, then grill or pan-sear in 5g oil until desired doneness.",
+       "Saut\u00e9 sliced peppers in the remaining 5g oil.",
+       "Heat the black beans in a small pot.",
+       "Serve the steak with sides of rice, beans, and peppers."
+      ],
+      "kcal": 768,
+      "protein": 58.3,
+      "carbs": 92.1,
+      "fat": 17.9
+     },
+     {
+      "name": "Mexican Chicken Thigh and Quinoa Plate",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Chicken Thigh",
+        "grams": 200,
+        "usda_description": "Chicken, broiler or fryers, thigh, meat only, raw",
+        "kcal": 242,
+        "protein": 38.2,
+        "carbs": 0.0,
+        "fat": 8.8
+       },
+       {
+        "name": "Quinoa",
+        "grams": 85,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 313,
+        "protein": 12.0,
+        "carbs": 54.6,
+        "fat": 5.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Avocado",
+        "grams": 80,
+        "usda_description": "Avocado, raw, all commercial varieties",
+        "kcal": 128,
+        "protein": 1.6,
+        "carbs": 6.8,
+        "fat": 11.7
+       }
+      ],
+      "steps": [
+       "Rinse and boil quinoa in 170ml water for 15 minutes.",
+       "Season chicken thighs with chili and cumin, then saut\u00e9 in olive oil until the internal temperature reaches 165\u00b0F.",
+       "Slice the avocado into thin wedges.",
+       "Plate the chicken over a bed of quinoa and serve with avocado on top."
+      ],
+      "kcal": 771,
+      "protein": 51.8,
+      "carbs": 61.4,
+      "fat": 35.7
+     },
+     {
+      "name": "Zesty Seafood and Sweet Potato Stew",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Cod",
+        "grams": 200,
+        "usda_description": "Fish, cod, Atlantic, raw",
+        "kcal": 164,
+        "protein": 35.6,
+        "carbs": 0.0,
+        "fat": 1.4
+       },
+       {
+        "name": "Scallops",
+        "grams": 150,
+        "usda_description": "Mollusks, scallop, mixed species, raw",
+        "kcal": 104,
+        "protein": 18.2,
+        "carbs": 3.5,
+        "fat": 0.8
+       },
+       {
+        "name": "Sweet Potato",
+        "grams": 250,
+        "usda_description": "Sweet potato, raw, unprepared",
+        "kcal": 215,
+        "protein": 4.0,
+        "carbs": 50.3,
+        "fat": 0.1
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 15,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 132,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 15.0
+       },
+       {
+        "name": "Canned Tomatoes",
+        "grams": 150,
+        "usda_description": "Tomatoes, canned, red, ripe, whole, packed in tomato juice",
+        "kcal": 33,
+        "protein": 1.5,
+        "carbs": 7.3,
+        "fat": 0.2
+       },
+       {
+        "name": "Corn",
+        "grams": 120,
+        "usda_description": "Corn, sweet, yellow, frozen, kernels cut off cob, unprepared",
+        "kcal": 106,
+        "protein": 3.9,
+        "carbs": 22.8,
+        "fat": 1.3
+       }
+      ],
+      "steps": [
+       "Peel and dice the sweet potato; boil until just tender.",
+       "In a pot, heat olive oil and saut\u00e9 the tomatoes and corn with Mexican spices.",
+       "Add cod and scallops to the pot, simmering until the seafood is opaque and cooked through.",
+       "Stir in the cooked sweet potatoes and let the flavors meld for 2 minutes.",
+       "Serve the stew hot in a large bowl."
+      ],
+      "kcal": 754,
+      "protein": 63.2,
+      "carbs": 83.9,
+      "fat": 18.8
+     }
+    ]
+   }
+  ]
+ }
+}

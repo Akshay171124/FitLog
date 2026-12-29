@@ -1,0 +1,691 @@
+{
+ "profile": {
+  "id": "p4",
+  "sex": "female",
+  "age": 27,
+  "height": 169,
+  "weight": 68,
+  "goal": 61,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "pescatarian (fish and seafood, no other meat)",
+  "cuisine": "Mediterranean",
+  "allergies": "celiac disease: strictly gluten-free",
+  "dislikes": "none",
+  "budget": "moderate",
+  "cook_minutes": "45"
+ },
+ "targets": {
+  "maintenance": 1980,
+  "kcal": 1490,
+  "protein": 110,
+  "fat": 41,
+  "carbs": 170,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 447,
+    "protein": 33
+   },
+   {
+    "slot": "lunch",
+    "kcal": 522,
+    "protein": 38
+   },
+   {
+    "slot": "dinner",
+    "kcal": 522,
+    "protein": 38
+   }
+  ]
+ },
+ "seconds": 27.7,
+ "usage": {
+  "promptTokenCount": 363,
+  "candidatesTokenCount": 6122,
+  "totalTokenCount": 10488,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 363
+   }
+  ],
+  "thoughtsTokenCount": 4003,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.6-flash",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Greek Yogurt & Protein Berry Bowl with GF Oats",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 250,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 148,
+        "protein": 26.0,
+        "carbs": 9.0,
+        "fat": 0.0
+       },
+       {
+        "name": "Gluten-Free Rolled Oats",
+        "grams": 40,
+        "usda_description": "Oats",
+        "kcal": 150,
+        "protein": 5.0,
+        "carbs": 27.0,
+        "fat": 2.5
+       },
+       {
+        "name": "Whey Protein Isolate",
+        "grams": 15,
+        "usda_description": "Whey protein powder isolate",
+        "kcal": 55,
+        "protein": 13.0,
+        "carbs": 0.5,
+        "fat": 0.0
+       },
+       {
+        "name": "Blueberries",
+        "grams": 70,
+        "usda_description": "Blueberries, raw",
+        "kcal": 40,
+        "protein": 0.5,
+        "carbs": 10.0,
+        "fat": 0.2
+       },
+       {
+        "name": "Chopped Almonds",
+        "grams": 10,
+        "usda_description": "Nuts, almonds",
+        "kcal": 58,
+        "protein": 2.1,
+        "carbs": 2.2,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Stir the whey protein isolate directly into the nonfat Greek yogurt until smooth and fully combined.",
+       "Add certified gluten-free rolled oats into the yogurt mixture.",
+       "Top the bowl with fresh blueberries and chopped almonds before serving."
+      ],
+      "kcal": 451,
+      "protein": 46.6,
+      "carbs": 48.7,
+      "fat": 7.7
+     },
+     {
+      "name": "Mediterranean Egg White & Feta Omelet with GF Toast",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Egg Whites",
+        "grams": 250,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 130,
+        "protein": 27.3,
+        "carbs": 1.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Whole Egg",
+        "grams": 50,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 72,
+        "protein": 6.3,
+        "carbs": 0.4,
+        "fat": 4.8
+       },
+       {
+        "name": "Feta Cheese",
+        "grams": 30,
+        "usda_description": "Cheese, feta",
+        "kcal": 79,
+        "protein": 4.2,
+        "carbs": 1.2,
+        "fat": 6.4
+       },
+       {
+        "name": "Fresh Spinach",
+        "grams": 50,
+        "usda_description": "Spinach, raw",
+        "kcal": 12,
+        "protein": 1.4,
+        "carbs": 1.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Diced Tomatoes",
+        "grams": 80,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 14,
+        "protein": 0.7,
+        "carbs": 3.1,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Gluten-Free White Bread",
+        "grams": 35,
+        "usda_description": "Bread, gluten-free, white, made with tapioca starch and rice flour",
+        "kcal": 95,
+        "protein": 2.0,
+        "carbs": 18.0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Whisk the whole egg and egg whites together in a bowl with a pinch of salt and black pepper.",
+       "Heat olive oil in a non-stick skillet over medium heat, then saute spinach and diced tomatoes for 1-2 minutes until wilted.",
+       "Pour egg mixture into skillet, cook until edges set, sprinkle crumbled feta cheese over one half, fold, and cook through.",
+       "Toast the gluten-free bread slice and serve alongside the hot omelet."
+      ],
+      "kcal": 446,
+      "protein": 41.9,
+      "carbs": 26.3,
+      "fat": 19.0
+     },
+     {
+      "name": "Mediterranean Cottage Cheese & Smoked Salmon Bowl",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "2% Low-Fat Cottage Cheese",
+        "grams": 250,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 203,
+        "protein": 31.0,
+        "carbs": 11.8,
+        "fat": 5.7
+       },
+       {
+        "name": "Smoked Salmon",
+        "grams": 60,
+        "usda_description": "Fish, salmon, chinook, smoked",
+        "kcal": 70,
+        "protein": 11.0,
+        "carbs": 0.0,
+        "fat": 2.6
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       },
+       {
+        "name": "Cherry Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Extra Virgin Olive Oil",
+        "grams": 6,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       },
+       {
+        "name": "Pumpkin Seeds (Pepitas)",
+        "grams": 15,
+        "usda_description": "Seeds, pumpkin and squash seed kernels, dried",
+        "kcal": 86,
+        "protein": 4.5,
+        "carbs": 1.6,
+        "fat": 7.4
+       }
+      ],
+      "steps": [
+       "Spoon low-fat cottage cheese into a bowl as the base.",
+       "Dice cucumber and cut cherry tomatoes in half.",
+       "Arrange smoked salmon slices, diced cucumber, and cherry tomatoes over cottage cheese.",
+       "Drizzle with extra virgin olive oil and sprinkle with pumpkin seeds and dried oregano."
+      ],
+      "kcal": 445,
+      "protein": 48.1,
+      "carbs": 20.9,
+      "fat": 22.0
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Grilled Tuna Mediterranean Salad with White Beans",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Raw Yellowfin Tuna Steak",
+        "grams": 180,
+        "usda_description": "Fish, tuna, yellowfin, fresh, raw",
+        "kcal": 196,
+        "protein": 43.9,
+        "carbs": 0.0,
+        "fat": 1.8
+       },
+       {
+        "name": "Dry Quinoa",
+        "grams": 30,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 110,
+        "protein": 4.2,
+        "carbs": 19.2,
+        "fat": 1.8
+       },
+       {
+        "name": "Canned White Beans (Cannellini)",
+        "grams": 100,
+        "usda_description": "Beans, white, mature seeds, canned",
+        "kcal": 84,
+        "protein": 5.3,
+        "carbs": 15.2,
+        "fat": 0.4
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 8,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 71,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 8.0
+       },
+       {
+        "name": "Mixed Salad Greens",
+        "grams": 100,
+        "usda_description": "Salad greens, mixed, raw",
+        "kcal": 17,
+        "protein": 1.3,
+        "carbs": 3.3,
+        "fat": 0.2
+       },
+       {
+        "name": "Cherry Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Kalamata Olives",
+        "grams": 20,
+        "usda_description": "Olives, ripe, canned (jumbo-super jumbo)",
+        "kcal": 30,
+        "protein": 0.2,
+        "carbs": 1.2,
+        "fat": 3.0
+       }
+      ],
+      "steps": [
+       "Rinse quinoa and cook in 60 ml water for 12-15 minutes until fluffy.",
+       "Season tuna steak with salt, pepper, and lemon juice.",
+       "Heat half the olive oil in a pan and sear tuna for 2-3 minutes per side; slice once rested.",
+       "Toss mixed greens, cooked quinoa, rinsed white beans, halved tomatoes, and olives with remaining olive oil.",
+       "Top salad with sliced grilled tuna."
+      ],
+      "kcal": 526,
+      "protein": 55.8,
+      "carbs": 42.8,
+      "fat": 15.4
+     },
+     {
+      "name": "Mediterranean Cod & Chickpea Skillet",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Raw Atlantic Cod Fillet",
+        "grams": 220,
+        "usda_description": "Fish, cod, Atlantic, raw",
+        "kcal": 180,
+        "protein": 39.1,
+        "carbs": 0.0,
+        "fat": 1.5
+       },
+       {
+        "name": "Canned Chickpeas",
+        "grams": 120,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, solids and liquids",
+        "kcal": 143,
+        "protein": 7.3,
+        "carbs": 24.2,
+        "fat": 2.5
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Zucchini",
+        "grams": 150,
+        "usda_description": "Squash, summer, zucchini, includes skin, raw",
+        "kcal": 26,
+        "protein": 1.8,
+        "carbs": 4.7,
+        "fat": 0.5
+       },
+       {
+        "name": "Diced Canned Tomatoes",
+        "grams": 150,
+        "usda_description": "Tomatoes, canned, red, ripe, diced",
+        "kcal": 48,
+        "protein": 2.0,
+        "carbs": 10.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Feta Cheese",
+        "grams": 15,
+        "usda_description": "Cheese, feta",
+        "kcal": 40,
+        "protein": 2.1,
+        "carbs": 0.6,
+        "fat": 3.2
+       }
+      ],
+      "steps": [
+       "Heat olive oil in a skillet over medium heat.",
+       "Add sliced zucchini and cook for 3 minutes until softened.",
+       "Pour in diced tomatoes and rinsed chickpeas, bringing to a simmer.",
+       "Nestle cod fillet into tomato-chickpea mixture, cover, and cook for 8-10 minutes until fish flakes easily.",
+       "Garnish with crumbled feta cheese before serving."
+      ],
+      "kcal": 525,
+      "protein": 52.3,
+      "carbs": 40.0,
+      "fat": 18.0
+     },
+     {
+      "name": "Mediterranean Shrimp & Brown Rice Bowl",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Raw Shrimp",
+        "grams": 220,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 187,
+        "protein": 44.2,
+        "carbs": 0.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Dry Long-Grain Brown Rice",
+        "grams": 50,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 185,
+        "protein": 3.9,
+        "carbs": 38.5,
+        "fat": 1.4
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 8,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 71,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 8.0
+       },
+       {
+        "name": "Red Bell Pepper",
+        "grams": 100,
+        "usda_description": "Peppers, sweet, red, raw",
+        "kcal": 26,
+        "protein": 1.0,
+        "carbs": 6.0,
+        "fat": 0.3
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       },
+       {
+        "name": "Tzatziki Sauce",
+        "grams": 40,
+        "usda_description": "Tzatziki sauce",
+        "kcal": 36,
+        "protein": 1.4,
+        "carbs": 2.0,
+        "fat": 2.4
+       }
+      ],
+      "steps": [
+       "Cook brown rice in 125 ml water for 30 minutes until soft.",
+       "Heat olive oil in a pan over medium-high heat and saute diced bell pepper for 3 minutes.",
+       "Add peeled shrimp, garlic powder, and oregano to the pan; cook for 4 minutes until pink and cooked through.",
+       "Assemble bowl with brown rice base, cooked shrimp, sauteed bell pepper, diced cucumber, and a scoop of tzatziki sauce."
+      ],
+      "kcal": 520,
+      "protein": 51.2,
+      "carbs": 50.5,
+      "fat": 12.8
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Baked Coho Salmon with Sweet Potato & Asparagus",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Raw Coho Salmon Fillet",
+        "grams": 180,
+        "usda_description": "Fish, salmon, coho, farmed, raw",
+        "kcal": 263,
+        "protein": 38.8,
+        "carbs": 0.0,
+        "fat": 10.7
+       },
+       {
+        "name": "Raw Sweet Potato",
+        "grams": 150,
+        "usda_description": "Sweet potato, raw, unprepared",
+        "kcal": 129,
+        "protein": 2.4,
+        "carbs": 30.2,
+        "fat": 0.1
+       },
+       {
+        "name": "Fresh Asparagus",
+        "grams": 150,
+        "usda_description": "Asparagus, raw",
+        "kcal": 30,
+        "protein": 3.3,
+        "carbs": 5.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       }
+      ],
+      "steps": [
+       "Preheat oven to 200C (400F). Cut sweet potato into small cubes.",
+       "Toss sweet potato cubes and trimmed asparagus with half the olive oil, salt, and pepper; spread on a baking sheet.",
+       "Rub salmon fillet with remaining olive oil, lemon juice, and herbs, then place on baking sheet.",
+       "Roast in oven for 20-25 minutes until sweet potatoes are tender and salmon is cooked through."
+      ],
+      "kcal": 510,
+      "protein": 44.5,
+      "carbs": 36.0,
+      "fat": 21.0
+     },
+     {
+      "name": "Pan-Seared Sea Bass with Mediterranean Lentils",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Raw Sea Bass Fillet",
+        "grams": 220,
+        "usda_description": "Fish, sea bass, mixed species, raw",
+        "kcal": 213,
+        "protein": 40.5,
+        "carbs": 0.0,
+        "fat": 4.4
+       },
+       {
+        "name": "Dry Brown Lentils",
+        "grams": 45,
+        "usda_description": "Lentils, raw",
+        "kcal": 159,
+        "protein": 11.1,
+        "carbs": 28.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Eggplant",
+        "grams": 100,
+        "usda_description": "Eggplant, raw",
+        "kcal": 25,
+        "protein": 1.0,
+        "carbs": 5.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Cherry Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Red Onion",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20,
+        "protein": 0.6,
+        "carbs": 4.7,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Simmer dry brown lentils in 120 ml water for 20 minutes until tender; drain excess liquid.",
+       "Heat half the olive oil in a skillet and saute chopped red onion, diced eggplant, and halved cherry tomatoes until tender.",
+       "Mix cooked vegetables into lentils.",
+       "Heat remaining olive oil in a non-stick pan, sear sea bass fillet skin-side down for 4 minutes, flip, and cook 3 minutes more.",
+       "Serve sea bass over warm Mediterranean lentil bed."
+      ],
+      "kcal": 523,
+      "protein": 54.1,
+      "carbs": 43.0,
+      "fat": 15.4
+     },
+     {
+      "name": "Seared Scallops with Creamy Polenta & Sauteed Kale",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Raw Sea Scallops",
+        "grams": 220,
+        "usda_description": "Mollusks, scallop, mixed species, raw",
+        "kcal": 194,
+        "protein": 37.4,
+        "carbs": 5.2,
+        "fat": 1.8
+       },
+       {
+        "name": "Dry Yellow Cornmeal",
+        "grams": 45,
+        "usda_description": "Cornmeal, yellow, whole-grain",
+        "kcal": 164,
+        "protein": 3.7,
+        "carbs": 34.6,
+        "fat": 1.6
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Fresh Kale",
+        "grams": 100,
+        "usda_description": "Kale, raw",
+        "kcal": 35,
+        "protein": 2.9,
+        "carbs": 4.4,
+        "fat": 0.9
+       },
+       {
+        "name": "Grated Parmesan Cheese",
+        "grams": 10,
+        "usda_description": "Cheese, parmesan, grated",
+        "kcal": 43,
+        "protein": 3.8,
+        "carbs": 0.4,
+        "fat": 2.9
+       }
+      ],
+      "steps": [
+       "Whisk yellow cornmeal into 180 ml boiling water, reduce heat to low, stir frequently for 10-12 minutes, then mix in parmesan cheese.",
+       "Heat half the olive oil in a pan and saute chopped kale until tender (3-4 minutes).",
+       "Pat sea scallops thoroughly dry with paper towels and season with salt and pepper.",
+       "Heat remaining olive oil in a heavy skillet over high heat; sear scallops for 90 seconds per side until golden crust forms.",
+       "Serve seared scallops over warm parmesan polenta with sauteed kale on the side."
+      ],
+      "kcal": 524,
+      "protein": 47.8,
+      "carbs": 44.6,
+      "fat": 17.2
+     }
+    ]
+   }
+  ]
+ }
+}

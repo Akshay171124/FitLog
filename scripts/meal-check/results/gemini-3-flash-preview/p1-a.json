@@ -1,0 +1,607 @@
+{
+ "profile": {
+  "id": "p1",
+  "sex": "male",
+  "age": 29,
+  "height": 174,
+  "weight": 80,
+  "goal": 72,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, no eggs (dairy is fine)",
+  "cuisine": "Gujarati home cooking",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 2403,
+  "kcal": 1900,
+  "protein": 130,
+  "fat": 53,
+  "carbs": 226,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 570,
+    "protein": 39
+   },
+   {
+    "slot": "lunch",
+    "kcal": 665,
+    "protein": 46
+   },
+   {
+    "slot": "dinner",
+    "kcal": 665,
+    "protein": 46
+   }
+  ]
+ },
+ "seconds": 48.7,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 5608,
+  "totalTokenCount": 14125,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "thoughtsTokenCount": 8163,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "High-Protein Methi and Paneer Thepla with Greek Yogurt",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Whole wheat flour",
+        "grams": 70,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 237.3,
+        "protein": 9.59,
+        "carbs": 50.82,
+        "fat": 1.33
+       },
+       {
+        "name": "Soy flour, defatted",
+        "grams": 40,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 131.6,
+        "protein": 18.8,
+        "carbs": 15.36,
+        "fat": 0.48
+       },
+       {
+        "name": "Low-fat cottage cheese (Paneer substitute)",
+        "grams": 50,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 40.5,
+        "protein": 5.23,
+        "carbs": 2.38,
+        "fat": 1.14
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 88.5,
+        "protein": 15.45,
+        "carbs": 5.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Ghee",
+        "grams": 7,
+        "usda_description": "Butter oil, anhydrous",
+        "kcal": 61.3,
+        "protein": 0.02,
+        "carbs": 0.0,
+        "fat": 6.96
+       },
+       {
+        "name": "Fresh Fenugreek (Methi) leaves",
+        "grams": 50,
+        "usda_description": "Fenugreek, fresh",
+        "kcal": 15.0,
+        "protein": 1.5,
+        "carbs": 2.0,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Grate the low-fat paneer (cottage cheese) and finely chop the methi leaves.",
+       "In a bowl, mix wheat flour, soy flour, paneer, methi, and basic Gujarati spices (turmeric, chili powder, hing).",
+       "Knead into a soft dough using a little water if needed.",
+       "Roll into thin circles and cook on a hot tawa using ghee until golden brown spots appear on both sides.",
+       "Serve warm with the nonfat Greek yogurt as a dip."
+      ],
+      "kcal": 574.2,
+      "protein": 50.59,
+      "carbs": 75.96,
+      "fat": 10.51
+     },
+     {
+      "name": "Moong Dal Pudla with Spiced Paneer Filling",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Mung beans (Moong Dal), raw",
+        "grams": 80,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 277.6,
+        "protein": 19.09,
+        "carbs": 50.08,
+        "fat": 0.92
+       },
+       {
+        "name": "Low-fat cottage cheese (Paneer substitute)",
+        "grams": 150,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 121.5,
+        "protein": 15.68,
+        "carbs": 7.14,
+        "fat": 3.41
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59.0,
+        "protein": 10.3,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 10,
+        "usda_description": "Oil, canola",
+        "kcal": 88.4,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Onion and Green Chili",
+        "grams": 50,
+        "usda_description": "Onions, raw",
+        "kcal": 20.0,
+        "protein": 0.55,
+        "carbs": 4.67,
+        "fat": 0.05
+       }
+      ],
+      "steps": [
+       "Grind soaked moong dal with green chilies and ginger to a smooth batter consistency.",
+       "Crumble the cottage cheese and mix with finely chopped onions and turmeric for the filling.",
+       "Pour a ladle of batter onto a non-stick tawa and spread in a circle.",
+       "Drizzle oil around the edges and cook until crisp.",
+       "Place the paneer filling in the center, fold, and serve with Greek yogurt."
+      ],
+      "kcal": 566.5,
+      "protein": 45.62,
+      "carbs": 65.49,
+      "fat": 14.78
+     },
+     {
+      "name": "Masala Oats and Soy Stir-fry with Curd",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Oats, raw",
+        "grams": 80,
+        "usda_description": "Oats",
+        "kcal": 311.2,
+        "protein": 10.54,
+        "carbs": 53.04,
+        "fat": 5.27
+       },
+       {
+        "name": "Soy flour, defatted (Soy Chunks proxy)",
+        "grams": 40,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 131.6,
+        "protein": 18.8,
+        "carbs": 15.36,
+        "fat": 0.48
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 130,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 76.7,
+        "protein": 13.39,
+        "carbs": 4.68,
+        "fat": 0.52
+       },
+       {
+        "name": "Vegetable Oil",
+        "grams": 5,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 44.2,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Green Peas, raw",
+        "grams": 20,
+        "usda_description": "Peas, green, raw",
+        "kcal": 16.2,
+        "protein": 1.08,
+        "carbs": 2.89,
+        "fat": 0.08
+       }
+      ],
+      "steps": [
+       "Soak soy chunks (represented by soy flour macros) in hot water, squeeze dry, and chop.",
+       "Heat oil in a pan and saut\u00e9 the soy chunks with peas, turmeric, and cumin.",
+       "Add oats and 1.5 cups of water with salt and Gujarati garam masala.",
+       "Cook until the oats have absorbed the water and are soft.",
+       "Serve in a bowl topped with the Greek yogurt."
+      ],
+      "kcal": 579.9,
+      "protein": 43.81,
+      "carbs": 75.97,
+      "fat": 11.35
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Soy Chunk 'Nu Shak' with Whole Wheat Roti",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Soy flour, defatted (Soy Chunks proxy)",
+        "grams": 70,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 230.3,
+        "protein": 32.9,
+        "carbs": 26.88,
+        "fat": 0.84
+       },
+       {
+        "name": "Whole wheat flour",
+        "grams": 80,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 271.2,
+        "protein": 10.96,
+        "carbs": 58.08,
+        "fat": 1.52
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 130,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 76.7,
+        "protein": 13.39,
+        "carbs": 4.68,
+        "fat": 0.52
+       },
+       {
+        "name": "Ghee",
+        "grams": 10,
+        "usda_description": "Butter oil, anhydrous",
+        "kcal": 87.6,
+        "protein": 0.03,
+        "carbs": 0.0,
+        "fat": 9.95
+       }
+      ],
+      "steps": [
+       "Boil soy chunks until soft, squeeze out water, and set aside.",
+       "Prepare a 'vaghar' by heating half the ghee with mustard seeds, cumin, and hing.",
+       "Add tomato puree and cooked soy chunks; simmer with Gujarati spices until thick.",
+       "Knead wheat flour into dough and roll into rotis; cook on a tawa with remaining ghee.",
+       "Serve the soy shak with hot rotis and a side of chilled Greek yogurt."
+      ],
+      "kcal": 665.8,
+      "protein": 57.28,
+      "carbs": 89.64,
+      "fat": 12.83
+     },
+     {
+      "name": "Paneer Bhurji with Bajra Rotla and Buttermilk",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Low-fat cottage cheese (Paneer substitute)",
+        "grams": 250,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 202.5,
+        "protein": 26.13,
+        "carbs": 11.9,
+        "fat": 5.68
+       },
+       {
+        "name": "Millet flour (Bajra)",
+        "grams": 80,
+        "usda_description": "Millet, raw",
+        "kcal": 302.4,
+        "protein": 8.82,
+        "carbs": 58.36,
+        "fat": 3.38
+       },
+       {
+        "name": "Nonfat Greek Yogurt (for Buttermilk)",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59.0,
+        "protein": 10.3,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Ghee",
+        "grams": 11,
+        "usda_description": "Butter oil, anhydrous",
+        "kcal": 96.4,
+        "protein": 0.03,
+        "carbs": 0.0,
+        "fat": 10.95
+       }
+      ],
+      "steps": [
+       "Saut\u00e9 chopped onions and tomatoes in 5g of ghee until soft.",
+       "Add crumbled paneer (cottage cheese) and turmeric, cumin, and chili powder.",
+       "Prepare the rotla by kneading bajra flour with warm water, flattening it by hand, and cooking on a clay tawa.",
+       "Apply the remaining ghee to the hot rotla.",
+       "Whisk Greek yogurt with water and roasted cumin powder to make thick buttermilk."
+      ],
+      "kcal": 660.3,
+      "protein": 45.28,
+      "carbs": 73.86,
+      "fat": 20.41
+     },
+     {
+      "name": "Mixed Kathol (Sprouted Beans) with Soy Roti",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Chickpeas, raw",
+        "grams": 80,
+        "usda_description": "Chickpeas, mature seeds, raw",
+        "kcal": 302.4,
+        "protein": 16.38,
+        "carbs": 48.52,
+        "fat": 4.83
+       },
+       {
+        "name": "Whole wheat flour",
+        "grams": 50,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 169.5,
+        "protein": 6.85,
+        "carbs": 36.3,
+        "fat": 0.95
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 180,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 106.2,
+        "protein": 18.54,
+        "carbs": 6.48,
+        "fat": 0.72
+       },
+       {
+        "name": "Vegetable Oil",
+        "grams": 9,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 79.6,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 9.0
+       }
+      ],
+      "steps": [
+       "Pressure cook the chickpeas with salt and turmeric until tender.",
+       "Heat oil and temper with cloves, cinnamon, and cumin seeds.",
+       "Add the chickpeas and a splash of yogurt to create a thick Gujarati gravy.",
+       "Make rotis from the wheat flour and cook without excess oil.",
+       "Serve the Kathol with rotis and the remaining Greek yogurt on the side."
+      ],
+      "kcal": 657.7,
+      "protein": 41.77,
+      "carbs": 91.3,
+      "fat": 15.5
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Kala Chana Shak with Brown Rice and Paneer Cubes",
+      "prep_minutes": 40,
+      "ingredients": [
+       {
+        "name": "Chickpeas (Kala Chana), raw",
+        "grams": 70,
+        "usda_description": "Chickpeas, mature seeds, raw",
+        "kcal": 264.6,
+        "protein": 14.33,
+        "carbs": 42.46,
+        "fat": 4.23
+       },
+       {
+        "name": "Brown rice, raw",
+        "grams": 50,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 185.0,
+        "protein": 3.75,
+        "carbs": 38.6,
+        "fat": 1.45
+       },
+       {
+        "name": "Low-fat cottage cheese (Paneer cubes)",
+        "grams": 220,
+        "usda_description": "Cheese, cottage, lowfat, 2% milkfat",
+        "kcal": 178.2,
+        "protein": 22.99,
+        "carbs": 10.47,
+        "fat": 5.0
+       },
+       {
+        "name": "Vegetable Oil",
+        "grams": 4,
+        "usda_description": "Oil, vegetable, canola",
+        "kcal": 35.3,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.0
+       }
+      ],
+      "steps": [
+       "Pressure cook the black chickpeas until soft.",
+       "Boil the brown rice in a separate pot with a pinch of salt.",
+       "Heat oil in a pan, add ginger-chili paste, cooked chickpeas, and paneer cubes.",
+       "Simmer the curry with a touch of amchur (dry mango powder) for tanginess.",
+       "Serve the chickpea and paneer curry over the cooked brown rice."
+      ],
+      "kcal": 663.1,
+      "protein": 41.07,
+      "carbs": 91.53,
+      "fat": 14.68
+     },
+     {
+      "name": "Toor Dal with Soy-Fortified Roti and Curd",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Pigeon peas (Toor Dal), raw",
+        "grams": 60,
+        "usda_description": "Pigeon peas, mature seeds, raw",
+        "kcal": 205.8,
+        "protein": 13.02,
+        "carbs": 37.68,
+        "fat": 0.89
+       },
+       {
+        "name": "Whole wheat flour",
+        "grams": 50,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 169.5,
+        "protein": 6.85,
+        "carbs": 36.3,
+        "fat": 0.95
+       },
+       {
+        "name": "Soy flour, defatted",
+        "grams": 30,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 98.7,
+        "protein": 14.1,
+        "carbs": 11.52,
+        "fat": 0.36
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59.0,
+        "protein": 10.3,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Ghee",
+        "grams": 13,
+        "usda_description": "Butter oil, anhydrous",
+        "kcal": 113.9,
+        "protein": 0.04,
+        "carbs": 0.0,
+        "fat": 12.94
+       }
+      ],
+      "steps": [
+       "Boil toor dal with turmeric and salt until mushy, then whisk until smooth.",
+       "Temper the dal with ghee, mustard seeds, curry leaves, and a tiny bit of jaggery (optional) for the Gujarati flavor.",
+       "Mix wheat flour and soy flour together and knead into a dough.",
+       "Roll into thin rotis and cook on a tawa.",
+       "Serve the hot dal with rotis and a side of thick Greek yogurt."
+      ],
+      "kcal": 646.9,
+      "protein": 44.31,
+      "carbs": 89.1,
+      "fat": 15.54
+     },
+     {
+      "name": "Soya Keema Mutter with Whole Wheat Paratha",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Soy flour, defatted (Soy Chunks proxy)",
+        "grams": 60,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 197.4,
+        "protein": 28.2,
+        "carbs": 23.04,
+        "fat": 0.72
+       },
+       {
+        "name": "Green Peas, raw",
+        "grams": 80,
+        "usda_description": "Peas, green, raw",
+        "kcal": 64.8,
+        "protein": 4.34,
+        "carbs": 11.56,
+        "fat": 0.32
+       },
+       {
+        "name": "Whole wheat flour",
+        "grams": 80,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 271.2,
+        "protein": 10.96,
+        "carbs": 58.08,
+        "fat": 1.52
+       },
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 59.0,
+        "protein": 10.3,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Ghee",
+        "grams": 8,
+        "usda_description": "Butter oil, anhydrous",
+        "kcal": 70.1,
+        "protein": 0.02,
+        "carbs": 0.0,
+        "fat": 7.96
+       }
+      ],
+      "steps": [
+       "Mince pre-soaked soy chunks to create a 'keema' texture.",
+       "Heat 4g ghee and saut\u00e9 the soy keema with green peas, onions, and dhana-jeera powder.",
+       "Simmer with a little water until the peas are cooked and the mixture is dry.",
+       "Roll the wheat flour into a paratha and cook on a tawa with the remaining ghee.",
+       "Serve the keema with hot paratha and Greek yogurt."
+      ],
+      "kcal": 662.5,
+      "protein": 53.82,
+      "carbs": 96.28,
+      "fat": 10.92
+     }
+    ]
+   }
+  ]
+ }
+}

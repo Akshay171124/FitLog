@@ -1,0 +1,616 @@
+{
+ "profile": {
+  "id": "p4",
+  "sex": "female",
+  "age": 27,
+  "height": 169,
+  "weight": 68,
+  "goal": 61,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "pescatarian (fish and seafood, no other meat)",
+  "cuisine": "Mediterranean",
+  "allergies": "celiac disease: strictly gluten-free",
+  "dislikes": "none",
+  "budget": "moderate",
+  "cook_minutes": "45"
+ },
+ "targets": {
+  "maintenance": 1980,
+  "kcal": 1490,
+  "protein": 110,
+  "fat": 41,
+  "carbs": 170,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 447,
+    "protein": 33
+   },
+   {
+    "slot": "lunch",
+    "kcal": 522,
+    "protein": 38
+   },
+   {
+    "slot": "dinner",
+    "kcal": 522,
+    "protein": 38
+   }
+  ]
+ },
+ "seconds": 10.9,
+ "usage": {
+  "promptTokenCount": 363,
+  "candidatesTokenCount": 5289,
+  "totalTokenCount": 5652,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 363
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.5-flash-lite",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Greek Smoked Salmon and Egg White Scramble with Gluten-Free Toast",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Egg whites",
+        "grams": 250,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 130,
+        "protein": 27.5,
+        "carbs": 1.8,
+        "fat": 0.5
+       },
+       {
+        "name": "Smoked salmon",
+        "grams": 50,
+        "usda_description": "Fish, salmon, smoked",
+        "kcal": 59,
+        "protein": 9.1,
+        "carbs": 0.0,
+        "fat": 2.2
+       },
+       {
+        "name": "Gluten-free bread",
+        "grams": 60,
+        "usda_description": "Leavening agents, baking powder, double-acting, sodium aluminum sulfate (proxy for GF bread base calculation)",
+        "kcal": 150,
+        "protein": 3.0,
+        "carbs": 28.0,
+        "fat": 2.5
+       },
+       {
+        "name": "Feta cheese",
+        "grams": 25,
+        "usda_description": "Cheese, feta",
+        "kcal": 65,
+        "protein": 3.5,
+        "carbs": 1.0,
+        "fat": 5.3
+       },
+       {
+        "name": "Olive oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Heat olive oil in a non-stick skillet over medium-low heat.",
+       "Pour in liquid egg whites and scramble gently until softly set.",
+       "Fold in flaked smoked salmon and crumbled feta cheese until warmed through.",
+       "Toast the gluten-free bread slices until golden.",
+       "Serve the scramble alongside the warm gluten-free toast."
+      ],
+      "kcal": 448,
+      "protein": 43.1,
+      "carbs": 30.8,
+      "fat": 15.5
+     },
+     {
+      "name": "Mediterranean Greek Yogurt, Berry and Chia Bowl",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Nonfat Greek yogurt",
+        "grams": 300,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 177,
+        "protein": 30.6,
+        "carbs": 11.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Whey protein isolate",
+        "grams": 25,
+        "usda_description": "Protein supplement, whey protein powder, isolate",
+        "kcal": 93,
+        "protein": 22.0,
+        "carbs": 0.8,
+        "fat": 0.3
+       },
+       {
+        "name": "Strawberries",
+        "grams": 150,
+        "usda_description": "Strawberries, raw",
+        "kcal": 48,
+        "protein": 1.0,
+        "carbs": 11.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Chia seeds",
+        "grams": 15,
+        "usda_description": "Seeds, chia seeds, dried",
+        "kcal": 73,
+        "protein": 2.5,
+        "carbs": 6.3,
+        "fat": 4.6
+       },
+       {
+        "name": "Gluten-free oats",
+        "grams": 30,
+        "usda_description": "Oats",
+        "kcal": 115,
+        "protein": 5.0,
+        "carbs": 20.0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Stir the whey protein isolate into the nonfat Greek yogurt until completely smooth.",
+       "In a bowl, combine the yogurt mixture with certified gluten-free raw oats.",
+       "Top with sliced fresh strawberries and chia seeds.",
+       "Let sit for 5 minutes to soften the oats slightly before eating."
+      ],
+      "kcal": 506,
+      "protein": 61.1,
+      "carbs": 50.0,
+      "fat": 8.0
+     },
+     {
+      "name": "Shrimp and Spinach Mediterranean Omelet",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Whole eggs",
+        "grams": 100,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 143,
+        "protein": 12.6,
+        "carbs": 0.7,
+        "fat": 9.5
+       },
+       {
+        "name": "Egg whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.5,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Shrimp",
+        "grams": 80,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 85,
+        "protein": 18.1,
+        "carbs": 0.2,
+        "fat": 0.9
+       },
+       {
+        "name": "Spinach",
+        "grams": 50,
+        "usda_description": "Spinach, raw",
+        "kcal": 12,
+        "protein": 1.4,
+        "carbs": 1.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Feta cheese",
+        "grams": 30,
+        "usda_description": "Cheese, feta",
+        "kcal": 78,
+        "protein": 4.2,
+        "carbs": 1.2,
+        "fat": 6.4
+       },
+       {
+        "name": "Olive oil",
+        "grams": 6,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       }
+      ],
+      "steps": [
+       "Saut\u00e9 peeled shrimp and spinach in olive oil until shrimp is pink and spinach is wilted.",
+       "Whisk whole eggs and egg whites together in a bowl and pour over the shrimp and spinach.",
+       "Cook until edges are set, then sprinkle crumbled feta cheese across one half.",
+       "Fold the omelet in half, slide onto a plate, and serve hot."
+      ],
+      "kcal": 449,
+      "protein": 52.8,
+      "carbs": 5.0,
+      "fat": 23.3
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Mediterranean Lemon Herb Tuna Salad with Quinoa",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Canned tuna in water",
+        "grams": 150,
+        "usda_description": "Fish, tuna, light, canned in water, drained",
+        "kcal": 150,
+        "protein": 33.0,
+        "carbs": 0.0,
+        "fat": 1.5
+       },
+       {
+        "name": "Quinoa",
+        "grams": 80,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 296,
+        "protein": 11.2,
+        "carbs": 52.2,
+        "fat": 4.8
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       },
+       {
+        "name": "Kalamata olives",
+        "grams": 20,
+        "usda_description": "Olives, pickled, canned or bottled, green or ripe",
+        "kcal": 29,
+        "protein": 0.2,
+        "carbs": 0.8,
+        "fat": 3.0
+       },
+       {
+        "name": "Olive oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Rinse quinoa and boil in water according to package directions until fluffy, then let cool slightly.",
+       "Drain canned tuna and flake into a mixing bowl.",
+       "Chop cucumber and slice Kalamata olives, adding them to the bowl with the tuna.",
+       "Add cooked quinoa, drizzle with olive oil and fresh lemon juice, and toss well to combine."
+      ],
+      "kcal": 534,
+      "protein": 45.1,
+      "carbs": 56.6,
+      "fat": 14.4
+     },
+     {
+      "name": "Greek Baked Cod with Herbed Rice and Roasted Zucchini",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Cod fillet",
+        "grams": 220,
+        "usda_description": "Fish, cod, Pacific, raw",
+        "kcal": 180,
+        "protein": 39.8,
+        "carbs": 0.0,
+        "fat": 1.8
+       },
+       {
+        "name": "White rice",
+        "grams": 80,
+        "usda_description": "Rice, white, long-grain, regular, raw, enriched",
+        "kcal": 288,
+        "protein": 5.7,
+        "carbs": 63.4,
+        "fat": 0.5
+       },
+       {
+        "name": "Zucchini",
+        "grams": 150,
+        "usda_description": "Squash, summer, zucchini, raw",
+        "kcal": 26,
+        "protein": 1.8,
+        "carbs": 4.7,
+        "fat": 0.5
+       },
+       {
+        "name": "Olive oil",
+        "grams": 6,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       }
+      ],
+      "steps": [
+       "Preheat oven to 200\u00b0C (400\u00b0F). Cook white rice in boiling water until tender.",
+       "Place cod fillet and chopped zucchini on a lined baking sheet.",
+       "Drizzle cod and zucchini with olive oil, season with oregano, salt, and pepper.",
+       "Bake in the oven for 15-18 minutes until the cod flakes easily with a fork, then serve with rice."
+      ],
+      "kcal": 547,
+      "protein": 47.3,
+      "carbs": 68.1,
+      "fat": 8.8
+     },
+     {
+      "name": "Mediterranean Sardine and White Bean Salad",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Canned sardines in water",
+        "grams": 130,
+        "usda_description": "Fish, sardine, Atlantic, canned in oil, drained (proxy for water-packed drainage)",
+        "kcal": 265,
+        "protein": 31.2,
+        "carbs": 0.0,
+        "fat": 14.3
+       },
+       {
+        "name": "Canned cannellini beans",
+        "grams": 150,
+        "usda_description": "Beans, white, mature seeds, canned",
+        "kcal": 138,
+        "protein": 9.1,
+        "carbs": 24.8,
+        "fat": 0.8
+       },
+       {
+        "name": "Cherry tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Red onion",
+        "grams": 40,
+        "usda_description": "Onions, red, raw",
+        "kcal": 15,
+        "protein": 0.4,
+        "carbs": 3.7,
+        "fat": 0.1
+       },
+       {
+        "name": "Gluten-free crackers",
+        "grams": 35,
+        "usda_description": "Crackers, gluten-free, rice-based",
+        "kcal": 130,
+        "protein": 2.0,
+        "carbs": 24.0,
+        "fat": 3.0
+       }
+      ],
+      "steps": [
+       "Rinse and drain canned cannellini beans.",
+       "Halve the cherry tomatoes and thinly slice the red onion.",
+       "In a bowl, combine beans, tomatoes, red onion, and drained sardines.",
+       "Dress with lemon juice, salt, and pepper, and serve alongside gluten-free crackers."
+      ],
+      "kcal": 566,
+      "protein": 43.6,
+      "carbs": 56.4,
+      "fat": 18.4
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Mediterranean Garlic Butter Shrimp with Gluten-Free Pasta",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Shrimp",
+        "grams": 200,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 212,
+        "protein": 45.2,
+        "carbs": 0.4,
+        "fat": 2.2
+       },
+       {
+        "name": "Gluten-free chickpea pasta",
+        "grams": 80,
+        "usda_description": "Pasta, gluten-free, made from legume flour (proxy for chickpea pasta)",
+        "kcal": 280,
+        "protein": 16.0,
+        "carbs": 46.0,
+        "fat": 4.0
+       },
+       {
+        "name": "Butter",
+        "grams": 10,
+        "usda_description": "Butter, salted",
+        "kcal": 72,
+        "protein": 0.1,
+        "carbs": 0.1,
+        "fat": 8.1
+       },
+       {
+        "name": "Garlic",
+        "grams": 10,
+        "usda_description": "Garlic, raw",
+        "kcal": 15,
+        "protein": 0.6,
+        "carbs": 3.3,
+        "fat": 0.1
+       },
+       {
+        "name": "Spinach",
+        "grams": 60,
+        "usda_description": "Spinach, raw",
+        "kcal": 14,
+        "protein": 1.7,
+        "carbs": 2.2,
+        "fat": 0.2
+       }
+      ],
+      "steps": [
+       "Boil gluten-free chickpea pasta in salted water until al dente, then drain.",
+       "Melt butter in a skillet over medium heat and saut\u00e9 minced garlic until fragrant.",
+       "Add raw shrimp and spinach to the skillet, cooking until shrimp turns pink and opaque.",
+       "Toss the cooked chickpea pasta directly into the garlic butter shrimp mixture and serve."
+      ],
+      "kcal": 593,
+      "protein": 63.6,
+      "carbs": 52.0,
+      "fat": 14.6
+     },
+     {
+      "name": "Greek Lemon Oregano Salmon with Roasted Potatoes",
+      "prep_minutes": 40,
+      "ingredients": [
+       {
+        "name": "Salmon fillet",
+        "grams": 160,
+        "usda_description": "Fish, salmon, chinook, raw",
+        "kcal": 288,
+        "protein": 31.4,
+        "carbs": 0.0,
+        "fat": 17.3
+       },
+       {
+        "name": "Potatoes",
+        "grams": 180,
+        "usda_description": "Potatoes, flesh and skin, raw",
+        "kcal": 158,
+        "protein": 3.8,
+        "carbs": 35.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive oil",
+        "grams": 7,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 62,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 7.0
+       },
+       {
+        "name": "Broccoli",
+        "grams": 100,
+        "usda_description": "Broccoli, raw",
+        "kcal": 34,
+        "protein": 2.8,
+        "carbs": 6.6,
+        "fat": 0.4
+       }
+      ],
+      "steps": [
+       "Preheat oven to 200\u00b0C (400\u00b0F). Cut potatoes into wedges and toss with half the olive oil, salt, and oregano.",
+       "Spread potatoes on a baking tray and roast for 20 minutes.",
+       "Add the salmon fillet and broccoli florets to the tray, drizzle remaining olive oil over them.",
+       "Return to the oven for 15 minutes until potatoes are crispy and salmon is cooked through."
+      ],
+      "kcal": 542,
+      "protein": 38.0,
+      "carbs": 42.4,
+      "fat": 24.9
+     },
+     {
+      "name": "Mediterranean White Fish and Tomato Stew",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Hake or White Fish fillet",
+        "grams": 250,
+        "usda_description": "Fish, hake, white, raw",
+        "kcal": 208,
+        "protein": 45.5,
+        "carbs": 0.0,
+        "fat": 2.5
+       },
+       {
+        "name": "Canned crushed tomatoes",
+        "grams": 200,
+        "usda_description": "Tomatoes, canned, crushed",
+        "kcal": 64,
+        "protein": 3.2,
+        "carbs": 13.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Canned chickpeas",
+        "grams": 100,
+        "usda_description": "Chickpeas, mature seeds, canned",
+        "kcal": 164,
+        "protein": 8.9,
+        "carbs": 27.4,
+        "fat": 2.6
+       },
+       {
+        "name": "Feta cheese",
+        "grams": 30,
+        "usda_description": "Cheese, feta",
+        "kcal": 78,
+        "protein": 4.2,
+        "carbs": 1.2,
+        "fat": 6.4
+       },
+       {
+        "name": "Olive oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Heat olive oil in a skillet and pour in crushed tomatoes, simmering for 5 minutes.",
+       "Add rinsed chickpeas and nestle the white fish fillets directly into the tomato sauce.",
+       "Cover and simmer over medium-low heat for 10-12 minutes until fish is cooked through.",
+       "Crumble feta cheese over the top just before serving."
+      ],
+      "kcal": 558,
+      "protein": 61.8,
+      "carbs": 42.4,
+      "fat": 16.9
+     }
+    ]
+   }
+  ]
+ }
+}

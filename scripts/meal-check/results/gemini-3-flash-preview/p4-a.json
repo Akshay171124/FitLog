@@ -1,0 +1,652 @@
+{
+ "profile": {
+  "id": "p4",
+  "sex": "female",
+  "age": 27,
+  "height": 169,
+  "weight": 68,
+  "goal": 61,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "pescatarian (fish and seafood, no other meat)",
+  "cuisine": "Mediterranean",
+  "allergies": "celiac disease: strictly gluten-free",
+  "dislikes": "none",
+  "budget": "moderate",
+  "cook_minutes": "45"
+ },
+ "targets": {
+  "maintenance": 1980,
+  "kcal": 1490,
+  "protein": 110,
+  "fat": 41,
+  "carbs": 170,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 447,
+    "protein": 33
+   },
+   {
+    "slot": "lunch",
+    "kcal": 522,
+    "protein": 38
+   },
+   {
+    "slot": "dinner",
+    "kcal": 522,
+    "protein": 38
+   }
+  ]
+ },
+ "seconds": 45.4,
+ "usage": {
+  "promptTokenCount": 363,
+  "candidatesTokenCount": 3355,
+  "totalTokenCount": 13280,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 363
+   }
+  ],
+  "thoughtsTokenCount": 9562,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Greek Yogurt and Smoked Salmon Savory Bowl",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 350,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 206,
+        "protein": 36.0,
+        "carbs": 12.6,
+        "fat": 1.4
+       },
+       {
+        "name": "Smoked Salmon",
+        "grams": 100,
+        "usda_description": "Fish, salmon, chinook, smoked",
+        "kcal": 117,
+        "protein": 18.3,
+        "carbs": 0.0,
+        "fat": 4.3
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Rice Crackers",
+        "grams": 20,
+        "usda_description": "Rice cakes, brown rice, plain",
+        "kcal": 75,
+        "protein": 1.4,
+        "carbs": 16.0,
+        "fat": 0.5
+       }
+      ],
+      "steps": [
+       "Scoop the Greek yogurt into a bowl.",
+       "Top with chopped cucumber and sliced smoked salmon.",
+       "Drizzle with olive oil and season with black pepper and dried oregano.",
+       "Serve with the gluten-free rice crackers on the side."
+      ],
+      "kcal": 457,
+      "protein": 56.4,
+      "carbs": 32.2,
+      "fat": 11.3
+     },
+     {
+      "name": "Mediterranean Egg White and Shrimp Scramble",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Liquid Egg Whites",
+        "grams": 250,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 130,
+        "protein": 27.2,
+        "carbs": 1.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Raw Shrimp",
+        "grams": 100,
+        "usda_description": "Crustaceans, shrimp, mixed species, raw",
+        "kcal": 85,
+        "protein": 20.1,
+        "carbs": 0.9,
+        "fat": 0.5
+       },
+       {
+        "name": "Fresh Spinach",
+        "grams": 50,
+        "usda_description": "Spinach, raw",
+        "kcal": 12,
+        "protein": 1.4,
+        "carbs": 1.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Feta Cheese",
+        "grams": 25,
+        "usda_description": "Cheese, feta",
+        "kcal": 66,
+        "protein": 3.6,
+        "carbs": 1.0,
+        "fat": 5.3
+       },
+       {
+        "name": "Quinoa",
+        "grams": 40,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 147,
+        "protein": 5.6,
+        "carbs": 25.6,
+        "fat": 2.4
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 1,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 9,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Rinse and boil the quinoa in water for 15 minutes until tender.",
+       "Lightly grease a pan with olive oil and saut\u00e9 the shrimp until pink.",
+       "Add spinach to the pan until wilted, then pour in the egg whites.",
+       "Scramble until set and stir in the feta cheese before serving."
+      ],
+      "kcal": 449,
+      "protein": 57.9,
+      "carbs": 31.1,
+      "fat": 9.8
+     },
+     {
+      "name": "Mediterranean Smoothie Bowl with Walnuts",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Nonfat Greek Yogurt",
+        "grams": 300,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 177,
+        "protein": 30.9,
+        "carbs": 10.8,
+        "fat": 1.2
+       },
+       {
+        "name": "Whey Protein Isolate",
+        "grams": 20,
+        "usda_description": "Whey protein powder isolate",
+        "kcal": 72,
+        "protein": 16.4,
+        "carbs": 1.5,
+        "fat": 0.2
+       },
+       {
+        "name": "Blueberries",
+        "grams": 100,
+        "usda_description": "Blueberries, raw",
+        "kcal": 57,
+        "protein": 0.7,
+        "carbs": 14.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Walnuts",
+        "grams": 16,
+        "usda_description": "Nuts, walnuts, english",
+        "kcal": 105,
+        "protein": 2.4,
+        "carbs": 2.2,
+        "fat": 10.4
+       },
+       {
+        "name": "Honey",
+        "grams": 12,
+        "usda_description": "Honey",
+        "kcal": 36,
+        "protein": 0.0,
+        "carbs": 10.0,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Whisk the protein powder into the Greek yogurt until smooth.",
+       "Pour the mixture into a bowl.",
+       "Top with fresh blueberries and crushed walnuts.",
+       "Drizzle the honey over the top and enjoy."
+      ],
+      "kcal": 447,
+      "protein": 50.4,
+      "carbs": 39.0,
+      "fat": 12.1
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Baked Cod with Quinoa and Olives",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Atlantic Cod",
+        "grams": 200,
+        "usda_description": "Fish, cod, Atlantic, raw",
+        "kcal": 164,
+        "protein": 35.6,
+        "carbs": 0.0,
+        "fat": 1.3
+       },
+       {
+        "name": "Quinoa",
+        "grams": 70,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 258,
+        "protein": 9.8,
+        "carbs": 44.8,
+        "fat": 4.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 6,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       },
+       {
+        "name": "Cherry Tomatoes",
+        "grams": 100,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 18,
+        "protein": 0.9,
+        "carbs": 3.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Kalamata Olives",
+        "grams": 15,
+        "usda_description": "Olives, ripe, canned (jumbo-super jumbo)",
+        "kcal": 18,
+        "protein": 0.1,
+        "carbs": 1.0,
+        "fat": 1.6
+       }
+      ],
+      "steps": [
+       "Preheat oven to 400\u00b0F (200\u00b0C) and bake the cod for 15-20 minutes.",
+       "Boil the quinoa in water for 15 minutes.",
+       "Halve the tomatoes and olives and toss them with the cooked quinoa and olive oil.",
+       "Serve the cod on top of the quinoa mixture."
+      ],
+      "kcal": 511,
+      "protein": 46.4,
+      "carbs": 49.7,
+      "fat": 13.3
+     },
+     {
+      "name": "Tuna and Chickpea Mediterranean Salad",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Canned Light Tuna",
+        "grams": 160,
+        "usda_description": "Fish, tuna, light, canned in water, drained solids",
+        "kcal": 186,
+        "protein": 40.8,
+        "carbs": 0.0,
+        "fat": 1.3
+       },
+       {
+        "name": "Dry Chickpeas",
+        "grams": 65,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+        "kcal": 246,
+        "protein": 12.6,
+        "carbs": 41.0,
+        "fat": 3.9
+       },
+       {
+        "name": "Red Onion",
+        "grams": 30,
+        "usda_description": "Onions, raw",
+        "kcal": 12,
+        "protein": 0.3,
+        "carbs": 2.8,
+        "fat": 0.0
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 7,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 62,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 7.0
+       },
+       {
+        "name": "Lemon Juice",
+        "grams": 20,
+        "usda_description": "Lemon juice, raw",
+        "kcal": 4,
+        "protein": 0.1,
+        "carbs": 1.4,
+        "fat": 0.0
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Boil pre-soaked chickpeas for 45 minutes (or use the equivalent drained canned weight).",
+       "Combine tuna, cooked chickpeas, chopped onion, and chopped cucumber in a bowl.",
+       "Whisk olive oil and lemon juice together for the dressing.",
+       "Toss the salad with the dressing and serve cold."
+      ],
+      "kcal": 525,
+      "protein": 54.5,
+      "carbs": 48.8,
+      "fat": 12.3
+     },
+     {
+      "name": "Greek Salmon and Potato Salad",
+      "prep_minutes": 40,
+      "ingredients": [
+       {
+        "name": "Pink Salmon",
+        "grams": 180,
+        "usda_description": "Fish, salmon, pink, raw",
+        "kcal": 211,
+        "protein": 35.9,
+        "carbs": 0.0,
+        "fat": 6.2
+       },
+       {
+        "name": "Potato",
+        "grams": 200,
+        "usda_description": "Potatoes, flesh and skin, raw",
+        "kcal": 154,
+        "protein": 4.0,
+        "carbs": 34.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 10,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Fresh Spinach",
+        "grams": 100,
+        "usda_description": "Spinach, raw",
+        "kcal": 23,
+        "protein": 2.9,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Feta Cheese",
+        "grams": 15,
+        "usda_description": "Cheese, feta",
+        "kcal": 39,
+        "protein": 2.1,
+        "carbs": 0.6,
+        "fat": 3.2
+       },
+       {
+        "name": "Cherry Tomatoes",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw, year round average",
+        "kcal": 9,
+        "protein": 0.4,
+        "carbs": 1.9,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Dice the potatoes and boil until tender.",
+       "Pan-sear the salmon with 5g of olive oil for 4 minutes per side.",
+       "Whisk the remaining 5g olive oil with lemon juice and salt.",
+       "Combine spinach, potatoes, tomatoes, and feta in a bowl, then top with salmon and dressing."
+      ],
+      "kcal": 524,
+      "protein": 45.3,
+      "carbs": 41.0,
+      "fat": 20.1
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Seared Salmon with Sweet Potato and Asparagus",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Chinook Salmon",
+        "grams": 160,
+        "usda_description": "Fish, salmon, chinook, raw",
+        "kcal": 286,
+        "protein": 32.2,
+        "carbs": 0.0,
+        "fat": 16.6
+       },
+       {
+        "name": "Sweet Potato",
+        "grams": 180,
+        "usda_description": "Sweet potato, raw, unprepared",
+        "kcal": 155,
+        "protein": 2.8,
+        "carbs": 36.2,
+        "fat": 0.1
+       },
+       {
+        "name": "Asparagus",
+        "grams": 150,
+        "usda_description": "Asparagus, raw",
+        "kcal": 30,
+        "protein": 3.3,
+        "carbs": 5.8,
+        "fat": 0.2
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 5,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       },
+       {
+        "name": "Lime Juice",
+        "grams": 20,
+        "usda_description": "Lime juice, raw",
+        "kcal": 5,
+        "protein": 0.1,
+        "carbs": 1.7,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Cube the sweet potato and roast at 400\u00b0F (200\u00b0C) for 25 minutes.",
+       "Add asparagus to the baking tray for the last 10 minutes of roasting.",
+       "Pan-sear the salmon in the olive oil for 3-5 minutes per side.",
+       "Drizzle lime juice over the fish and vegetables before serving."
+      ],
+      "kcal": 520,
+      "protein": 38.4,
+      "carbs": 43.7,
+      "fat": 21.9
+     },
+     {
+      "name": "White Fish Corn Tacos with Avocado Slaw",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Tilapia",
+        "grams": 220,
+        "usda_description": "Fish, tilapia, raw",
+        "kcal": 211,
+        "protein": 44.2,
+        "carbs": 0.0,
+        "fat": 3.7
+       },
+       {
+        "name": "Corn Tortillas",
+        "grams": 100,
+        "usda_description": "Tortillas, ready-to-bake or -fry, corn",
+        "kcal": 218,
+        "protein": 5.7,
+        "carbs": 44.7,
+        "fat": 2.8
+       },
+       {
+        "name": "Cabbage",
+        "grams": 150,
+        "usda_description": "Cabbage, raw",
+        "kcal": 38,
+        "protein": 1.9,
+        "carbs": 8.7,
+        "fat": 0.1
+       },
+       {
+        "name": "Avocado",
+        "grams": 30,
+        "usda_description": "Avocados, raw, all commercial varieties",
+        "kcal": 48,
+        "protein": 0.6,
+        "carbs": 2.6,
+        "fat": 4.4
+       },
+       {
+        "name": "Lime Juice",
+        "grams": 20,
+        "usda_description": "Lime juice, raw",
+        "kcal": 5,
+        "protein": 0.1,
+        "carbs": 1.7,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Season the tilapia and pan-fry over medium heat until flaky.",
+       "Shred the cabbage and toss with lime juice and mashed avocado.",
+       "Warm the corn tortillas in a dry pan.",
+       "Fill the tortillas with the fish and the cabbage slaw."
+      ],
+      "kcal": 520,
+      "protein": 52.5,
+      "carbs": 57.7,
+      "fat": 11.0
+     },
+     {
+      "name": "Mediterranean Scallop and Brown Rice Pilaf",
+      "prep_minutes": 45,
+      "ingredients": [
+       {
+        "name": "Scallops",
+        "grams": 200,
+        "usda_description": "Mollusks, scallop, mixed species, raw",
+        "kcal": 176,
+        "protein": 34.2,
+        "carbs": 4.7,
+        "fat": 1.5
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 80,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 290,
+        "protein": 6.3,
+        "carbs": 60.9,
+        "fat": 2.3
+       },
+       {
+        "name": "Red Bell Pepper",
+        "grams": 100,
+        "usda_description": "Peppers, sweet, red, raw",
+        "kcal": 26,
+        "protein": 1.0,
+        "carbs": 6.0,
+        "fat": 0.3
+       },
+       {
+        "name": "Olive Oil",
+        "grams": 3,
+        "usda_description": "Oil, olive, salad or cooking",
+        "kcal": 27,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 3.0
+       },
+       {
+        "name": "Lemon Juice",
+        "grams": 15,
+        "usda_description": "Lemon juice, raw",
+        "kcal": 3,
+        "protein": 0.1,
+        "carbs": 1.1,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Boil the brown rice in water for 35-40 minutes until tender.",
+       "Saut\u00e9 the diced bell pepper in olive oil until soft.",
+       "Sear the scallops in a very hot pan for 2 minutes per side.",
+       "Mix the rice and peppers, then serve with scallops and a squeeze of lemon."
+      ],
+      "kcal": 522,
+      "protein": 41.6,
+      "carbs": 72.7,
+      "fat": 7.1
+     }
+    ]
+   }
+  ]
+ }
+}

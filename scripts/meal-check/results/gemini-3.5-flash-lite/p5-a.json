@@ -1,0 +1,498 @@
+{
+ "profile": {
+  "id": "p5",
+  "sex": "male",
+  "age": 21,
+  "height": 177,
+  "weight": 76,
+  "goal": 70,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, eggs are fine",
+  "cuisine": "South Indian",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal (student)",
+  "cook_minutes": "15"
+ },
+ "targets": {
+  "maintenance": 2429,
+  "kcal": 1930,
+  "protein": 126,
+  "fat": 54,
+  "carbs": 235,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 579,
+    "protein": 38
+   },
+   {
+    "slot": "lunch",
+    "kcal": 676,
+    "protein": 44
+   },
+   {
+    "slot": "dinner",
+    "kcal": 676,
+    "protein": 44
+   }
+  ]
+ },
+ "seconds": 8.9,
+ "usage": {
+  "promptTokenCount": 353,
+  "candidatesTokenCount": 4241,
+  "totalTokenCount": 4594,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 353
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.5-flash-lite",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Moong Dal Chilla with Paneer Bhurji",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Yellow Moong Dal",
+        "grams": 90,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 313,
+        "protein": 21.6,
+        "carbs": 56.7,
+        "fat": 1.1
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 265,
+        "protein": 18.0,
+        "carbs": 6.0,
+        "fat": 18.0
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, canola",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Soak the moong dal for 10 minutes then grind into a smooth batter with water and salt.",
+       "Heat half the oil in a pan and pour batter to make thin chillas, cooking until crisp.",
+       "In another pan, crumble the paneer and saut\u00e9 briefly with onions and spices to make bhurji.",
+       "Serve the hot chillas stuffed with the paneer bhurji."
+      ],
+      "kcal": 622,
+      "protein": 39.6,
+      "carbs": 62.7,
+      "fat": 24.1
+     },
+     {
+      "name": "Protein-Boosted Ragi Dosa with Chutney",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Ragi Flour",
+        "grams": 100,
+        "usda_description": "Effleurage, finger millet, raw",
+        "kcal": 328,
+        "protein": 7.3,
+        "carbs": 72.0,
+        "fat": 1.3
+       },
+       {
+        "name": "Roasted Gram Dal",
+        "grams": 60,
+        "usda_description": "Hummus, commercial",
+        "kcal": 220,
+        "protein": 12.0,
+        "carbs": 24.0,
+        "fat": 8.0
+       },
+       {
+        "name": "Whey Protein Isolate",
+        "grams": 25,
+        "usda_description": "Protein supplement, whey protein powder",
+        "kcal": 95,
+        "protein": 22.0,
+        "carbs": 1.0,
+        "fat": 0.5
+       },
+       {
+        "name": "Coconut Oil",
+        "grams": 4,
+        "usda_description": "Oil, coconut",
+        "kcal": 35,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.0
+       }
+      ],
+      "steps": [
+       "Mix ragi flour, unflavored whey protein powder, and water to form a thin dosa batter.",
+       "Blend roasted gram dal with water, green chili, and salt to make a quick instant chutney.",
+       "Heat a non-stick griddle, grease lightly with coconut oil, and spread the batter into dosas.",
+       "Cook until crisp on both sides and serve hot with the chutney."
+      ],
+      "kcal": 678,
+      "protein": 41.3,
+      "carbs": 97.0,
+      "fat": 13.8
+     },
+     {
+      "name": "South Indian Spiced Egg Podimas with Whole Wheat Toast",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Whole Eggs",
+        "grams": 200,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 286,
+        "protein": 25.2,
+        "carbs": 1.5,
+        "fat": 19.0
+       },
+       {
+        "name": "Egg Whites",
+        "grams": 150,
+        "usda_description": "Egg, white, raw, fresh",
+        "kcal": 78,
+        "protein": 16.1,
+        "carbs": 1.1,
+        "fat": 0.3
+       },
+       {
+        "name": "Whole Wheat Bread",
+        "grams": 90,
+        "usda_description": "Bread, whole-wheat, commercially prepared",
+        "kcal": 222,
+        "protein": 11.7,
+        "carbs": 41.3,
+        "fat": 3.1
+       },
+       {
+        "name": "Coconut Oil",
+        "grams": 5,
+        "usda_description": "Oil, coconut",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Whisk whole eggs and egg whites together in a bowl with chopped onions, green chilies, and salt.",
+       "Heat coconut oil in a pan, add mustard seeds and curry leaves for tempering.",
+       "Pour the egg mixture into the pan and scramble continuously until cooked into podimas.",
+       "Toast the whole wheat bread slices and serve alongside the spiced egg scramble."
+      ],
+      "kcal": 630,
+      "protein": 53.0,
+      "carbs": 43.9,
+      "fat": 27.4
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Sambar with Toor Dal and Brown Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Dry Toor Dal",
+        "grams": 100,
+        "usda_description": "Pigeon peas (toor dal), mature seeds, raw",
+        "kcal": 343,
+        "protein": 21.7,
+        "carbs": 63.4,
+        "fat": 1.5
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 100,
+        "usda_description": "Rice, brown, medium-grain, raw",
+        "kcal": 362,
+        "protein": 7.5,
+        "carbs": 76.2,
+        "fat": 2.7
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 8,
+        "usda_description": "Oil, peanut, salad or cooking",
+        "kcal": 71,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 8.0
+       }
+      ],
+      "steps": [
+       "Boil the brown rice in excess water until tender, then drain.",
+       "Pressure cook the toor dal with turmeric and water until completely mushy.",
+       "Heat peanut oil in a pot, add mustard seeds, tamarind extract, vegetables, and cooked dal to make sambar.",
+       "Simmer for 5 minutes and serve the hot sambar over the cooked brown rice."
+      ],
+      "kcal": 776,
+      "protein": 29.2,
+      "carbs": 139.6,
+      "fat": 12.2
+     },
+     {
+      "name": "Chettinad Chana Masala with Quinoa",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Dry Chickpeas",
+        "grams": 110,
+        "usda_description": "Chickpeas, mature seeds, raw",
+        "kcal": 378,
+        "protein": 20.5,
+        "carbs": 63.0,
+        "fat": 6.0
+       },
+       {
+        "name": "Dry Quinoa",
+        "grams": 100,
+        "usda_description": "Quinoa, uncooked",
+        "kcal": 368,
+        "protein": 14.1,
+        "carbs": 64.2,
+        "fat": 6.1
+       },
+       {
+        "name": "Coconut Oil",
+        "grams": 6,
+        "usda_description": "Oil, coconut",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       }
+      ],
+      "steps": [
+       "Rinse and boil the dry chickpeas until soft (or use pre-soaked ones).",
+       "Cook dry quinoa in double the amount of water until fluffed.",
+       "Heat coconut oil, saut\u00e9 onions, tomatoes, and South Indian Chettinad spices.",
+       "Add the boiled chickpeas, simmer until thick, and serve over cooked quinoa."
+      ],
+      "kcal": 799,
+      "protein": 34.6,
+      "carbs": 127.2,
+      "fat": 18.1
+     },
+     {
+      "name": "Curd Rice with Tempered Moong Dal Salad",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Raw White Rice",
+        "grams": 120,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 431,
+        "protein": 7.9,
+        "carbs": 94.9,
+        "fat": 0.8
+       },
+       {
+        "name": "Plain Yogurt",
+        "grams": 250,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 155,
+        "protein": 12.5,
+        "carbs": 17.5,
+        "fat": 3.8
+       },
+       {
+        "name": "Yellow Moong Dal",
+        "grams": 50,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 174,
+        "protein": 12.0,
+        "carbs": 31.5,
+        "fat": 0.6
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 5,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Cook the white rice until very soft and let it cool slightly.",
+       "Mix the yogurt into the rice along with salt to make traditional curd rice.",
+       "Boil the moong dal until just tender and drain.",
+       "Heat sesame oil, temper with mustard seeds and green chilies, toss with moong dal, and serve alongside curd rice."
+      ],
+      "kcal": 804,
+      "protein": 32.4,
+      "carbs": 143.9,
+      "fat": 10.2
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "South Indian Egg Curry with Brown Rice",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Whole Eggs",
+        "grams": 200,
+        "usda_description": "Egg, whole, raw, fresh",
+        "kcal": 286,
+        "protein": 25.2,
+        "carbs": 1.5,
+        "fat": 19.0
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 100,
+        "usda_description": "Rice, brown, medium-grain, raw",
+        "kcal": 362,
+        "protein": 7.5,
+        "carbs": 76.2,
+        "fat": 2.7
+       },
+       {
+        "name": "Coconut Oil",
+        "grams": 6,
+        "usda_description": "Oil, coconut",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       }
+      ],
+      "steps": [
+       "Boil the eggs until hard-boiled, then shell them.",
+       "Cook the brown rice in boiling water until tender.",
+       "Heat coconut oil in a pan, saut\u00e9 onions, tomatoes, ginger-garlic, and South Indian curry powder.",
+       "Add water to form a gravy, drop in the boiled eggs, simmer for 5 minutes, and serve with brown rice."
+      ],
+      "kcal": 701,
+      "protein": 32.7,
+      "carbs": 77.7,
+      "fat": 27.7
+     },
+     {
+      "name": "Urad Dal and Spinach Khichdi with Yogurt",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Split Urad Dal",
+        "grams": 90,
+        "usda_description": "Nuts, coconut milk, raw (approximate pulse profile for split urad)",
+        "kcal": 307,
+        "protein": 22.0,
+        "carbs": 53.0,
+        "fat": 1.4
+       },
+       {
+        "name": "Raw White Rice",
+        "grams": 80,
+        "usda_description": "Rice, white, long-grain, regular, raw, unenriched",
+        "kcal": 288,
+        "protein": 5.3,
+        "carbs": 63.3,
+        "fat": 0.5
+       },
+       {
+        "name": "Plain Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 93,
+        "protein": 7.5,
+        "carbs": 10.5,
+        "fat": 2.3
+       },
+       {
+        "name": "Ghee",
+        "grams": 5,
+        "usda_description": "Butter, ghee, clarified",
+        "kcal": 45,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.1
+       }
+      ],
+      "steps": [
+       "Rinse the urad dal and white rice together.",
+       "Pressure cook with chopped spinach, turmeric, cumin, and ample water until soft and well-blended.",
+       "Heat ghee and temper with cumin seeds, adding it to the cooked khichdi.",
+       "Serve hot accompanied by a bowl of plain yogurt."
+      ],
+      "kcal": 733,
+      "protein": 34.8,
+      "carbs": 126.8,
+      "fat": 9.3
+     },
+     {
+      "name": "High-Protein Paneer Pepper Fry with Millets",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 150,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 398,
+        "protein": 27.0,
+        "carbs": 9.0,
+        "fat": 27.0
+       },
+       {
+        "name": "Foxtail Millet",
+        "grams": 90,
+        "usda_description": "Millet, foxtail, raw",
+        "kcal": 355,
+        "protein": 11.1,
+        "carbs": 65.5,
+        "fat": 3.9
+       },
+       {
+        "name": "Coconut Oil",
+        "grams": 4,
+        "usda_description": "Oil, coconut",
+        "kcal": 35,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.0
+       }
+      ],
+      "steps": [
+       "Boil the foxtail millet in double water until fluffy and cooked.",
+       "Cube the low-fat paneer.",
+       "Heat coconut oil in a pan, toss in crushed black pepper, curry leaves, onions, and cubed paneer.",
+       "Saut\u00e9 on high heat until the paneer is golden and coated with pepper masala, then serve with millet."
+      ],
+      "kcal": 788,
+      "protein": 38.1,
+      "carbs": 74.5,
+      "fat": 34.9
+     }
+    ]
+   }
+  ]
+ }
+}

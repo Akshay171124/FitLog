@@ -1,6 +1,6 @@
 # FitLog
 
-Native SwiftUI iPhone app: a personal daily food and training log on a 6-month fat-loss plan, for the owner plus a few testers, each with their own account. Local first: the phone keeps a full copy of the log and works offline. Each person signs in with Google and has a Firebase account that holds a copy of their log and plan numbers (Firestore over REST only, Spark plan, no SDKs, no third-party packages).
+Native SwiftUI iPhone app: a personal daily food and training log on a 6-month fat-loss plan, for the owner plus a few testers, each with their own account. Local first: the phone keeps a full copy of the log and works offline. Each person signs in with Google and has a Firebase account that holds a copy of their log and plan numbers (Firestore over REST, Spark plan).
 
 Full product, plan and data documentation: `docs/PROJECT.md`. Read it before changing plan logic or the data format.
 
@@ -38,7 +38,7 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 ## Constraints
 
 - Local first, with an account: the app opens and logs offline from the local copy. Sign-in is Google through `ASWebAuthenticationSession` (code flow with PKCE), then Firebase Auth over REST. Sync is Cloud Firestore over REST. Firebase Spark plan only, Google sign-in project in Testing.
-- No Firebase or Google SDKs and no third-party packages: Foundation, SwiftUI, AuthenticationServices, CryptoKit, Security, Network and os only.
+- Firebase and Google SDKs are allowed, added through Swift Package Manager in `project.yml`. Sign-in, auth and sync keep their working REST code unless a design moves them. Other third-party packages need a stated reason.
 - iOS 17.0+, SwiftUI, Swift Charts. The AI estimate uses Foundation Models (iOS 26+ with Apple Intelligence) and is hidden elsewhere. Keep it compiling in both Swift 5 mode and Swift 6 / default MainActor isolation (Xcode 26 templates).
 - Free Personal Team only: no iCloud/CloudKit, push or other paid-only capabilities.
 - Units: lifts in lb, body weight in kg, waist in cm, water in 250 ml glasses.
@@ -74,7 +74,7 @@ Device install uses a free Apple ID (Personal Team). The repo is public, so the 
 ## Rules for changes
 
 - The three Firebase values (`FITLOG_FIREBASE_API_KEY`, `FITLOG_FIREBASE_PROJECT_ID`, `FITLOG_GOOGLE_CLIENT_ID`) live only in `Config/Personal.xcconfig`. The project ID, API key, client ID, bundle ID and team ID never go in the repo, docs or tests. Tests use `testConfig` and made-up values, never real ones.
-- No Firebase or Google SDKs. Keep the network layer (`Net/`, `Account/` clients, `Sync/`) `nonisolated` and `Sendable`; it never touches `DayLog`, `Plan` or `Store`.
+- Keep the network layer (`Net/`, `Account/` clients, `Sync/`) `nonisolated` and `Sendable`; it never touches `DayLog`, `Plan` or `Store`.
 - Day changes reach the account only through `Store` and its edit hook (`store.update`, `setWeight`, `setReps`, plus the sync entry points `applyRemote` and `adopt`). The hook marks the day pending.
 - Keep the day JSON as the stored `log` string in Firestore, in the same format as the file and backups.
 - Never delete `daily-log-before-sign-in.json`, the renamed pre-sign-in log (a timestamped name if one already exists). Not even Delete account removes it.

@@ -1,0 +1,669 @@
+{
+ "profile": {
+  "id": "p1",
+  "sex": "male",
+  "age": 29,
+  "height": 174,
+  "weight": 80,
+  "goal": 72,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, no eggs (dairy is fine)",
+  "cuisine": "Gujarati home cooking",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 2403,
+  "kcal": 1900,
+  "protein": 130,
+  "fat": 53,
+  "carbs": 226,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 570,
+    "protein": 39
+   },
+   {
+    "slot": "lunch",
+    "kcal": 665,
+    "protein": 46
+   },
+   {
+    "slot": "dinner",
+    "kcal": 665,
+    "protein": 46
+   }
+  ]
+ },
+ "seconds": 171.8,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 3583,
+  "totalTokenCount": 12994,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "thoughtsTokenCount": 9057,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.6-flash",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Moong and Low-Fat Paneer Chilla with Dahi",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Dry Mung Beans",
+        "grams": 70,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 243,
+        "protein": 16.8,
+        "carbs": 44.1,
+        "fat": 0.8
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 130,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 199,
+        "protein": 23.4,
+        "carbs": 3.9,
+        "fat": 9.8
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 6,
+        "usda_description": "Oil, peanut",
+        "kcal": 53,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 6
+       },
+       {
+        "name": "Tomato",
+        "grams": 50,
+        "usda_description": "Tomatoes, red, ripe, raw",
+        "kcal": 9,
+        "protein": 0.4,
+        "carbs": 1.9,
+        "fat": 0.1
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 63,
+        "protein": 5.3,
+        "carbs": 7,
+        "fat": 1.5
+       }
+      ],
+      "steps": [
+       "Grind soaked dry mung beans with ginger and green chilies into a smooth batter.",
+       "Season batter with salt, turmeric, and cumin.",
+       "Griddle savory pancakes on a pan using peanut oil.",
+       "Stuff chilla with crumbled low-fat paneer and diced tomatoes.",
+       "Serve hot with plain low-fat yogurt."
+      ],
+      "kcal": 567,
+      "protein": 45.9,
+      "carbs": 56.9,
+      "fat": 18.2
+     },
+     {
+      "name": "Soy and Besan Protein Handvo",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Besan",
+        "grams": 60,
+        "usda_description": "Chickpea flour (besan)",
+        "kcal": 232,
+        "protein": 13.4,
+        "carbs": 34.7,
+        "fat": 3.7
+       },
+       {
+        "name": "Defatted Soy Flour",
+        "grams": 45,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 155,
+        "protein": 23.4,
+        "carbs": 14.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 120,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 76,
+        "protein": 6.3,
+        "carbs": 8.4,
+        "fat": 1.8
+       },
+       {
+        "name": "Bottle Gourd (Lauki)",
+        "grams": 100,
+        "usda_description": "Gourd, white-flower (calabash), raw",
+        "kcal": 15,
+        "protein": 0.6,
+        "carbs": 3.4,
+        "fat": 0.2
+       },
+       {
+        "name": "Mustard Oil",
+        "grams": 8,
+        "usda_description": "Oil, mustard",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       }
+      ],
+      "steps": [
+       "Mix besan, soy flour, low-fat yogurt, and water to make a thick batter.",
+       "Fold in grated bottle gourd and traditional spices like turmeric and mustard seeds.",
+       "Heat mustard oil in a non-stick pan and temper with sesame seeds.",
+       "Pour batter into the pan, cover, and cook on low heat until crisp on both sides.",
+       "Cut into slices and serve warm."
+      ],
+      "kcal": 548,
+      "protein": 43.7,
+      "carbs": 61.4,
+      "fat": 13.9
+     },
+     {
+      "name": "Methi Paneer Thepla with Masala Dahi",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 50,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 170,
+        "protein": 6.8,
+        "carbs": 36.3,
+        "fat": 0.9
+       },
+       {
+        "name": "Defatted Soy Flour",
+        "grams": 40,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 138,
+        "protein": 20.8,
+        "carbs": 13.2,
+        "fat": 0.2
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 70,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 107,
+        "protein": 12.6,
+        "carbs": 2.1,
+        "fat": 5.3
+       },
+       {
+        "name": "Fresh Methi Leaves",
+        "grams": 40,
+        "usda_description": "Fenugreek leaves, raw",
+        "kcal": 19,
+        "protein": 1.8,
+        "carbs": 2.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Ghee",
+        "grams": 7,
+        "usda_description": "Ghee",
+        "kcal": 62,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 7
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 100,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 63,
+        "protein": 5.3,
+        "carbs": 7,
+        "fat": 1.5
+       }
+      ],
+      "steps": [
+       "Combine whole wheat flour, defatted soy flour, crumbled low-fat paneer, and fresh methi.",
+       "Knead into a soft dough adding spices like chili powder and ajwain.",
+       "Roll into thin theplas and cook on a hot tawa with ghee.",
+       "Serve fresh along with a side of spiced low-fat yogurt."
+      ],
+      "kcal": 559,
+      "protein": 47.3,
+      "carbs": 61,
+      "fat": 15.3
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Kathiyawadi Soy Chunk Curry with Bajra Roti & Chaas",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Soy Chunks",
+        "grams": 65,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 224,
+        "protein": 33.8,
+        "carbs": 21.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Bajra Flour",
+        "grams": 60,
+        "usda_description": "Millet, raw",
+        "kcal": 217,
+        "protein": 6.6,
+        "carbs": 45,
+        "fat": 3
+       },
+       {
+        "name": "Potato",
+        "grams": 80,
+        "usda_description": "Potatoes, raw, skin",
+        "kcal": 62,
+        "protein": 1.6,
+        "carbs": 14,
+        "fat": 0.1
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 150,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 94,
+        "protein": 7.9,
+        "carbs": 10.5,
+        "fat": 2.3
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 8,
+        "usda_description": "Oil, peanut",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       }
+      ],
+      "steps": [
+       "Boil soy chunks and potatoes until tender.",
+       "Prepare spice paste with tomato, garlic, and Kathiyawadi spices.",
+       "Saut\u00e9 paste in peanut oil and simmer with soy chunks and potato.",
+       "Knead bajra flour with warm water, roll out, and cook bhakri flatbreads.",
+       "Whisk low-fat yogurt with roasted cumin powder and water for Chaas."
+      ],
+      "kcal": 667,
+      "protein": 49.9,
+      "carbs": 91,
+      "fat": 13.7
+     },
+     {
+      "name": "Gujarati Kadhi Khichdi Bowl with Paneer",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Dry Tuvar Dal",
+        "grams": 45,
+        "usda_description": "Pigeon peas, mature seeds, raw",
+        "kcal": 154,
+        "protein": 9.8,
+        "carbs": 28.3,
+        "fat": 0.7
+       },
+       {
+        "name": "Raw White Rice",
+        "grams": 35,
+        "usda_description": "Rice, white, long-grain, raw",
+        "kcal": 128,
+        "protein": 2.4,
+        "carbs": 28,
+        "fat": 0.2
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 120,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 184,
+        "protein": 21.6,
+        "carbs": 3.6,
+        "fat": 9
+       },
+       {
+        "name": "Besan",
+        "grams": 20,
+        "usda_description": "Chickpea flour (besan)",
+        "kcal": 77,
+        "protein": 4.5,
+        "carbs": 11.6,
+        "fat": 1.2
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 120,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 76,
+        "protein": 6.3,
+        "carbs": 8.4,
+        "fat": 1.8
+       },
+       {
+        "name": "Ghee",
+        "grams": 5,
+        "usda_description": "Ghee",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       }
+      ],
+      "steps": [
+       "Pressure cook tuvar dal and white rice together with turmeric to make soft khichdi.",
+       "Whisk low-fat yogurt and besan with water, green chili, and ginger for Kadhi.",
+       "Simmer Kadhi until thick, tempering with ghee, curry leaves, and mustard seeds.",
+       "Toss cubed low-fat paneer into the warm Khichdi and Kadhi bowl.",
+       "Serve warm together."
+      ],
+      "kcal": 663,
+      "protein": 44.6,
+      "carbs": 79.9,
+      "fat": 17.9
+     },
+     {
+      "name": "Sprouted Moong & Paneer Shaak with Phulka",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Dry Mung Beans",
+        "grams": 60,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 208,
+        "protein": 14.3,
+        "carbs": 37.8,
+        "fat": 0.7
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 110,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 168,
+        "protein": 19.8,
+        "carbs": 3.3,
+        "fat": 8.3
+       },
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 50,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 170,
+        "protein": 6.8,
+        "carbs": 36.3,
+        "fat": 0.9
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 8,
+        "usda_description": "Oil, peanut",
+        "kcal": 70,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 8
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 80,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 50,
+        "protein": 4.2,
+        "carbs": 5.6,
+        "fat": 1.2
+       }
+      ],
+      "steps": [
+       "Sprout mung beans and steam until tender.",
+       "Heat peanut oil in a pan, temper cumin seeds, and add tomatoes and Gujarati spices.",
+       "Add sprouted moong and low-fat paneer cubes, simmering into a gravied shaak.",
+       "Make whole wheat dough and roll out thin phulkas on a tawa.",
+       "Serve hot curry alongside phulkas and low-fat yogurt."
+      ],
+      "kcal": 666,
+      "protein": 45.1,
+      "carbs": 83,
+      "fat": 19.1
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Ringan Bharta with Soy Protein & Whole Wheat Bhakri",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Eggplant",
+        "grams": 200,
+        "usda_description": "Eggplant, raw",
+        "kcal": 50,
+        "protein": 2,
+        "carbs": 11.7,
+        "fat": 0.4
+       },
+       {
+        "name": "Soy Chunks",
+        "grams": 60,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 207,
+        "protein": 31.2,
+        "carbs": 19.8,
+        "fat": 0.3
+       },
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 60,
+        "usda_description": "Wheat flour, whole-grain",
+        "kcal": 204,
+        "protein": 8.2,
+        "carbs": 43.6,
+        "fat": 1.1
+       },
+       {
+        "name": "Peanuts",
+        "grams": 15,
+        "usda_description": "Peanuts, all types, raw",
+        "kcal": 85,
+        "protein": 3.9,
+        "carbs": 2.4,
+        "fat": 7.4
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 7,
+        "usda_description": "Oil, peanut",
+        "kcal": 62,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 7
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 90,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 57,
+        "protein": 4.8,
+        "carbs": 6.3,
+        "fat": 1.4
+       }
+      ],
+      "steps": [
+       "Roast eggplant over open flame, peel skin, and mash the flesh.",
+       "Soak soy chunks, mince finely, and saute with crushed peanuts in peanut oil.",
+       "Add roasted eggplant mash, garlic, green chilies, and coriander.",
+       "Knead whole wheat flour to cook crisp roasted Bhakri flatbread.",
+       "Serve hot bharta with bhakri and side of low-fat yogurt."
+      ],
+      "kcal": 665,
+      "protein": 50.1,
+      "carbs": 83.8,
+      "fat": 17.6
+     },
+     {
+      "name": "Gujarati Protein Chana Masala with Jeera Rice",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Dry Chickpeas",
+        "grams": 45,
+        "usda_description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+        "kcal": 170,
+        "protein": 8.7,
+        "carbs": 27.3,
+        "fat": 2.7
+       },
+       {
+        "name": "Soy Chunks",
+        "grams": 30,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 104,
+        "protein": 15.6,
+        "carbs": 9.9,
+        "fat": 0.2
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 153,
+        "protein": 18,
+        "carbs": 3,
+        "fat": 7.5
+       },
+       {
+        "name": "Raw Basmati Rice",
+        "grams": 35,
+        "usda_description": "Rice, white, long-grain, raw",
+        "kcal": 128,
+        "protein": 2.5,
+        "carbs": 28,
+        "fat": 0.2
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 6,
+        "usda_description": "Oil, peanut",
+        "kcal": 53,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 6
+       },
+       {
+        "name": "Low-Fat Yogurt",
+        "grams": 90,
+        "usda_description": "Yogurt, plain, low fat",
+        "kcal": 57,
+        "protein": 4.8,
+        "carbs": 6.3,
+        "fat": 1.4
+       }
+      ],
+      "steps": [
+       "Soak and pressure cook chickpeas with soy chunks.",
+       "Heat oil, saute tomato-ginger gravy with cumin, coriander, and amchur.",
+       "Add chickpeas, soy chunks, and low-fat paneer, simmering until flavors combine.",
+       "Steep basmati rice with cumin seeds to make fragrant Jeera Rice.",
+       "Serve warm curry over rice with cooled low-fat yogurt."
+      ],
+      "kcal": 665,
+      "protein": 49.6,
+      "carbs": 74.5,
+      "fat": 18
+     },
+     {
+      "name": "Val Ni Dal Curry with Jowar Roti",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Dry Hyacinth Beans (Val)",
+        "grams": 60,
+        "usda_description": "Broadbeans (fava beans), mature seeds, raw",
+        "kcal": 205,
+        "protein": 14.5,
+        "carbs": 36,
+        "fat": 0.8
+       },
+       {
+        "name": "Defatted Soy Flour",
+        "grams": 35,
+        "usda_description": "Soy flour, defatted",
+        "kcal": 121,
+        "protein": 18.2,
+        "carbs": 11.6,
+        "fat": 0.2
+       },
+       {
+        "name": "Low-Fat Paneer",
+        "grams": 80,
+        "usda_description": "Cheese, cottage, lowfat, 1% milkfat",
+        "kcal": 122,
+        "protein": 14.4,
+        "carbs": 2.4,
+        "fat": 6
+       },
+       {
+        "name": "Jowar Flour",
+        "grams": 50,
+        "usda_description": "Sorghum grain",
+        "kcal": 170,
+        "protein": 5.3,
+        "carbs": 36.1,
+        "fat": 1.6
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 5,
+        "usda_description": "Oil, peanut",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       }
+      ],
+      "steps": [
+       "Boil val beans until tender.",
+       "Prepare a thick gravy base using defatted soy flour, peanut oil, garlic, and jaggery-tamind hint.",
+       "Add val beans and low-fat paneer cubes to curry and simmer gently.",
+       "Knead jowar flour with hot water, pat into rotis, and cook on tawa.",
+       "Serve warm val ni dal curry alongside fresh jowar rotis."
+      ],
+      "kcal": 662,
+      "protein": 52.4,
+      "carbs": 86.1,
+      "fat": 13.6
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,636 @@
+{
+ "profile": {
+  "id": "p2",
+  "sex": "female",
+  "age": 34,
+  "height": 162,
+  "weight": 71,
+  "goal": 62,
+  "activity": 1.2,
+  "meals": 3,
+  "diet": "vegan",
+  "cuisine": "East Asian (Chinese, Japanese, Korean)",
+  "allergies": "peanuts",
+  "dislikes": "none",
+  "budget": "moderate",
+  "cook_minutes": "30"
+ },
+ "targets": {
+  "maintenance": 1670,
+  "kcal": 1250,
+  "protein": 112,
+  "fat": 35,
+  "carbs": 122,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 375,
+    "protein": 34
+   },
+   {
+    "slot": "lunch",
+    "kcal": 438,
+    "protein": 39
+   },
+   {
+    "slot": "dinner",
+    "kcal": 438,
+    "protein": 39
+   }
+  ]
+ },
+ "seconds": 58.5,
+ "usage": {
+  "promptTokenCount": 353,
+  "candidatesTokenCount": 5265,
+  "totalTokenCount": 15990,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 353
+   }
+  ],
+  "thoughtsTokenCount": 10372,
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3-flash-preview",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Savory Silken Tofu & Rice Bowl",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Silken Tofu",
+        "grams": 400,
+        "usda_description": "Tofu, silken, soft",
+        "kcal": 188,
+        "protein": 19.2,
+        "carbs": 8.4,
+        "fat": 9.2
+       },
+       {
+        "name": "Soy Protein Isolate",
+        "grams": 25,
+        "usda_description": "Soy protein isolate",
+        "kcal": 95,
+        "protein": 22.5,
+        "carbs": 0.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 15,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 54,
+        "protein": 1.2,
+        "carbs": 11.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 25,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 15,
+        "protein": 2,
+        "carbs": 1.4,
+        "fat": 0
+       },
+       {
+        "name": "Green Onions",
+        "grams": 40,
+        "usda_description": "Onions, young green, tops only, raw",
+        "kcal": 13,
+        "protein": 0.7,
+        "carbs": 2.9,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Boil the small portion of brown rice in water until soft.",
+       "In a bowl, gently whisk the silken tofu and soy protein isolate until smooth.",
+       "Heat the tofu mixture in a microwave for 1-2 minutes until warm.",
+       "Top the tofu with cooked rice, sliced green onions, and soy sauce."
+      ],
+      "kcal": 365,
+      "protein": 45.6,
+      "carbs": 24.8,
+      "fat": 10.2
+     },
+     {
+      "name": "High-Protein Miso Soup with TVP",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Textured Vegetable Protein (TVP)",
+        "grams": 40,
+        "usda_description": "Soy flour, textured",
+        "kcal": 131,
+        "protein": 20.6,
+        "carbs": 13.7,
+        "fat": 0.5
+       },
+       {
+        "name": "Extra Firm Tofu",
+        "grams": 100,
+        "usda_description": "Tofu, extra firm, prepared with nigari",
+        "kcal": 83,
+        "protein": 10,
+        "carbs": 2.5,
+        "fat": 4.2
+       },
+       {
+        "name": "Miso Paste",
+        "grams": 25,
+        "usda_description": "Miso",
+        "kcal": 50,
+        "protein": 3,
+        "carbs": 6.2,
+        "fat": 1.5
+       },
+       {
+        "name": "Soy Milk",
+        "grams": 200,
+        "usda_description": "Soy milk, unsweetened, plain, shelf stable",
+        "kcal": 66,
+        "protein": 6.6,
+        "carbs": 4,
+        "fat": 3.4
+       },
+       {
+        "name": "Bok Choy",
+        "grams": 200,
+        "usda_description": "Cabbage, chinese (pak-choi), raw",
+        "kcal": 26,
+        "protein": 3,
+        "carbs": 4.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 5,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 18,
+        "protein": 0.4,
+        "carbs": 3.9,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Boil 300ml water with the small portion of rice and TVP.",
+       "Once TVP is soft, add sliced bok choy and cubed extra firm tofu.",
+       "Stir in the soy milk and simmer for 2 minutes.",
+       "Remove from heat and whisk in the miso paste until dissolved."
+      ],
+      "kcal": 374,
+      "protein": 43.6,
+      "carbs": 34.7,
+      "fat": 10.1
+     },
+     {
+      "name": "Korean Gochugaru Tofu Scramble",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 250,
+        "usda_description": "Tofu, firm, prepared with nigari",
+        "kcal": 208,
+        "protein": 22.5,
+        "carbs": 6.2,
+        "fat": 11.2
+       },
+       {
+        "name": "Nutritional Yeast",
+        "grams": 20,
+        "usda_description": "Leavening agents, yeast, baker's, active dry",
+        "kcal": 80,
+        "protein": 10,
+        "carbs": 7,
+        "fat": 1
+       },
+       {
+        "name": "Soy Protein Isolate",
+        "grams": 15,
+        "usda_description": "Soy protein isolate",
+        "kcal": 48,
+        "protein": 12,
+        "carbs": 0,
+        "fat": 0
+       },
+       {
+        "name": "Gochugaru (Chili Flakes)",
+        "grams": 5,
+        "usda_description": "Spices, pepper, red or cayenne",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 2.8,
+        "fat": 0.6
+       },
+       {
+        "name": "Spinach",
+        "grams": 100,
+        "usda_description": "Spinach, raw",
+        "kcal": 23,
+        "protein": 2.9,
+        "carbs": 3.6,
+        "fat": 0.4
+       }
+      ],
+      "steps": [
+       "Crumble firm tofu into a non-stick pan over medium heat.",
+       "Stir in nutritional yeast, soy protein isolate, and gochugaru.",
+       "Add spinach and cook until wilted, about 3 minutes.",
+       "Serve immediately with a splash of water if the mix is too dry."
+      ],
+      "kcal": 374,
+      "protein": 48.1,
+      "carbs": 19.6,
+      "fat": 13.2
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Ginger Seitan & Broccoli Stir-fry",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Vital Wheat Gluten",
+        "grams": 50,
+        "usda_description": "Vital wheat gluten",
+        "kcal": 185,
+        "protein": 37.6,
+        "carbs": 6.9,
+        "fat": 0.9
+       },
+       {
+        "name": "Broccoli",
+        "grams": 200,
+        "usda_description": "Broccoli, raw",
+        "kcal": 68,
+        "protein": 5.6,
+        "carbs": 13.3,
+        "fat": 0.7
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 30,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 108,
+        "protein": 2.3,
+        "carbs": 23.1,
+        "fat": 0.9
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 25,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 15,
+        "protein": 2,
+        "carbs": 1.4,
+        "fat": 0
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, canola",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       }
+      ],
+      "steps": [
+       "Mix vital wheat gluten with water to form a dough, steam for 15 mins, then slice.",
+       "Cook brown rice separately according to package instructions.",
+       "Heat canola oil in a wok and stir-fry sliced seitan and broccoli.",
+       "Add soy sauce and ginger (optional) and toss until broccoli is tender-crisp.",
+       "Serve the stir-fry over the cooked brown rice."
+      ],
+      "kcal": 420,
+      "protein": 47.5,
+      "carbs": 44.7,
+      "fat": 7.5
+     },
+     {
+      "name": "Soy Curl Soba Noodle Salad",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Soba Noodles",
+        "grams": 50,
+        "usda_description": "Buckwheat noodles, dry",
+        "kcal": 168,
+        "protein": 6.5,
+        "carbs": 35.3,
+        "fat": 0.4
+       },
+       {
+        "name": "Soy Curls",
+        "grams": 45,
+        "usda_description": "Soy flour, textured",
+        "kcal": 180,
+        "protein": 18,
+        "carbs": 9,
+        "fat": 7.2
+       },
+       {
+        "name": "Soy Protein Isolate",
+        "grams": 18,
+        "usda_description": "Soy protein isolate",
+        "kcal": 58,
+        "protein": 14.5,
+        "carbs": 0,
+        "fat": 0
+       },
+       {
+        "name": "Broccoli",
+        "grams": 100,
+        "usda_description": "Broccoli, raw",
+        "kcal": 34,
+        "protein": 2.8,
+        "carbs": 6.6,
+        "fat": 0.4
+       }
+      ],
+      "steps": [
+       "Soak soy curls in warm water for 10 minutes, then drain and squeeze.",
+       "Boil soba noodles for 5-6 minutes; add broccoli in the last 2 minutes.",
+       "Whisk soy protein isolate with a little soy sauce and water for a dressing.",
+       "Toss noodles, broccoli, and soy curls with the protein dressing."
+      ],
+      "kcal": 440,
+      "protein": 41.8,
+      "carbs": 50.9,
+      "fat": 8
+     },
+     {
+      "name": "Vegan Mapo Tofu with TVP",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Soft Tofu",
+        "grams": 350,
+        "usda_description": "Tofu, silken, soft",
+        "kcal": 214,
+        "protein": 25.2,
+        "carbs": 7.3,
+        "fat": 10.2
+       },
+       {
+        "name": "Textured Vegetable Protein (TVP)",
+        "grams": 35,
+        "usda_description": "Soy flour, textured",
+        "kcal": 115,
+        "protein": 18,
+        "carbs": 12,
+        "fat": 0.4
+       },
+       {
+        "name": "Chili Bean Sauce",
+        "grams": 15,
+        "usda_description": "Sauce, hoisin, ready-to-serve",
+        "kcal": 25,
+        "protein": 1.5,
+        "carbs": 4,
+        "fat": 0.4
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, canola",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       },
+       {
+        "name": "Bok Choy",
+        "grams": 200,
+        "usda_description": "Cabbage, chinese (pak-choi), raw",
+        "kcal": 26,
+        "protein": 3,
+        "carbs": 4.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 15,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 9,
+        "protein": 1.2,
+        "carbs": 0.8,
+        "fat": 0
+       }
+      ],
+      "steps": [
+       "Rehydrate TVP in a small amount of hot water mixed with soy sauce.",
+       "Heat oil in a pan and saut\u00e9 the rehydrated TVP and chili bean sauce.",
+       "Add cubed soft tofu and sliced bok choy with 50ml water.",
+       "Simmer for 5 minutes until the sauce thickens slightly and serve."
+      ],
+      "kcal": 433,
+      "protein": 48.9,
+      "carbs": 28.5,
+      "fat": 16.4
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Korean Spicy Tempeh Bowl",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Tempeh",
+        "grams": 180,
+        "usda_description": "Tempeh",
+        "kcal": 346,
+        "protein": 34.6,
+        "carbs": 16.9,
+        "fat": 19.4
+       },
+       {
+        "name": "Spinach",
+        "grams": 150,
+        "usda_description": "Spinach, raw",
+        "kcal": 35,
+        "protein": 4.3,
+        "carbs": 5.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Gochujang Paste",
+        "grams": 20,
+        "usda_description": "Sauce, hoisin, ready-to-serve",
+        "kcal": 40,
+        "protein": 1,
+        "carbs": 9,
+        "fat": 0
+       },
+       {
+        "name": "Bean Sprouts",
+        "grams": 50,
+        "usda_description": "Mung beans, mature seeds, sprouted, raw",
+        "kcal": 15,
+        "protein": 1.5,
+        "carbs": 3,
+        "fat": 0.1
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 10,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 6,
+        "protein": 0.8,
+        "carbs": 0.5,
+        "fat": 0
+       }
+      ],
+      "steps": [
+       "Steam tempeh for 10 minutes to soften, then slice into thin strips.",
+       "Toss tempeh in a pan with gochujang and soy sauce until coated.",
+       "Quickly blanch the spinach and bean sprouts in boiling water.",
+       "Arrange tempeh and vegetables in a bowl and serve."
+      ],
+      "kcal": 442,
+      "protein": 42.2,
+      "carbs": 34.8,
+      "fat": 20.1
+     },
+     {
+      "name": "Teriyaki Seitan & Zucchini Rice",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Vital Wheat Gluten",
+        "grams": 55,
+        "usda_description": "Vital wheat gluten",
+        "kcal": 204,
+        "protein": 41.4,
+        "carbs": 7.6,
+        "fat": 1
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 35,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 126,
+        "protein": 2.7,
+        "carbs": 26.9,
+        "fat": 1
+       },
+       {
+        "name": "Teriyaki Sauce",
+        "grams": 30,
+        "usda_description": "Sauce, teriyaki, ready-to-serve",
+        "kcal": 45,
+        "protein": 1,
+        "carbs": 10,
+        "fat": 0
+       },
+       {
+        "name": "Zucchini",
+        "grams": 200,
+        "usda_description": "Squash, summer, zucchini, includes skin, raw",
+        "kcal": 34,
+        "protein": 2.4,
+        "carbs": 6.2,
+        "fat": 0.6
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 3,
+        "usda_description": "Oil, canola",
+        "kcal": 26,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 3
+       }
+      ],
+      "steps": [
+       "Prepare seitan by mixing gluten with water, steaming, and slicing.",
+       "Boil brown rice until fully cooked.",
+       "Saut\u00e9 sliced zucchini and seitan in canola oil until browned.",
+       "Pour teriyaki sauce over the pan and glaze the seitan.",
+       "Serve seitan and zucchini over the cooked brown rice."
+      ],
+      "kcal": 435,
+      "protein": 47.5,
+      "carbs": 50.7,
+      "fat": 5.6
+     },
+     {
+      "name": "Soy Curl & Seitan Pepper Stir-fry",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Soy Curls",
+        "grams": 50,
+        "usda_description": "Soy flour, textured",
+        "kcal": 200,
+        "protein": 20,
+        "carbs": 10,
+        "fat": 8
+       },
+       {
+        "name": "Vital Wheat Gluten",
+        "grams": 20,
+        "usda_description": "Vital wheat gluten",
+        "kcal": 74,
+        "protein": 15,
+        "carbs": 2.8,
+        "fat": 0.4
+       },
+       {
+        "name": "Bell Peppers",
+        "grams": 150,
+        "usda_description": "Peppers, sweet, red, raw",
+        "kcal": 30,
+        "protein": 1.5,
+        "carbs": 9,
+        "fat": 0.3
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 25,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 90,
+        "protein": 1.9,
+        "carbs": 19.2,
+        "fat": 0.7
+       },
+       {
+        "name": "Canola Oil",
+        "grams": 5,
+        "usda_description": "Oil, canola",
+        "kcal": 44,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 5
+       }
+      ],
+      "steps": [
+       "Soak soy curls in water for 10 minutes, then drain.",
+       "Prepare a small seitan batch from the gluten and slice thinly.",
+       "Stir-fry soy curls, seitan, and bell peppers in canola oil.",
+       "Cook the rice and serve the high-protein stir-fry on top."
+      ],
+      "kcal": 438,
+      "protein": 38.4,
+      "carbs": 41,
+      "fat": 14.4
+     }
+    ]
+   }
+  ]
+ }
+}

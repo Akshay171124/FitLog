@@ -1,0 +1,644 @@
+{
+ "profile": {
+  "id": "p2",
+  "sex": "female",
+  "age": 34,
+  "height": 162,
+  "weight": 71,
+  "goal": 62,
+  "activity": 1.2,
+  "meals": 3,
+  "diet": "vegan",
+  "cuisine": "East Asian (Chinese, Japanese, Korean)",
+  "allergies": "peanuts",
+  "dislikes": "none",
+  "budget": "moderate",
+  "cook_minutes": "30"
+ },
+ "targets": {
+  "maintenance": 1670,
+  "kcal": 1250,
+  "protein": 112,
+  "fat": 35,
+  "carbs": 122,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 375,
+    "protein": 34
+   },
+   {
+    "slot": "lunch",
+    "kcal": 438,
+    "protein": 39
+   },
+   {
+    "slot": "dinner",
+    "kcal": 438,
+    "protein": 39
+   }
+  ]
+ },
+ "seconds": 12.6,
+ "usage": {
+  "promptTokenCount": 353,
+  "candidatesTokenCount": 5417,
+  "totalTokenCount": 5770,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 353
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.5-flash-lite",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "Tofu Scramble with Edamame",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 250,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 183,
+        "protein": 17.5,
+        "carbs": 4.8,
+        "fat": 11.0
+       },
+       {
+        "name": "Shelled Edamame",
+        "grams": 100,
+        "usda_description": "Edamame, frozen, prepared",
+        "kcal": 121,
+        "protein": 11.9,
+        "carbs": 8.9,
+        "fat": 5.2
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 15,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 8,
+        "protein": 1.3,
+        "carbs": 0.8,
+        "fat": 0.0
+       },
+       {
+        "name": "Nutritional Yeast",
+        "grams": 15,
+        "usda_description": "Leavening agents, yeast, nutritional",
+        "kcal": 57,
+        "protein": 7.5,
+        "carbs": 6.0,
+        "fat": 0.7
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 1,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 9,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Crumble the firm tofu into a non-stick skillet.",
+       "Add the shelled edamame, soy sauce, and nutritional yeast to the skillet.",
+       "Cook over medium heat for 10 minutes, stirring frequently until heated through.",
+       "Drizzle with sesame oil and serve warm."
+      ],
+      "kcal": 378,
+      "protein": 38.2,
+      "carbs": 20.5,
+      "fat": 17.9
+     },
+     {
+      "name": "Savory Protein Porridge",
+      "prep_minutes": 10,
+      "ingredients": [
+       {
+        "name": "Rolled Oats",
+        "grams": 40,
+        "usda_description": "Oats",
+        "kcal": 153,
+        "protein": 5.3,
+        "carbs": 27.4,
+        "fat": 2.6
+       },
+       {
+        "name": "Soy Protein Isolate",
+        "grams": 35,
+        "usda_description": "Soy protein isolate",
+        "kcal": 126,
+        "protein": 30.1,
+        "carbs": 0.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Edamame",
+        "grams": 60,
+        "usda_description": "Edamame, frozen, prepared",
+        "kcal": 73,
+        "protein": 7.1,
+        "carbs": 5.3,
+        "fat": 3.1
+       },
+       {
+        "name": "Miso Paste",
+        "grams": 15,
+        "usda_description": "Miso",
+        "kcal": 30,
+        "protein": 1.8,
+        "carbs": 3.7,
+        "fat": 1.0
+       }
+      ],
+      "steps": [
+       "Combine rolled oats and 250ml water in a pot and bring to a simmer.",
+       "Stir in the edamame and cook for 5 minutes until oats are soft.",
+       "Whisk soy protein isolate and miso paste with a splash of water, then stir into the porridge off the heat.",
+       "Mix well and serve."
+      ],
+      "kcal": 382,
+      "protein": 44.3,
+      "carbs": 36.9,
+      "fat": 7.2
+     },
+     {
+      "name": "Silken Tofu and Soy Milk Bowl",
+      "prep_minutes": 5,
+      "ingredients": [
+       {
+        "name": "Silken Tofu",
+        "grams": 300,
+        "usda_description": "Tofu, raw, silken",
+        "kcal": 165,
+        "protein": 14.4,
+        "carbs": 5.1,
+        "fat": 9.3
+       },
+       {
+        "name": "Soy Milk",
+        "grams": 250,
+        "usda_description": "Soymilk, original and vanilla, unfortified",
+        "kcal": 83,
+        "protein": 7.9,
+        "carbs": 4.1,
+        "fat": 4.2
+       },
+       {
+        "name": "Soy Protein Isolate",
+        "grams": 20,
+        "usda_description": "Soy protein isolate",
+        "kcal": 72,
+        "protein": 17.2,
+        "carbs": 0.3,
+        "fat": 0.3
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 10,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 5,
+        "protein": 0.9,
+        "carbs": 0.5,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Gently warm the silken tofu in a bowl in the microwave for 2 minutes.",
+       "Whisk soy protein isolate into the soy milk until dissolved.",
+       "Pour the soy milk mixture over the warm tofu.",
+       "Drizzle with soy sauce and enjoy."
+      ],
+      "kcal": 325,
+      "protein": 40.4,
+      "carbs": 10.0,
+      "fat": 13.8
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Spiced Tofu Stir-Fry with Noodles",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 200,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 146,
+        "protein": 14.0,
+        "carbs": 3.8,
+        "fat": 8.8
+       },
+       {
+        "name": "Shirataki Noodles",
+        "grams": 200,
+        "usda_description": "Shirataki noodles, wet",
+        "kcal": 20,
+        "protein": 0.0,
+        "carbs": 6.0,
+        "fat": 0.0
+       },
+       {
+        "name": "Seitan",
+        "grams": 80,
+        "usda_description": "Seitan",
+        "kcal": 149,
+        "protein": 25.0,
+        "carbs": 3.9,
+        "fat": 3.9
+       },
+       {
+        "name": "Bok Choy",
+        "grams": 150,
+        "usda_description": "Cabbage, pak-choi, raw",
+        "kcal": 19,
+        "protein": 2.2,
+        "carbs": 3.3,
+        "fat": 0.3
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 15,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 8,
+        "protein": 1.3,
+        "carbs": 0.8,
+        "fat": 0.0
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 10,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       }
+      ],
+      "steps": [
+       "Rinse and drain shirataki noodles thoroughly.",
+       "Cube the firm tofu and shred the seitan.",
+       "Heat sesame oil in a pan, add tofu and seitan, and pan-fry until golden.",
+       "Add chopped bok choy, shirataki noodles, and soy sauce.",
+       "Stir-fry for 5 minutes until greens are wilted and hot."
+      ],
+      "kcal": 430,
+      "protein": 42.5,
+      "carbs": 17.8,
+      "fat": 23.0
+     },
+     {
+      "name": "Korean Style Tofu and Seitan Stew",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 200,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 146,
+        "protein": 14.0,
+        "carbs": 3.8,
+        "fat": 8.8
+       },
+       {
+        "name": "Seitan",
+        "grams": 90,
+        "usda_description": "Seitan",
+        "kcal": 167,
+        "protein": 28.1,
+        "carbs": 4.4,
+        "fat": 4.4
+       },
+       {
+        "name": "Gochujang",
+        "grams": 20,
+        "usda_description": "Spices, chili pepper, dried",
+        "kcal": 59,
+        "protein": 2.4,
+        "carbs": 11.6,
+        "fat": 1.0
+       },
+       {
+        "name": "Napa Cabbage",
+        "grams": 150,
+        "usda_description": "Cabbage, napa, raw",
+        "kcal": 18,
+        "protein": 1.8,
+        "carbs": 3.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 5,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "In a small pot, add 300ml water, gochujang, and chopped napa cabbage, bringing to a boil.",
+       "Add cubed tofu and chopped seitan.",
+       "Simmer for 10 minutes until the stew thickens and vegetables are tender.",
+       "Drizzle with sesame oil before serving."
+      ],
+      "kcal": 434,
+      "protein": 46.3,
+      "carbs": 23.3,
+      "fat": 19.5
+     },
+     {
+      "name": "Edamame and Tofu Poke Bowl",
+      "prep_minutes": 15,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 200,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 146,
+        "protein": 14.0,
+        "carbs": 3.8,
+        "fat": 8.8
+       },
+       {
+        "name": "Shelled Edamame",
+        "grams": 120,
+        "usda_description": "Edamame, frozen, prepared",
+        "kcal": 145,
+        "protein": 14.3,
+        "carbs": 10.7,
+        "fat": 6.2
+       },
+       {
+        "name": "Shirataki Noodles",
+        "grams": 150,
+        "usda_description": "Shirataki noodles, wet",
+        "kcal": 15,
+        "protein": 0.0,
+        "carbs": 4.5,
+        "fat": 0.0
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 20,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 11,
+        "protein": 1.7,
+        "carbs": 1.0,
+        "fat": 0.0
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 10,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 88,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 10.0
+       },
+       {
+        "name": "Cucumber",
+        "grams": 100,
+        "usda_description": "Cucumber, with peel, raw",
+        "kcal": 15,
+        "protein": 0.7,
+        "carbs": 3.6,
+        "fat": 0.1
+       }
+      ],
+      "steps": [
+       "Rinse and drain shirataki noodles, then place in a bowl as the base.",
+       "Cube the firm tofu and slice the cucumber.",
+       "Top the noodles with tofu, cooked edamame, and cucumber slices.",
+       "Mix soy sauce and sesame oil, then drizzle over the bowl."
+      ],
+      "kcal": 420,
+      "protein": 30.7,
+      "carbs": 23.6,
+      "fat": 25.1
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Japanese Tofu and Mushroom Hot Pot",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 200,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 146,
+        "protein": 14.0,
+        "carbs": 3.8,
+        "fat": 8.8
+       },
+       {
+        "name": "Seitan",
+        "grams": 85,
+        "usda_description": "Seitan",
+        "kcal": 158,
+        "protein": 26.6,
+        "carbs": 4.2,
+        "fat": 4.2
+       },
+       {
+        "name": "Shiitake Mushrooms",
+        "grams": 100,
+        "usda_description": "Mushrooms, shiitake, raw",
+        "kcal": 34,
+        "protein": 2.2,
+        "carbs": 6.8,
+        "fat": 0.5
+       },
+       {
+        "name": "Spinach",
+        "grams": 100,
+        "usda_description": "Spinach, raw",
+        "kcal": 23,
+        "protein": 2.9,
+        "carbs": 3.6,
+        "fat": 0.4
+       },
+       {
+        "name": "Miso Paste",
+        "grams": 20,
+        "usda_description": "Miso",
+        "kcal": 40,
+        "protein": 2.5,
+        "carbs": 4.9,
+        "fat": 1.2
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 10,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 5,
+        "protein": 0.9,
+        "carbs": 0.5,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "In a pot, bring 350ml water to a simmer with sliced shiitake mushrooms.",
+       "Dissolve miso paste and soy sauce into the broth.",
+       "Add cubed firm tofu, chopped seitan, and fresh spinach.",
+       "Simmer for 8-10 minutes until hot and well combined, then serve."
+      ],
+      "kcal": 406,
+      "protein": 49.1,
+      "carbs": 23.8,
+      "fat": 15.1
+     },
+     {
+      "name": "Chinese Garlic Stir-Fry Tofu and Greens",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 220,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 161,
+        "protein": 15.4,
+        "carbs": 4.2,
+        "fat": 9.7
+       },
+       {
+        "name": "Seitan",
+        "grams": 75,
+        "usda_description": "Seitan",
+        "kcal": 139,
+        "protein": 23.4,
+        "carbs": 3.7,
+        "fat": 3.7
+       },
+       {
+        "name": "Bok Choy",
+        "grams": 200,
+        "usda_description": "Cabbage, pak-choi, raw",
+        "kcal": 26,
+        "protein": 3.0,
+        "carbs": 4.4,
+        "fat": 0.4
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 15,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 8,
+        "protein": 1.3,
+        "carbs": 0.8,
+        "fat": 0.0
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 8,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 71,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 8.0
+       }
+      ],
+      "steps": [
+       "Cut the firm tofu into bite-sized cubes and slice the bok choy.",
+       "Heat sesame oil in a wok or skillet over medium-high heat.",
+       "Add tofu and shredded seitan, searing until nicely browned.",
+       "Toss in the bok choy and pour in soy sauce.",
+       "Stir-fry for 4-5 minutes until tender and serve hot."
+      ],
+      "kcal": 405,
+      "protein": 43.1,
+      "carbs": 13.1,
+      "fat": 21.8
+     },
+     {
+      "name": "Spicy Tofu and Edamame Cabbage Bowl",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Firm Tofu",
+        "grams": 200,
+        "usda_description": "Tofu, raw, firm",
+        "kcal": 146,
+        "protein": 14.0,
+        "carbs": 3.8,
+        "fat": 8.8
+       },
+       {
+        "name": "Shelled Edamame",
+        "grams": 100,
+        "usda_description": "Edamame, frozen, prepared",
+        "kcal": 121,
+        "protein": 11.9,
+        "carbs": 8.9,
+        "fat": 5.2
+       },
+       {
+        "name": "Napa Cabbage",
+        "grams": 150,
+        "usda_description": "Cabbage, napa, raw",
+        "kcal": 18,
+        "protein": 1.8,
+        "carbs": 3.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Gochujang",
+        "grams": 15,
+        "usda_description": "Spices, chili pepper, dried",
+        "kcal": 44,
+        "protein": 1.8,
+        "carbs": 8.7,
+        "fat": 0.8
+       },
+       {
+        "name": "Sesame Oil",
+        "grams": 6,
+        "usda_description": "Oil, sesame, salad or cooking",
+        "kcal": 53,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 6.0
+       },
+       {
+        "name": "Soy Sauce",
+        "grams": 10,
+        "usda_description": "Soy sauce made from soy and wheat (shoyu)",
+        "kcal": 5,
+        "protein": 0.9,
+        "carbs": 0.5,
+        "fat": 0.0
+       }
+      ],
+      "steps": [
+       "Chop the napa cabbage and cube the firm tofu.",
+       "Heat sesame oil in a skillet and saut\u00e9 the tofu until golden.",
+       "Add the napa cabbage, edamame, gochujang, and soy sauce with a splash of water.",
+       "Cover and cook for 6 minutes until cabbage is wilted and sauce reduces."
+      ],
+      "kcal": 387,
+      "protein": 30.4,
+      "carbs": 25.4,
+      "fat": 21.1
+     }
+    ]
+   }
+  ]
+ }
+}

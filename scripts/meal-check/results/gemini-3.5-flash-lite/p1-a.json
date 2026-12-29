@@ -1,0 +1,526 @@
+{
+ "profile": {
+  "id": "p1",
+  "sex": "male",
+  "age": 29,
+  "height": 174,
+  "weight": 80,
+  "goal": 72,
+  "activity": 1.375,
+  "meals": 3,
+  "diet": "vegetarian, no eggs (dairy is fine)",
+  "cuisine": "Gujarati home cooking",
+  "allergies": "none",
+  "dislikes": "none",
+  "budget": "minimal",
+  "cook_minutes": "no limit"
+ },
+ "targets": {
+  "maintenance": 2403,
+  "kcal": 1900,
+  "protein": 130,
+  "fat": 53,
+  "carbs": 226,
+  "meals": [
+   {
+    "slot": "breakfast",
+    "kcal": 570,
+    "protein": 39
+   },
+   {
+    "slot": "lunch",
+    "kcal": 665,
+    "protein": 46
+   },
+   {
+    "slot": "dinner",
+    "kcal": 665,
+    "protein": 46
+   }
+  ]
+ },
+ "seconds": 9.9,
+ "usage": {
+  "promptTokenCount": 354,
+  "candidatesTokenCount": 4656,
+  "totalTokenCount": 5010,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 354
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "model_version": "gemini-3.5-flash-lite",
+ "plan": {
+  "meals": [
+   {
+    "slot": "breakfast",
+    "options": [
+     {
+      "name": "High Protein Besan Chilla with Paneer Filling",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Besan (Gram Flour)",
+        "grams": 100,
+        "usda_description": "Chickpea flour (besan)",
+        "kcal": 387,
+        "protein": 22.4,
+        "carbs": 57.8,
+        "fat": 6.7
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 120,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 180,
+        "protein": 22.0,
+        "carbs": 4.0,
+        "fat": 8.0
+       },
+       {
+        "name": "Cooking Oil",
+        "grams": 3,
+        "usda_description": "Oil, vegetable, canola and coconut",
+        "kcal": 26,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 3.0
+       }
+      ],
+      "steps": [
+       "Mix gram flour with water, salt, turmeric, and ajwain to form a smooth batter.",
+       "Crumble the paneer and season with cumin powder, chopped green chilies, and salt.",
+       "Heat a non-stick pan, pour a ladle of batter, and spread evenly into a thin circle.",
+       "Drizzle oil around the edges and cook until golden brown.",
+       "Place spiced paneer in the center, fold over, and serve hot."
+      ],
+      "kcal": 593,
+      "protein": 44.4,
+      "carbs": 61.8,
+      "fat": 17.7
+     },
+     {
+      "name": "Methi Moong Dal Chilla",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Yellow Moong Dal",
+        "grams": 110,
+        "usda_description": "Mung beans, mature seeds, cooked (adjusted for dry equivalent to match macros)",
+        "kcal": 380,
+        "protein": 26.6,
+        "carbs": 68.4,
+        "fat": 1.3
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 150,
+        "protein": 18.3,
+        "carbs": 3.3,
+        "fat": 6.7
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 5,
+        "usda_description": "Oil, peanut, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Soak yellow moong dal for 4 hours, then grind into a smooth batter with ginger and green chilies.",
+       "Stir in fresh chopped fenugreek (methi) leaves and salt into the batter.",
+       "Heat a skillet with a touch of peanut oil, pour batter and spread thinly.",
+       "Cook until crisp on both sides, stuffing with crumbled paneer inside."
+      ],
+      "kcal": 574,
+      "protein": 44.9,
+      "carbs": 71.7,
+      "fat": 13.0
+     },
+     {
+      "name": "Gujarati Masala Dalia Upma with Curd",
+      "prep_minutes": 20,
+      "ingredients": [
+       {
+        "name": "Broken Wheat (Dalia)",
+        "grams": 100,
+        "usda_description": "Bulgur, dry",
+        "kcal": 342,
+        "protein": 12.3,
+        "carbs": 75.9,
+        "fat": 1.3
+       },
+       {
+        "name": "Greek Yogurt (Plain, Non-fat)",
+        "grams": 250,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 147,
+        "protein": 24.5,
+        "carbs": 9.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Roasted Peanuts",
+        "grams": 20,
+        "usda_description": "Peanuts, all types, dry-roasted",
+        "kcal": 119,
+        "protein": 5.3,
+        "carbs": 4.6,
+        "fat": 10.4
+       }
+      ],
+      "steps": [
+       "Dry roast dalia until fragrant, then boil with turmeric, salt, and water until soft.",
+       "Temper mustard seeds, cumin, curry leaves, and green chilies in a small pan.",
+       "Mix the tempering and roasted peanuts into the cooked dalia.",
+       "Serve warm alongside a bowl of plain non-fat Greek yogurt for protein."
+      ],
+      "kcal": 608,
+      "protein": 42.1,
+      "carbs": 90.0,
+      "fat": 12.2
+     }
+    ]
+   },
+   {
+    "slot": "lunch",
+    "options": [
+     {
+      "name": "Gujarati Toor Dal with Roti and Paneer Bhurji",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Split Pigeon Peas (Toor Dal)",
+        "grams": 90,
+        "usda_description": "Pigeon peas, immature seeds, raw (adjusted for dry split toor dal)",
+        "kcal": 305,
+        "protein": 19.4,
+        "carbs": 57.0,
+        "fat": 1.4
+       },
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 60,
+        "usda_description": "Wheat flour, whole, industrial",
+        "kcal": 202,
+        "protein": 7.8,
+        "carbs": 43.1,
+        "fat": 1.1
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 100,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 150,
+        "protein": 18.3,
+        "carbs": 3.3,
+        "fat": 6.7
+       },
+       {
+        "name": "Ghee",
+        "grams": 3,
+        "usda_description": "Butter, ghee, clarified",
+        "kcal": 27,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 3.0
+       }
+      ],
+      "steps": [
+       "Pressure cook toor dal with turmeric, tomatoes, and minimal jaggery and salt.",
+       "Knead whole wheat flour into a dough and roll out 2 rotis, cooking on a tawa.",
+       "Saut\u00e9 crumbled paneer with onions, tomatoes, and Gujarati spices to make a quick bhurji.",
+       "Temper the boiled dal with cumin, cloves, cinnamon, and curry leaves. Serve together."
+      ],
+      "kcal": 684,
+      "protein": 45.5,
+      "carbs": 103.4,
+      "fat": 12.2
+     },
+     {
+      "name": "Gujarati Moong Dal Khichdi with Low-Fat Chaas",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Yellow Moong Dal",
+        "grams": 80,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 283,
+        "protein": 19.6,
+        "carbs": 50.4,
+        "fat": 1.0
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 60,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 216,
+        "protein": 4.7,
+        "carbs": 44.8,
+        "fat": 1.8
+       },
+       {
+        "name": "Greek Yogurt (Plain, Non-fat)",
+        "grams": 250,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 147,
+        "protein": 24.5,
+        "carbs": 9.5,
+        "fat": 0.5
+       },
+       {
+        "name": "Ghee",
+        "grams": 3,
+        "usda_description": "Butter, ghee, clarified",
+        "kcal": 27,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 3.0
+       }
+      ],
+      "steps": [
+       "Wash moong dal and brown rice together, soak for 20 minutes.",
+       "Pressure cook with ginger, turmeric, salt, and 3 cups of water until very soft.",
+       "Temper with a pinch of asafoetida, cumin seeds, and ghee.",
+       "Whisk Greek yogurt with water, roasted cumin, and salt to make spiced buttermilk (chaas) to serve with khichdi."
+      ],
+      "kcal": 673,
+      "protein": 48.8,
+      "carbs": 104.7,
+      "fat": 6.3
+     },
+     {
+      "name": "Gujarati Chana Dal Shaak with Phulkas",
+      "prep_minutes": 35,
+      "ingredients": [
+       {
+        "name": "Split Bengal Gram (Chana Dal)",
+        "grams": 90,
+        "usda_description": "Chickps, mature seeds, raw (chana dal)",
+        "kcal": 334,
+        "protein": 17.6,
+        "carbs": 60.6,
+        "fat": 5.4
+       },
+       {
+        "name": "Whole Wheat Flour",
+        "grams": 60,
+        "usda_description": "Wheat flour, whole, industrial",
+        "kcal": 202,
+        "protein": 7.8,
+        "carbs": 43.1,
+        "fat": 1.1
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 70,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 105,
+        "protein": 12.8,
+        "carbs": 2.3,
+        "fat": 4.7
+       },
+       {
+        "name": "Cooking Oil",
+        "grams": 2,
+        "usda_description": "Oil, vegetable, canola and coconut",
+        "kcal": 18,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 2.0
+       }
+      ],
+      "steps": [
+       "Boil chana dal until tender but retaining shape.",
+       "In a pan, heat oil, add mustard seeds, curry leaves, tomatoes, and chana dal with spices to make a semi-dry shaak.",
+       "Knead whole wheat flour, roll out phulkas, and cook on flame.",
+       "Serve the chana dal shaak with phulkas and crumbled paneer on the side."
+      ],
+      "kcal": 659,
+      "protein": 38.2,
+      "carbs": 106.0,
+      "fat": 13.2
+     }
+    ]
+   },
+   {
+    "slot": "dinner",
+    "options": [
+     {
+      "name": "Gujarati Ringan Batata Shaak with Bajra Roti",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Pearl Millet Flour (Bajra)",
+        "grams": 90,
+        "usda_description": "Millet flour, pearl, raw",
+        "kcal": 332,
+        "protein": 10.1,
+        "carbs": 67.5,
+        "fat": 4.5
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 130,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 195,
+        "protein": 23.8,
+        "carbs": 4.3,
+        "fat": 8.7
+       },
+       {
+        "name": "Green Gram (Whole Moong)",
+        "grams": 50,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 173,
+        "protein": 12.0,
+        "carbs": 31.5,
+        "fat": 0.6
+       },
+       {
+        "name": "Peanut Oil",
+        "grams": 5,
+        "usda_description": "Oil, peanut, salad or cooking",
+        "kcal": 44,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 5.0
+       }
+      ],
+      "steps": [
+       "Boil whole moong until tender to serve as a side protein soup.",
+       "Prepare a quick spiced curry using cubed paneer, eggplant, and potatoes with Gujarati masala.",
+       "Knead bajra flour with warm water and hand-press into flatbreads, cooking on a hot griddle.",
+       "Serve the paneer vegetable curry hot alongside the bajra roti and boiled moong."
+      ],
+      "kcal": 744,
+      "protein": 45.9,
+      "carbs": 103.3,
+      "fat": 18.8
+     },
+     {
+      "name": "Gujarati Kadhi with Masala Khichdi",
+      "prep_minutes": 30,
+      "ingredients": [
+       {
+        "name": "Greek Yogurt (Plain, Non-fat)",
+        "grams": 300,
+        "usda_description": "Yogurt, Greek, plain, nonfat",
+        "kcal": 177,
+        "protein": 29.4,
+        "carbs": 11.4,
+        "fat": 0.6
+       },
+       {
+        "name": "Besan (Gram Flour)",
+        "grams": 30,
+        "usda_description": "Chickpea flour (besan)",
+        "kcal": 116,
+        "protein": 6.7,
+        "carbs": 17.3,
+        "fat": 2.0
+       },
+       {
+        "name": "Yellow Moong Dal",
+        "grams": 70,
+        "usda_description": "Mung beans, mature seeds, raw",
+        "kcal": 248,
+        "protein": 17.2,
+        "carbs": 44.1,
+        "fat": 0.8
+       },
+       {
+        "name": "Brown Rice",
+        "grams": 50,
+        "usda_description": "Rice, brown, long-grain, raw",
+        "kcal": 180,
+        "protein": 3.9,
+        "carbs": 37.3,
+        "fat": 1.5
+       },
+       {
+        "name": "Ghee",
+        "grams": 4,
+        "usda_description": "Butter, ghee, clarified",
+        "kcal": 36,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.0
+       }
+      ],
+      "steps": [
+       "Whisk Greek yogurt, besan, water, ginger paste, and a touch of jaggery.",
+       "Simmer the kadhi mixture with a tempering of cloves, cinnamon, mustard seeds, and curry leaves.",
+       "Cook moong dal and brown rice together with turmeric and salt to form a soft khichdi.",
+       "Serve the comforting sweet-and-sour Gujarati kadhi over the warm khichdi."
+      ],
+      "kcal": 757,
+      "protein": 57.2,
+      "carbs": 110.1,
+      "fat": 8.9
+     },
+     {
+      "name": "Vatana (Green Peas) Shaak with Jowar Roti",
+      "prep_minutes": 25,
+      "ingredients": [
+       {
+        "name": "Sorghum Flour (Jowar)",
+        "grams": 100,
+        "usda_description": "Sorghum flour",
+        "kcal": 339,
+        "protein": 10.6,
+        "carbs": 72.1,
+        "fat": 3.3
+       },
+       {
+        "name": "Low Fat Paneer",
+        "grams": 130,
+        "usda_description": "Cheese, paneer, low fat",
+        "kcal": 195,
+        "protein": 23.8,
+        "carbs": 4.3,
+        "fat": 8.7
+       },
+       {
+        "name": "Green Peas (Frozen)",
+        "grams": 80,
+        "usda_description": "Peas, green, frozen, cooked",
+        "kcal": 69,
+        "protein": 4.5,
+        "carbs": 12.5,
+        "fat": 0.3
+       },
+       {
+        "name": "Cooking Oil",
+        "grams": 4,
+        "usda_description": "Oil, vegetable, canola and coconut",
+        "kcal": 35,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 4.0
+       }
+      ],
+      "steps": [
+       "Knead jowar flour with warm water and salt, roll out flatbreads and cook on a tawa.",
+       "Heat oil in a pan, add cumin and green chilies, then toss in green peas and paneer cubes.",
+       "Add traditional Gujarati spices and a splash of water, simmering until flavors meld into a rich shaak.",
+       "Serve hot vatana-paneer shaak with freshly made jowar rotis."
+      ],
+      "kcal": 638,
+      "protein": 38.9,
+      "carbs": 88.9,
+      "fat": 16.3
+     }
+    ]
+   }
+  ]
+ }
+}

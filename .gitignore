@@ -14,3 +14,8 @@ FitLog.zip
 .claude/
 # Personal values: signing and plan numbers
 Config/Personal.xcconfig
+
+# Gemini meal test: the key and downloaded data never go in the repo
+scripts/meal-check/gemini.key
+scripts/meal-check/usda/
+scripts/meal-check/out/
