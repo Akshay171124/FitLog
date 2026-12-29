@@ -204,6 +204,21 @@ struct SessionTests {
         #expect(cached == served)
     }
 
+    @Test func appBecameActiveDoesNotUploadAnOlderPendingPlanOverANewerOne() async throws {
+        let (env, session, served) = try await readySession(remoteStamp: t0.addingTimeInterval(120))
+        env.remote("u1").offline = true
+        var mine = accountPlan
+        mine.kcal = 1900
+        await session.savePlan(.legacy(mine))
+        #expect(session.sync?.hasPendingChanges == true)
+        env.remote("u1").offline = false
+        let saves = env.remote("u1").profileSaves
+        await session.appBecameActive()
+        #expect(env.remote("u1").profileSaves == saves)
+        #expect(env.planBox.current == served.personalPlan.sanitized())
+        #expect(try #require(env.files("u1").readProfile()) == served)
+    }
+
     @Test func appBecameActiveKeepsTheSamePlan() async throws {
         let (env, session, _) = try await readySession(remoteStamp: t0)
         let store = try #require(session.store)

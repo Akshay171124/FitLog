@@ -325,6 +325,26 @@ struct SyncEngineTests {
         #expect(remote.profileSaves == saves)
     }
 
+    @Test func uploadNeverOverwritesANewerAccountPlan() async throws {
+        let (engine, _) = makeEngine(profileURL: cacheURL)
+        remote.offline = true
+        clock.now = clock.now.addingTimeInterval(60)
+        var mine = PlanNumbers.placeholders
+        mine.kcal = 1900
+        await engine.savePlan(.legacy(mine), cacheURL: cacheURL)
+        remote.offline = false
+        var theirs = PlanNumbers.placeholders
+        theirs.kcal = 1600
+        let newer = RemoteProfile(plan: theirs, updatedAt: clock.now.addingTimeInterval(60))
+        remote.profile = newer
+        let saves = remote.profileSaves
+        #expect(await engine.uploadPending())
+        #expect(remote.profileSaves == saves)
+        #expect(!engine.hasPendingChanges)
+        #expect(remote.profile == newer)
+        #expect(await engine.refreshProfile() == newer)
+    }
+
     @Test func refreshOfflineReturnsNil() async throws {
         let (engine, _) = makeEngine(profileURL: cacheURL)
         _ = try cachedProfile(at: clock.now)

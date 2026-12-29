@@ -155,6 +155,19 @@ final class SyncEngine: ObservableObject {
             return
         }
         guard !rejected else { throw RemoteError.sessionRejected }
+        // Never write over a strictly newer plan in the account. The pending copy is dropped and the cache is
+        // left alone, so the next `refreshProfile()` brings the account's plan in. A failed fetch throws, and
+        // the plan stays pending.
+        let account = try await remote.fetchProfile()
+        if let account, SyncRules.newerProfile(remote: account.updatedAt, local: profile.updatedAt) {
+            if latestProfile == nil || latestProfile == profile {
+                state.profilePending = false
+                latestProfile = nil
+                persist()
+            }
+            return
+        }
+        guard !rejected else { throw RemoteError.sessionRejected }
         try await remote.saveProfile(profile)
         // A newer save during the upload keeps its own pending upload.
         if latestProfile == nil || latestProfile == profile {
