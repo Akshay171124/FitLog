@@ -69,10 +69,10 @@ nonisolated struct TrainingPlan: Codable, Equatable, Sendable {
     var week: [String]
     var sessions: [PlannedSession]
 
-    /// 7 week entries, each a known key, and every lift key in the week has a session.
+    /// 7 week entries, each a known key, and every lift key in the week has a session with at least one slot.
     var isUsable: Bool {
         guard week.count == 7 else { return false }
-        let planned = Set(sessions.map(\.key))
+        let planned = Set(sessions.filter { !$0.slots.isEmpty }.map(\.key))
         return week.allSatisfy { key in
             switch TrainingTemplates.kind(key) {
             case .lift: return planned.contains(key)

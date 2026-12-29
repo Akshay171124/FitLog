@@ -85,6 +85,19 @@ struct PersonalPlanTests {
         #expect(p.trainingPlan == TrainingBuilder.build(p.trainingAnswers))
     }
 
+    @Test func storedTrainingWithAnEmptyLiftSessionRebuilds() {
+        var p = People.planA()
+        var stored = TrainingBuilder.build(p.trainingAnswers)
+        #expect(stored.isUsable)
+        let lift = stored.week.first { TrainingTemplates.kind($0) == .lift }
+        let index = stored.sessions.firstIndex { $0.key == lift }
+        stored.sessions[index ?? 0].slots = []
+        #expect(!stored.isUsable)
+        p.training = stored
+        #expect(p.trainingPlan == TrainingBuilder.build(p.trainingAnswers))
+        #expect(p.numbers == People.planA().numbers && p.setup == People.planA().setup)
+    }
+
     @Test func plannedSessionFollowsTheWeek() {
         #expect(People.legacy().plannedSession("2027-01-04") == "lowerA")   // a Monday
         #expect(People.legacy().plannedSession("2027-01-06") == "walk")     // Wednesday
