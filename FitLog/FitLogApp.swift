@@ -2,13 +2,13 @@ import SwiftUI
 
 @main
 struct FitLogApp: App {
-    @StateObject private var session = Session(deps: .live())
+    @StateObject private var session = Session(deps: AppLaunch.sessionDeps())
     @Environment(\.scenePhase) private var scenePhase
     private let connectivity = Connectivity.shared
     private let background = BackgroundWork()
 
     init() {
-        if !AppEnvironment.isTestHost { FirebaseSetup.configure(AIConfig.current()) }
+        if AppLaunch.configuresFirebase { FirebaseSetup.configure(AIConfig.current()) }
     }
 
     var body: some Scene {
@@ -81,7 +81,8 @@ struct ScreenForPhase: View {
             }
         case .ready:
             if let store = session.store, let sync = session.sync, let meals = session.meals {
-                RootView(openingDay: store.openingDay(today: DayKit.today))
+                RootView(openingDay: store.openingDay(today: DayKit.today), tab: AppLaunch.openingTab)
+                    .demoSheet()
                     .environmentObject(store)
                     .environmentObject(sync)
                     .environmentObject(meals)
@@ -99,9 +100,11 @@ struct RootView: View {
     @State private var seenToday: String = DayKit.today
     @State private var tab: TabTheme = .food
 
-    /// `openingDay` is the day the tabs open on (see `DayKit.openingDay`).
-    init(openingDay: String) {
+    /// `openingDay` is the day the tabs open on (see `DayKit.openingDay`); `tab` is the tab, Food unless demo mode
+    /// asks for another.
+    init(openingDay: String, tab: TabTheme = .food) {
         _key = State(initialValue: openingDay)
+        _tab = State(initialValue: tab)
     }
 
     var body: some View {
