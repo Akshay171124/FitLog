@@ -200,7 +200,9 @@ nonisolated enum DemoData {
     private static func day(_ key: String, index i: Int, isToday: Bool, plan: PersonalPlan) -> DayLog {
         var d = DayLog(date: key)
         if isToday || i % 9 != 4 {
-            let kg = answers.about.weightKg - 0.6 * Double(i) / 7 + wobble[i % wobble.count]
+            // At the plan’s own pace, so Progress reads on track.
+            let pace = plan.setup?.timeline.pace ?? 0.45
+            let kg = answers.about.weightKg - pace * Double(i) / 7 + wobble[i % wobble.count]
             d.weight = (kg * 10).rounded() / 10
         }
         if DayKit.mondayIndex(key) == 0 { d.waist = ((88 - 0.5 * Double(i / 7)) * 10).rounded() / 10 }
