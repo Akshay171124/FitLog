@@ -431,6 +431,13 @@ Visual design:
 - Status colours: success lime (`#A3E635` dark, `#4D7C0F` light), over target red (`#FF3D71` dark, `#E11D48` light), carbs `#FBBF24`, fat orange.
 - Cards have an 18 pt corner radius; headers use a 24 pt heavy headline.
 
+Demo mode (the README screenshots):
+
+- A Debug build launched with `-FitLogDemo YES` opens a made-up person instead of an account. `-FitLogDemoTab` picks the tab (`food`, `training`, `body` or `progress`) and `-FitLogDemoSheet` opens Your plan (`plan`) or today’s recipe (`recipe`) on top. A Release build has none of it.
+- The person comes from `DemoData`: made-up setup answers through `PlanRules.makePlan`, nine hand-written Mediterranean and Mexican meals scaled to the plan’s slot targets, and a fixed log from the plan’s start (the Monday five weeks before this week’s) to today, which is half done. The same day always gives the same data.
+- `DemoServices` writes that account into `tmp/FitLogDemo` at each launch and hands `Session` services with nothing real behind them: an in-memory vault, a server that never goes online and a meal writer that refuses. Firebase isn’t started.
+- `scripts/demo-screenshots.sh` takes the 12 screenshots in `docs/screenshots/` (six screens, light and dark) on a simulator of its own, `FitLog Demo`.
+
 ## 8. Known limitations and risks
 
 - Compiles cleanly in Swift 5 and Swift 6 modes.

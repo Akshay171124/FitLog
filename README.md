@@ -1,50 +1,83 @@
-# FitLog for iPhone
+<div align="center">
 
-Your daily food and training log as a native iPhone app. It follows the same plan as the web tracker: three meals with preset options, extras, the 4-day upper and lower split with sets that change by phase, cardio, steps, water, sleep, weight and notes, plus a Progress tab with your weight trend and weekly averages.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="FitLog/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png">
+  <img src="FitLog/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="FitLog app icon">
+</picture>
 
-The FitLog folder holds the app’s Swift files, in subfolders for the account, network and sync code. You need a Mac with Xcode and your iPhone.
+# FitLog
 
-Working with Claude Code? Open this folder in it. `CLAUDE.md` has the build commands and rules for changes, and `docs/PROJECT.md` has the full plan, features and data format. With XcodeGen installed, `xcodegen generate` builds the Xcode project from `project.yml`, so you can skip step 1 to 4 below.
+A food and training log for iPhone that builds your fat-loss plan for you.
 
-## Set it up (about 10 minutes)
+![iOS 17+](https://img.shields.io/badge/iOS-17%2B-000000?logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/SwiftUI-0A84FF?logo=swift&logoColor=white)
 
-1. In Xcode, choose File › New › Project › iOS › App, then:
-   - Product Name: FitLog
-   - Interface: SwiftUI
-   - Language: Swift
-   - Storage: None
-2. In the project navigator, delete the ContentView.swift and FitLogApp.swift files Xcode made (choose Move to Trash).
-3. Drag all the .swift files from this download's FitLog folder (keep the Account, Net and Sync subfolders) into the FitLog folder in the navigator. Turn on "Copy items if needed" and make sure the FitLog target is checked. The FitLogTests folder is only needed for unit tests; leave it out here. Then open the Assets.xcassets Xcode made, delete its AppIcon and drag in the AppIcon.appiconset folder from this download's FitLog/Assets.xcassets instead.
-4. Select the project, then the FitLog target:
-   - General › Minimum Deployments: iOS 17.0 or later.
-   - Signing & Capabilities: turn on "Automatically manage signing", pick your Personal Team (your Apple ID) and set a unique Bundle Identifier, such as com.yourname.fitlog. With XcodeGen, put both in `Config/Personal.xcconfig` instead (copy `Config/Personal.example.xcconfig`); git ignores it.
-5. Connect your iPhone with a cable and tap Trust on the phone. Turn on Settings › Privacy & Security › Developer Mode and restart when asked. (The switch shows up after the iPhone has been connected to Xcode.)
-6. In Xcode, choose your iPhone as the run destination and press Run (⌘R).
-7. The first time, iOS blocks the app because the developer isn't trusted yet. Go to Settings › General › VPN & Device Management, tap your Apple ID, then tap Trust. Open FitLog again.
+</div>
 
-## Sign-in setup
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/food-dark.png">
+    <img src="docs/screenshots/food-light.png" width="200" alt="Food tab: calories left, macros and today’s meal options">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/training-dark.png">
+    <img src="docs/screenshots/training-light.png" width="200" alt="Training tab: today’s session with logged sets">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/body-dark.png">
+    <img src="docs/screenshots/body-light.png" width="200" alt="Body tab: weight, water and sleep">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/progress-dark.png">
+    <img src="docs/screenshots/progress-light.png" width="200" alt="Progress tab: weight trend against the plan">
+  </picture>
+</p>
 
-The app signs in with Google and keeps a copy of your log in your own Firebase account. Setting that up is a one-time job in the Firebase and Google consoles: follow `docs/FIREBASE-SETUP.md`, then put the three values it gives you in `Config/Personal.xcconfig`. Without them the app builds and runs, but shows "Sign-in isn’t set up in this build."
+## What it does
 
-## Every 7 days
+- **A plan from a few questions.** Your age, height, weight, goal, training and food answers become daily calories, macros, a weekly pace and training phases, over a plan of 8 to 52 weeks.
+- **A training week that fits you.** Rules pick each session from your equipment, days, minutes, experience and sore spots. Swap any exercise for another that fits the same slot; sets change with the phase.
+- **Meals written for you.** Gemini writes three options for each meal. The app checks every one for calories, protein, macros, diet and allergies, and asks again when a check fails. Each meal opens to a recipe scaled to your portion.
+- **One log for the day.** Meals, extras, sets and reps, cardio, steps, water, sleep, weight and notes.
+- **Progress against the plan.** Your weight trend with a 7-day average, a week-by-week table, the next milestone, and a nudge to eat more or less when the trend drifts from the plan.
+- **Estimate.** Type “two eggs and toast” and Apple’s on-device model fills in the calories and macros, grounded by a built-in food table. You check the numbers before adding them.
 
-With a free Apple account the app stops opening after 7 days. Connect your iPhone and press Run again. Your log is kept as long as you don't delete the app and you keep the same bundle identifier and team.
+It follows the iPhone’s light or dark mode, and each tab has its own colour.
 
-After the first install with a cable, Xcode can usually install over Wi-Fi when your Mac and iPhone are on the same network. If your iPhone doesn't show up, check Window › Devices and Simulators.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/plan-dark.png">
+    <img src="docs/screenshots/plan-light.png" width="200" alt="Your plan: goal, daily targets, training week and meals">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/recipe-dark.png">
+    <img src="docs/screenshots/recipe-light.png" width="200" alt="A recipe with ingredients, steps and its numbers">
+  </picture>
+</p>
 
-## Backups
+## How it’s built
 
-Your log is saved on the iPhone first and copied to your account when there is a connection. In the Progress tab, Export backup saves a JSON file you can keep in Files, AirDrop to your Mac or email to yourself. Restore from backup brings it back. Export one before deleting the app or moving to a new phone.
+- **Local first.** The phone keeps the whole log and works offline. Changes sync to the person’s account in Cloud Firestore over REST when there’s a connection.
+- **Rules you can test.** The plan formulas, the training builder and the meal checks are pure Swift, covered by unit tests that use made-up people.
+- **Swift 6 strict concurrency.** It builds without warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation.
+- **Google sign-in without an SDK.** `ASWebAuthenticationSession` with PKCE, then Firebase Auth over REST.
+- **AI where it helps.** Gemini writes the meals through Firebase AI Logic, behind App Check. Apple’s Foundation Models estimates food on the device, and only fills in fields you can edit.
+- **Free to run.** Firebase’s Spark plan, Gemini’s free tier and a free Apple ID. No paid services.
 
-You can also upload a backup to Claude for a progress review.
+SwiftUI, Swift Charts, Swift Testing and XcodeGen. The full product, plan and data documentation is in [docs/PROJECT.md](docs/PROJECT.md).
 
-## Changing the plan
+## Privacy
 
-Meal options, quick extras and the workout split are in Plan.swift. Your calorie and macro targets and goal weight are not set in the code. The setup questions build them for each account, and Adjust numbers (Account, Your plan) changes them later. Each plan starts on a Monday picked during setup, and plan weeks run Monday to Sunday from that start.
+Your log lives on your phone and in your account in the app’s Firebase project, where the security rules let each signed-in person read and write only their own data ([firebase/firestore.rules](firebase/firestore.rules)). The repo holds no personal data: the screenshots come from a made-up person in a demo mode that exists only in development builds.
 
-## If Xcode shows errors
+## Run it yourself
 
-Copy the error messages and paste them to Claude.
+FitLog is a personal app, not on the App Store. You can build it with Xcode and install it on your own iPhone with a free Apple ID: see [docs/SETUP.md](docs/SETUP.md). Sign-in and meal writing need your own free Firebase project ([docs/FIREBASE-SETUP.md](docs/FIREBASE-SETUP.md)).
+
+## Built with Claude Code
+
+FitLog was built with [Claude Code](https://claude.com/claude-code). [CLAUDE.md](CLAUDE.md) holds the project’s instructions and rules, and [docs/superpowers/](docs/superpowers/) the designs and plans each feature was built from.
 
 ## Credits
 
