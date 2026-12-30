@@ -41,7 +41,7 @@ A food and training log for iPhone that builds your fat-loss plan for you.
 - **Meals written for you.** Gemini writes three options for each meal. The app checks every one for calories, protein, macros, diet and allergies, and asks again when a check fails. Each meal opens to a recipe scaled to your portion.
 - **One log for the day.** Meals, extras, sets and reps, cardio, steps, water, sleep, weight and notes.
 - **Progress against the plan.** Your weight trend with a 7-day average, a week-by-week table, the next milestone, and a nudge to eat more or less when the trend drifts from the plan.
-- **Estimate.** Type “two eggs and toast” and Apple’s on-device model fills in the calories and macros, grounded by a built-in food table. You check the numbers before adding them.
+- **Estimate.** On an iPhone with Apple Intelligence (iOS 26 or later), type “two eggs and toast” and Apple’s on-device model fills in the calories and macros, grounded by a built-in food table. You check the numbers before adding them.
 
 It follows the iPhone’s light or dark mode, and each tab has its own colour.
 
@@ -60,7 +60,7 @@ It follows the iPhone’s light or dark mode, and each tab has its own colour.
 
 - **Local first.** The phone keeps the whole log and works offline. Changes sync to the person’s account in Cloud Firestore over REST when there’s a connection.
 - **Rules you can test.** The plan formulas, the training builder and the meal checks are pure Swift, covered by unit tests that use made-up people.
-- **Swift 6 strict concurrency.** It builds without warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation.
+- **Swift 6 strict concurrency.** Its own code builds with no warnings in Swift 5, Swift 6, and Swift 6 with default MainActor isolation.
 - **Google sign-in without an SDK.** `ASWebAuthenticationSession` with PKCE, then Firebase Auth over REST.
 - **AI where it helps.** Gemini writes the meals through Firebase AI Logic, behind App Check. Apple’s Foundation Models estimates food on the device, and only fills in fields you can edit.
 - **Free to run.** Firebase’s Spark plan, Gemini’s free tier and a free Apple ID. No paid services.
@@ -73,7 +73,9 @@ Your log lives on your phone and in your account in the app’s Firebase project
 
 ## Run it yourself
 
-FitLog is a personal app, not on the App Store. You can build it with Xcode and install it on your own iPhone with a free Apple ID: see [docs/SETUP.md](docs/SETUP.md). Sign-in and meal writing need your own free Firebase project ([docs/FIREBASE-SETUP.md](docs/FIREBASE-SETUP.md)).
+FitLog is a personal app, not on the App Store. You can build it with Xcode and install it on your own iPhone with a free Apple ID: see [docs/SETUP.md](docs/SETUP.md). It needs your own free Firebase project ([docs/FIREBASE-SETUP.md](docs/FIREBASE-SETUP.md)): without one, the app stops at the sign-in screen.
+
+To look around without Firebase, run it in the simulator from Xcode with the launch argument `-FitLogDemo YES` (Product › Scheme › Edit Scheme › Run › Arguments). It opens the made-up person from the screenshots and starts afresh at every launch.
 
 ## Built with Claude Code
 

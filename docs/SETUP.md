@@ -23,12 +23,13 @@ Run `xcodegen generate` again whenever `project.yml` changes or files are added.
 
 If XcodeGen won’t run, you can build the project by hand:
 
-1. In Xcode, choose File › New › Project › iOS › App, with Product Name FitLog, Interface SwiftUI, Language Swift and Storage None.
-2. Delete the `ContentView.swift` and `FitLogApp.swift` files Xcode made (Move to Trash).
-3. Drag the whole `FitLog` folder from the repo into the project, with all its subfolders. Turn on "Copy items if needed" and check the FitLog target. Replace the AppIcon Xcode made with `FitLog/Assets.xcassets/AppIcon.appiconset`. Leave out `FitLogTests` unless you want the unit tests.
-4. Add the package `https://github.com/firebase/firebase-ios-sdk` at exactly 13.3.0, with the products FirebaseAILogic and FirebaseAppCheck, to the FitLog target.
-5. Select the FitLog target: set Minimum Deployments to iOS 17.0, choose `Config/FitLog.xcconfig` as the configuration file for Debug and Release, and set the Info.plist File build setting to `Config/Info.plist`.
-6. Carry on from step 4 of the XcodeGen route.
+1. In Xcode, choose File › New › Project › iOS › App, with Product Name FitLog, Interface SwiftUI, Language Swift and Storage None. Save it outside the repo folder.
+2. Delete the `ContentView.swift`, `FitLogApp.swift` and `Assets.xcassets` that Xcode made (Move to Trash). The repo’s `FitLog` folder brings its own `Assets.xcassets`, with the app icon.
+3. Copy the repo’s `Config` folder into the new project’s folder, next to `FitLog.xcodeproj`, and make `Config/Personal.xcconfig` there as in step 2 of the XcodeGen route.
+4. Drag the whole `FitLog` folder from the repo into the project, with all its subfolders. Turn on "Copy items if needed" and check the FitLog target. Leave out `FitLogTests` unless you want the unit tests. Then drag in `Config/FitLog.xcconfig` from the copied folder, with no target checked.
+5. Add the package `https://github.com/firebase/firebase-ios-sdk` at exactly 13.3.0, with the products FirebaseAILogic and FirebaseAppCheck, to the FitLog target.
+6. Select the FitLog target: set Minimum Deployments to iOS 17.0, choose `Config/FitLog.xcconfig` as the configuration file for Debug and Release, and set the Info.plist File build setting to `Config/Info.plist`. In Build Settings, select Product Bundle Identifier and Development Team and press Delete, so the values in `Config/Personal.xcconfig` apply.
+7. Carry on from step 4 of the XcodeGen route.
 
 ## Sign-in and meal writing
 
@@ -37,7 +38,7 @@ The app signs in with Google and keeps a copy of your log in your own Firebase a
 - `FITLOG_FIREBASE_API_KEY`, `FITLOG_FIREBASE_PROJECT_ID` and `FITLOG_GOOGLE_CLIENT_ID` for sign-in and sync;
 - `FITLOG_FIREBASE_APP_ID` and `FITLOG_FIREBASE_SENDER_ID` for meal writing.
 
-Run `xcodegen generate` after adding them. Without the first three the app builds and runs, but shows "Sign-in isn’t set up in this build." Without the last two, everything works except meal writing, which says "Meal writing isn’t set up in this build."
+Run `xcodegen generate` after adding them. Without the first three the app builds and runs, but stops at the sign-in screen with "Sign-in isn’t set up in this build." (To look around anyway, run it in the simulator with the launch argument `-FitLogDemo YES`, which opens the made-up person from the screenshots.) Without the last two, everything works except meal writing, which says "Meal writing isn’t set up in this build."
 
 Meal writing also needs App Check: each iPhone makes its own debug token, and you register it in the Firebase console. The Account screen’s Meal writing card says whether it’s registered and copies the token for you. FIREBASE-SETUP.md section 8 has the steps.
 
@@ -65,7 +66,7 @@ The screenshots in `docs/screenshots/` come from demo mode, which loads a made-u
 scripts/demo-screenshots.sh
 ```
 
-It needs Xcode and XcodeGen. It makes its own simulator named "FitLog Demo" the first time and never touches any other simulator. Look at every screenshot before committing them.
+It needs Xcode (with its iPhone 18 Pro simulator) and XcodeGen, and makes the Xcode project fresh each run. It makes its own simulator named "FitLog Demo" the first time, never touches any other simulator, and shuts that one down at the end if it started it. The new screenshots replace the old ones only when all 12 were taken. Look at every one before committing them.
 
 ## If Xcode shows errors
 
