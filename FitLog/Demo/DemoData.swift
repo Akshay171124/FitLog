@@ -233,7 +233,7 @@ nonisolated enum DemoData {
                 d.workout.sets[exercise.id] = Array(repeating: SetEntry(w: weight, r: reps), count: max(1, count))
             }
             d.workout.done = !isToday
-            if !isToday && i % 2 == 0 { d.workout.cardioMin = 15 }
+            if !isToday && i % 2 == 0 && !shown.exercises.isEmpty { d.workout.cardioMin = 15 }
             d.workout.mobility = !isToday && i % 3 == 0
         }
         d.steps = isToday ? 4200 : steps[i % steps.count]

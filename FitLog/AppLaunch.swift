@@ -13,12 +13,17 @@ enum AppLaunch {
         #endif
     }
 
-    /// The session’s services. Demo mode writes its account folder afresh first; if that fails there is no
-    /// account to open, so the app shows sign-in on the demo services, still with nothing real behind it.
+    /// The session’s services. Demo mode writes its account folder afresh first; if that fails it says so in
+    /// Xcode’s console, and with no account to open the app shows sign-in on the demo services, still with
+    /// nothing real behind it.
     static func sessionDeps() -> SessionDeps {
         #if DEBUG
         if isDemo {
-            try? DemoServices.prepare(root: DemoServices.root, today: DayKit.today)
+            do {
+                try DemoServices.prepare(root: DemoServices.root, today: DayKit.today)
+            } catch {
+                print("Demo mode couldn’t write its account: \(error.localizedDescription)")
+            }
             return DemoServices.deps(root: DemoServices.root, planBox: ActivePlan.shared)
         }
         #endif

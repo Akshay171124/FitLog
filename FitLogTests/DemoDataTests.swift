@@ -74,6 +74,17 @@ struct DemoDataTests {
         #expect(a.allSatisfy { $0.meals.values.allSatisfy { $0.meal.map { names.contains($0.name) } ?? true } })
     }
 
+    @Test(arguments: ["2026-12-30", "2027-02-27"])
+    func pastCardioDaysLogTheirCardio(today: String) throws {
+        let plan = DemoData.plan(today: today)
+        let cardio = DemoData.days(today: today, plan: plan).dropLast().filter { day in
+            guard let key = day.workout.session, key != "rest" else { return false }
+            return TrainingBuilder.session(key, in: plan.trainingPlan).exercises.isEmpty
+        }
+        #expect(!cardio.isEmpty)
+        #expect(cardio.allSatisfy { $0.workout.cardioMin == 25 }, "\(cardio.map { $0.workout.cardioMin ?? 0 })")
+    }
+
     @Test func theRecipeIsTodaysLunch() throws {
         let plan = DemoData.plan(today: "2026-12-30")
         let today = try #require(DemoData.days(today: "2026-12-30", plan: plan).last)

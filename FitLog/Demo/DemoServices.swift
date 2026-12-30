@@ -9,18 +9,20 @@ enum DemoServices {
         FileManager.default.temporaryDirectory.appendingPathComponent("FitLogDemo", isDirectory: true)
     }
 
-    /// Deletes `root` and writes the demo account into it: the user, the plan and the log for `today`.
+    /// Deletes `root` and writes the demo account into it: the plan and the log for `today`, then the user. The
+    /// user goes last because `Session` opens an account only when its `account.json` is there: a prepare cut short
+    /// leaves sign-in, never setup or half a log.
     static func prepare(root: URL, today: String) throws {
         let fm = FileManager.default
         if fm.fileExists(atPath: root.path(percentEncoded: false)) { try fm.removeItem(at: root) }
         let files = AccountFiles(root: accounts(root), uid: DemoData.uid)
         try files.create()
-        try files.writeAccount(DemoData.user)
         let plan = DemoData.plan(today: today)
         try files.writeProfile(RemoteProfile(plan: plan.numbers, setup: plan.setup, training: plan.training,
                                              meals: plan.meals, updatedAt: Date()))
         let log = Backup(version: 1, exportedAt: Date(), days: DemoData.days(today: today, plan: plan))
         try Backup.encoder().encode(log).write(to: files.log, options: .atomic)
+        try files.writeAccount(DemoData.user)
     }
 
     /// The services for a session on the demo account in `root`.

@@ -23,6 +23,20 @@ struct DemoServicesTests {
         #expect(session.store?.days[DayKit.today] != nil)
     }
 
+    /// The account file is written last, so a demo launch cut short leaves no account and opens sign-in, never
+    /// setup or half a log.
+    @Test func prepareWritesTheAccountLast() throws {
+        let folder = StoreTests.Folder()
+        try DemoServices.prepare(root: folder.url, today: "2026-12-30")
+        let files = AccountFiles(root: folder.url.appendingPathComponent("Accounts", isDirectory: true), uid: DemoData.uid)
+        func written(_ url: URL) throws -> Date {
+            try #require(try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        }
+        let account = try written(files.account)
+        #expect(account > (try written(files.profile)))
+        #expect(account > (try written(files.log)))
+    }
+
     @Test func prepareStartsFromScratch() throws {
         let folder = StoreTests.Folder()
         let stray = folder.url.appendingPathComponent("stray.txt")
@@ -41,6 +55,10 @@ struct DemoServicesTests {
         #expect(deps.accountsRoot.path.hasPrefix(folder.url.path) && deps.legacyFileURL.path.hasPrefix(folder.url.path))
         #expect(deps.exportsFolder.path.hasPrefix(folder.url.path))
         #expect(!(deps.vault is KeychainVault) && !deps.isTestHost && !deps.mealWriter.isConfigured)
+        #expect(!(deps.auth is FirebaseAuthClient))
+        #expect(!(deps.google is GoogleTokenExchange))
+        #expect(!(deps.makeRemote("demo-person", NoTokens()) is FirestoreClient))
+        #expect(!(deps.mealWriter is FirebaseMealWriter))
         #expect(deps.config == AppConfig(apiKey: "demo", projectID: "demo", googleClientID: "demo", bundleID: "demo"))
         #expect(DemoServices.root.path.hasPrefix(FileManager.default.temporaryDirectory.path))
     }
