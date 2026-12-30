@@ -22,7 +22,7 @@ struct TrainingTab: View {
         let steps = day.steps.map { "👟 \(fmt($0)) steps" } ?? "👟 Add steps"
         let week = plan.week(key)
         // Before Day 1 the line counts down instead of showing week 0 or below.
-        let weekText = DayKit.countdown(key, today: DayKit.today, startKey: plan.numbers.startKey) ?? "Week \(week)"
+        let weekText = Copy.trainingWeekLabel(key, today: DayKit.today, startKey: plan.numbers.startKey, week: week)
         DayScreen(
             key: $key,
             tab: .training,

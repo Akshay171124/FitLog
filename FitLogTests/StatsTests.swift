@@ -22,7 +22,7 @@ struct StatsTests {
     @Test func planStartsMondayAndWeeksRunMondayToSunday() {
         #expect(Plan.startKey == "2026-12-28")
         #expect(DayKit.calendar.component(.weekday, from: DayKit.dateFor(Plan.startKey)) == 2) // Monday
-        #expect(DayKit.dayNumber("2026-12-28") == 1)
+        #expect(Copy.foodHeadline("2026-12-28", today: "2026-12-28", startKey: Plan.startKey) == "Day 1. Fuel up!")
         #expect(DayKit.week("2027-01-03") == 1)   // Sunday ends week 1
         #expect(DayKit.week("2027-01-04") == 2)   // Monday starts week 2
         #expect(plan.plannedSession(Plan.startKey) == "lowerA")

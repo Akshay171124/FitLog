@@ -76,4 +76,11 @@ struct DayNavigationTests {
         #expect(Copy.progressTitle(today: today, startKey: "2027-03-15", week: 1, weeks: 26) == "5 days to go")
         #expect(Copy.progressTitle(today: today, startKey: "2027-03-08", week: 1, weeks: 26) == "Week 1 of 26")
     }
+
+    @Test func theTrainingWeekLabelUsesTheCountdown() {
+        #expect(Copy.trainingWeekLabel(today, today: today, startKey: "2027-03-15", week: 0) == "5 days to go")
+        #expect(Copy.trainingWeekLabel("2027-03-09", today: today, startKey: "2027-03-15", week: 0) == "Before Day 1")
+        #expect(Copy.trainingWeekLabel(today, today: today, startKey: "2027-03-08", week: 1) == "Week 1")
+        #expect(Copy.trainingWeekLabel("2027-03-22", today: today, startKey: "2027-03-08", week: 3) == "Week 3")
+    }
 }

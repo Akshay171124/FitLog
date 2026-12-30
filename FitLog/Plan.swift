@@ -227,8 +227,6 @@ enum DayKit {
     // The last plan week a valid key can fall in.
     static var maxWeek: Int { (5 * 365 - 1) / 7 + 1 }
 
-    static func dayNumber(_ key: String) -> Int { diff(Plan.startKey, key) + 1 }
-
     static func week(_ key: String) -> Int {
         let d = diff(Plan.startKey, key)
         return Int((Double(d) / 7).rounded(.down)) + 1
@@ -305,6 +303,11 @@ enum Copy {
     nonisolated static func foodHeadline(_ key: String, today: String, startKey: String) -> String {
         let day = DayKit.countdown(key, today: today, startKey: startKey) ?? "Day \(DayKit.diff(startKey, key) + 1)"
         return "\(day). Fuel up!"
+    }
+
+    /// The start of Training’s week line: the countdown before Day 1, else the plan week.
+    nonisolated static func trainingWeekLabel(_ key: String, today: String, startKey: String, week: Int) -> String {
+        DayKit.countdown(key, today: today, startKey: startKey) ?? "Week \(week)"
     }
 
     /// Progress’s bar title: today’s countdown before Day 1, else the plan week.
