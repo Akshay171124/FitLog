@@ -5,7 +5,7 @@
 # It never touches any other simulator: every simctl command names the demo simulator's ID.
 # It prints no bundle ID or team: the build log goes to build/demo-build.log, and launch output is discarded.
 # The new screenshots replace the old ones only when all 12 were taken, and a failed run still puts the
-# simulator back to light mode and its own status bar.
+# simulator back to light mode and its own status bar. A simulator it started, it shuts down again.
 #
 # Needs Xcode and XcodeGen (brew install xcodegen). Run from anywhere: scripts/demo-screenshots.sh
 set -euo pipefail
@@ -21,32 +21,38 @@ mkdir -p build "$OUT"
 TMP=$(mktemp -d)
 UDID=""
 STYLED=no
+STARTED=no
 fail() { echo "$1" >&2; exit 1; }
 cleanup() {
     if [ "$STYLED" = yes ]; then
         xcrun simctl ui "$UDID" appearance light > /dev/null 2>&1 || true
         xcrun simctl status_bar "$UDID" clear > /dev/null 2>&1 || true
     fi
+    if [ "$STARTED" = yes ]; then
+        xcrun simctl shutdown "$UDID" > /dev/null 2>&1 || true
+    fi
     rm -rf "$TMP"
 }
 trap cleanup EXIT
 
-[ -d FitLog.xcodeproj ] || xcodegen generate --quiet
+# The project is made fresh each time, so it holds every file the build needs.
+command -v xcodegen > /dev/null || fail "This needs XcodeGen: brew install xcodegen"
+xcodegen generate --quiet
 
-# The demo simulator's ID and state, found by name.
+# A field of the first available simulator whose KEY is VALUE: device KEY VALUE FIELD.
 device() {
     xcrun simctl list devices --json | python3 -I -c '
 import json, sys
-name, field = sys.argv[1], sys.argv[2]
+key, value, field = sys.argv[1:4]
 for runtime in json.load(sys.stdin)["devices"].values():
     for d in runtime:
-        if d["name"] == name and d.get("isAvailable", True):
+        if d.get(key) == value and d.get("isAvailable", True):
             print(d[field])
             sys.exit()
-' "$NAME" "$1"
+' "$1" "$2" "$3"
 }
 
-UDID=$(device udid)
+UDID=$(device name "$NAME" udid)
 if [ -z "$UDID" ]; then
     RUNTIME=$(xcrun simctl list runtimes --json | python3 -I -c '
 import json, sys
@@ -55,15 +61,16 @@ ios.sort(key=lambda r: [int(p) for p in r["version"].split(".")])
 print(ios[-1]["identifier"] if ios else "")
 ')
     [ -n "$RUNTIME" ] || { echo "No iOS simulator runtime is installed. Add one in Xcode, Settings, Components."; exit 1; }
-    UDID=$(xcrun simctl create "$NAME" "$DEVICE_TYPE" "$RUNTIME")
+    UDID=$(xcrun simctl create "$NAME" "$DEVICE_TYPE" "$RUNTIME" 2> /dev/null) \
+        || fail "Couldn't make the $NAME simulator. It needs Xcode's iPhone 18 Pro simulator."
     echo "Made the $NAME simulator."
 fi
 
-if [ "$(device state)" != "Booted" ]; then
+if [ "$(device udid "$UDID" state)" != "Booted" ]; then
     echo "Starting the $NAME simulator..."
-    xcrun simctl boot "$UDID"
+    STARTED=yes
 fi
-xcrun simctl bootstatus "$UDID" -b > /dev/null
+xcrun simctl bootstatus "$UDID" -b > /dev/null || fail "Couldn't start the $NAME simulator."
 
 echo "Building the app (log in $LOG)..."
 if ! xcodebuild -project FitLog.xcodeproj -scheme FitLog -configuration Debug -destination "id=$UDID" \
