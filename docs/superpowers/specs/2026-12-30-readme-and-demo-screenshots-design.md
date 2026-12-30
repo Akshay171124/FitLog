@@ -56,10 +56,11 @@ The owner picked 1: screenshots that are easy to redo stay current, and stale sc
 
 - About five weeks into a personal plan (start: the Monday five weeks before the launch day), so Progress has a real-looking downward trend and the header reads "Week 6 of N".
 - Built the normal way: made-up `SetupAnswers` through `PlanRules.makePlan`, so the targets, phases and training week come from the real rules.
-- Eats everything (no diet), Mediterranean and Mexican food, basic gym, 4 training days. None of it should resemble the owner.
+- Eats everything (`Diet.meat`; a nil diet reads as damaged meals elsewhere), Mediterranean and Mexican food. None of it should resemble the owner.
+- Trains 3 days a week (Monday, Wednesday, Friday), full gym, 60 minutes, some experience, knees as a sore spot. (Builder’s call, from the rule above: 4 days at a basic gym with the default weekdays is the owner’s own week, `TrainingAnswers.legacy`. Three full-body days at a full gym gives a visibly different week and shows the sore-spot rules at work.)
 - Meals written by hand for the demo (not by Gemini): three options for breakfast, lunch and dinner, with ingredients and steps. Each option passes `MealCheck.problems` at its slot’s target, so the numbers on screen agree with the plan. No slot wants more options, so meal writing never runs.
 - A log from the start date to today: weight trending down at a believable pace with small, fixed day-to-day wobble (no randomness, so runs match), meals picked, workouts with logged sets on training days, steps, water, sleep, a note now and then.
-- Today partly logged: breakfast and lunch picked, the workout half done, some water. The tabs look alive without looking finished.
+- Today partly logged: breakfast and lunch picked, the workout half done, some water. The tabs look alive without looking finished. The script can run on any weekday, so today’s day record names its session (`workout.session`) and shows a workout even when today isn’t one of the plan’s training days.
 - Every number is made up, and checked silently against the owner’s private values before it is committed.
 
 ### Hooks in the app
@@ -76,6 +77,7 @@ The owner picked 1: screenshots that are easy to redo stay current, and stale sc
 - For each screen in light and then dark appearance: launches with the demo arguments, waits for the screen to settle, takes a screenshot, ends the app.
 - Screens: Food, Training, Body, Progress, Your plan and a recipe, each in light and dark (12 images). Saved as `docs/screenshots/<screen>-light.png` and `<screen>-dark.png`, downscaled to about 600 pixels wide so the repo stays small.
 - Reads the bundle ID from the built app at run time and never prints it. The script contains no bundle ID, team ID or Firebase value.
+- Keeps command output that can carry private values off the screen: `xcodebuild` runs quietly with its full log in the git-ignored `build/` folder (its signing step prints the team and bundle ID), and `simctl launch` output (which prints the bundle ID) is discarded. The script prints only its own progress lines and the saved file names.
 
 ### README
 
@@ -109,6 +111,13 @@ The current README’s setup content, kept whole and brought up to date: the Xco
 - Demo code never imports Firebase. `FirebaseMealWriter.swift` stays the only file that does.
 - The network layer stays `nonisolated` and `Sendable`; demo fakes follow the same rules as the test fakes.
 - Before commit: every committed screenshot is looked at, and the made-up numbers are checked against the owner’s private values (counts only, never printed).
+- **The privacy check (the owner picked this).** The owner’s body and plan numbers are no longer in `Config/Personal.xcconfig`. Their only local copy is the owner’s account folder on their main simulator (`profile.json` for the plan numbers, `daily-log.json` for weights and waist). Before each commit of demo data or screenshots, a check script kept in the session scratchpad, never in the repo:
+  - reads those two files read-only, finding the container by the bundle ID held in a shell variable (never printed);
+  - reads the numbers the demo actually shows from the seeded demo files on the `FitLog Demo` simulator;
+  - compares the categories that matter (body weights to 0.1 kg, waist, the calorie and macro targets, the goal weight), printing only a match count per category;
+  - writes nothing, copies nothing and prints no value.
+
+  A match means changing the made-up answers or numbers and running the screenshots again. The check can’t cover age or height, which a legacy account doesn’t store; the demo’s are made up without reference to the owner’s. On the owner’s simulator it only reads files: it never installs, launches, taps or changes anything there.
 
 ## Left to the builder
 
