@@ -162,7 +162,8 @@ struct PlanSummaryCards: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText.color)
             } else {
-                Text("Started \(DayKit.longDate(plan.numbers.startKey))")
+                Text(Copy.planStartLine(startKey: plan.numbers.startKey, today: DayKit.today,
+                                        longDate: DayKit.longDate(plan.numbers.startKey)))
                     .font(.headline)
                     .foregroundStyle(Theme.text.color)
                 Text("26-week plan")

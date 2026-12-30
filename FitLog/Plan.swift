@@ -310,6 +310,12 @@ enum Copy {
         DayKit.countdown(key, today: today, startKey: startKey) ?? "Week \(week)"
     }
 
+    /// Your plan’s first line for a legacy plan: "Starts" before the start date, "Started" from it (Day 1 included).
+    /// The caller passes the formatted date, because `DayKit.longDate` isn’t nonisolated.
+    nonisolated static func planStartLine(startKey: String, today: String, longDate: String) -> String {
+        "\(startKey > today ? "Starts" : "Started") \(longDate)"
+    }
+
     /// Progress’s bar title: today’s countdown before Day 1, else the plan week.
     nonisolated static func progressTitle(today: String, startKey: String, week: Int, weeks: Int) -> String {
         DayKit.countdown(today, today: today, startKey: startKey) ?? "Week \(week) of \(weeks)"

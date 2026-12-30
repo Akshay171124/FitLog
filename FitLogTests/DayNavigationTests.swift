@@ -83,4 +83,10 @@ struct DayNavigationTests {
         #expect(Copy.trainingWeekLabel(today, today: today, startKey: "2027-03-08", week: 1) == "Week 1")
         #expect(Copy.trainingWeekLabel("2027-03-22", today: today, startKey: "2027-03-08", week: 3) == "Week 3")
     }
+
+    @Test func yourPlanSaysStartsBeforeTheStartAndStartedFromIt() {
+        #expect(Copy.planStartLine(startKey: "2027-03-15", today: today, longDate: "Monday, March 15") == "Starts Monday, March 15")
+        #expect(Copy.planStartLine(startKey: today, today: today, longDate: "Wednesday, March 10") == "Started Wednesday, March 10")
+        #expect(Copy.planStartLine(startKey: "2027-03-08", today: today, longDate: "Monday, March 8") == "Started Monday, March 8")
+    }
 }
