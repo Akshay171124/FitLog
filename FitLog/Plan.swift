@@ -256,7 +256,7 @@ enum DayKit {
         }
     }
 
-    static func setCount(_ base: Int, index: Int, phase: Phase) -> Int {
+    nonisolated static func setCount(_ base: Int, index: Int, phase: Phase) -> Int {
         switch phase {
         case .learn: return 2
         case .deload: return max(1, Int((Double(base) / 2).rounded(.up)))
