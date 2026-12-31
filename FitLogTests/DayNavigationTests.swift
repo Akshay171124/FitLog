@@ -1,7 +1,9 @@
 import Testing
 @testable import FitLog
 
-/// Which days the Food, Training and Body tabs open on and can reach. Today is 2027-03-10, a Wednesday.
+/// The days around the plan’s start: which days the Food, Training and Body tabs open on and can reach, the countdown
+/// before Day 1 (`DayKit.countdown`) and where it shows (Food’s headline, Training’s week line, Progress’s bar title),
+/// and Your plan’s “Starts” or “Started” line. Today is 2027-03-10, a Wednesday.
 struct DayNavigationTests {
     let today = "2027-03-10"
 
